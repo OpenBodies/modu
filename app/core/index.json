@@ -19,6 +19,7 @@
   "card-state.js",
   "jobs.js",
   "day.js",
+  "logs.js",
   "memory-source.js",
   "prompts.js",
   "layers.js",
@@ -33,6 +34,12 @@
   "memory-engine.js",
   "turn.js",
   "settings.js",
+  "home.js",
+  "mind.js",
   "reach.js",
-  "api.js"
+  "api.js",
+  "look-pack.js",
+  "report.js",
+  "honor.js",
+  "scene.js"
 ]

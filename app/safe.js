@@ -142,5 +142,16 @@ function later(ms, onlyIfFailed){
 setTimeout(function(){ if (document.readyState === 'complete' || errors.length) stuck(); else later(13000); }, 12000);
 window.addEventListener('load', function(){ later(12000); });
 
+// The 广场's boxed apps: in safe mode every one is held (开发中) as it registers, so no box is
+// mounted; the 广场 tile still opens, so she can remove the one that broke the phone.
+function holdBoxes(){
+  var A = window.ModuApps;
+  if (!on || !A || typeof A.on !== 'function' || typeof A.hold !== 'function') return;
+  function all(){ var l = A.list(), i; for (i = 0; i < l.length; i++) if (l[i] && l[i].box === true && !l[i].held) A.hold(l[i].id, true); }
+  A.on(function(ev){ if (ev === 'apps') all(); });
+  all();
+}
+if (on) { if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', holdBoxes); else holdBoxes(); }
+
 window.ModuSafe = { version:'0.1', on:on, LOOK_KEY:LOOK_KEY, LOOK_FIELDS:LOOK_FIELDS, saved:saved, reset:reset, enter:enter, leave:leave, errors:errors, engine:engine };
 })();

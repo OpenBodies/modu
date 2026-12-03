@@ -1,6 +1,6 @@
 // app/core/store.js: the store: the companion currently loaded, his folder (read, written back), the bundled samples.
 // One of the core's files, loaded in the order of app/core/index.json; app/core.js is all of them joined
-// (python -I app/core/join.py). A name from another core file is `core.name` (or taken at the top).
+// (one after the other, byte for byte). A name from another core file is `core.name` (or taken at the top).
 (function(core){
 'use strict';
 const { emit, store, hostFetch, markUntimely, now, writeFile, readText, readBlob, VDir, readMemory, slug, memoryBody, MEMORY_FORMAT,
@@ -11,9 +11,11 @@ function buildStoreFiles(st){
   const name = st.name || 'companion';
   const files = {};
   if (st.card) files['card.json'] = JSON.stringify({ store:'modu-xiaoshouji-card/0.1', data: st.card, source: st.cardSource }, null, 2);
-  if (st.msgs.length){
+  // the opening she picked in 搬家 (st.opening): his first message, in a chat of its own; the card keeps every opening
+  const msgs = st.msgs.length ? st.msgs : openingMsgs(st);
+  if (msgs.length){
     const meta = Object.assign({ user_name:'You', character_name:name, create_date: Date.now() }, st.meta || {});
-    files['chat.jsonl'] = [JSON.stringify(meta), ...st.msgs.map(x => JSON.stringify(x))].join('\n') + '\n';
+    files['chat.jsonl'] = [JSON.stringify(meta), ...msgs.map(x => JSON.stringify(x))].join('\n') + '\n';
   }
   files['memory/README.md'] = `# memory/\n\n${name} 的记忆放这里，一条一个 Markdown 文件，开头一小段 front matter。\n导入时带来的记忆（md / txt、世界书、酒馆的总结）也放在这里；其余的从 chat.jsonl 里整理出来。\n`;
   (st.memory || []).forEach((it, i) => { files[`memory/${it.date}-${it.kind}-${slug(it.text)}-${i}.md`] = memoryBody(it); });
@@ -23,13 +25,19 @@ function buildStoreFiles(st){
   // her own pronouns.json from the folder stays hers, byte for byte; a pronoun her params give needs no note
   if (st.pronoun && st.pronoun.pronouns && st.pronoun.note !== false && !(st.pronoun.from === 'folder' && folder[PRONOUNS_NOTE])) files[PRONOUNS_NOTE] = JSON.stringify({ v: 1, pronouns: st.pronoun.pronouns, writer: 'import', rev: 1, at: st.importedAt || now().getTime() }, null, 2);
   files['manifest.json'] = JSON.stringify({
-    store: STORE_FORMAT, name, imported_from: st.made || st.source === 'Modu' ? 'made in Modu (新建一个)' : st.source === '酒馆' ? 'SillyTavern files' : st.caiApp ? 'c.ai export (c.ai app)' : 'c.ai export (cai tools)',
+    store: STORE_FORMAT, name, imported_from: st.persona ? `made in Modu (人设文件 ${st.persona.from})` : st.made || st.source === 'Modu' ? 'made in Modu (新建一个)' : st.source === '酒馆' ? 'SillyTavern files' : st.caiApp ? 'c.ai export (c.ai app)' : 'c.ai export (cai tools)',
     imported_at: new Date(st.importedAt || now().getTime()).toISOString(), imported_msgs: st.msgs.length, files: Object.keys(files).concat(st.image ? ['card.png'] : []), records: {}, memory_format: MEMORY_FORMAT,
     card_folder: st.folder && st.folder.list && Object.keys(st.folder.list).length ? st.folder.list : undefined,
     seeded: st.seeded ? true : undefined,   // the default companion a fresh install put here (firstRun), not one she brought
     note: 'Modu 小手机'
   }, null, 2);
   return files;
+}
+// st.opening = { i, text } (stageImport's pick.opening, never 0): the message he starts with, marked extra.modu_opening = i
+function openingMsgs(st){
+  const o = st && !st.msgs.length && st.card && st.opening;
+  if (!o || !Number.isInteger(o.i) || o.i < 1 || typeof o.text !== 'string' || !o.text.trim()) return [];
+  return [{ name: st.name || 'TA', is_user: false, is_name: true, send_date: st.importedAt || now().getTime(), mes: o.text, extra: { modu_opening: o.i } }];
 }
 // Save a staged import into a folder named after him inside `root`, then load it. A second
 // companion with the same name gets "name-2" so nobody is overwritten.
@@ -109,6 +117,9 @@ async function saveInto(st, root, locked){
   if (st.image) files['card.png'] = await st.image.arrayBuffer();
   // she may open someone else while a big save runs; then he is only added to her contacts and she
   // stays where she is (he opens from 聊天). The companion open at the start is the one that may be switched away from.
+  // the in-browser folder: before anything of his is written, the storage must answer at all (core storageReady). A save
+  // that cannot start says so with nothing written; once it has started it is waited for, however slow (nothing guesses)
+  if (root instanceof VDir && core.storageReady) await core.storageReady();
   const was = core.currentId, wasName = store.name;
   let stayed = true;
   const dir = await (locked ? f => f(true) : saveLock)(async () => {
@@ -149,7 +160,7 @@ async function queueImported(st){
 // Load a staged import without a folder (browsers with no folder access, and the demo).
 function loadStaged(st){
   core.stash(); resetStore();
-  store.card = st.card; store.cardSource = st.cardSource; store.meta = st.meta || {}; store.msgs = st.msgs.slice();
+  store.card = st.card; store.cardSource = st.cardSource; store.meta = st.meta || {}; store.msgs = st.msgs.length ? st.msgs.slice() : openingMsgs(st);
   store.name = st.name || 'TA'; store.source = st.source; store.writable = false; store.importedAt = st.importedAt || 0; store.seeded = !!st.seeded;
   store.avatarURL = st.image ? URL.createObjectURL(st.image) : '';
   store.memory = (st.memory || []).map((it, i) => Object.assign({ file:`${it.date}-${it.kind}-${i}.md` }, it));
@@ -159,7 +170,7 @@ function loadStaged(st){
   store.params = st.params || null;
   store.pronounNote = st.pronoun && st.pronoun.pronouns && st.pronoun.note !== false ? { v: 1, pronouns: st.pronoun.pronouns, writer: 'import', rev: 1, at: st.importedAt || now().getTime() } : null;
   if (st.pronoun && st.pronoun.from === 'folder'){ try { store.pronounNote = JSON.parse(st.folder.files[PRONOUNS_NOTE]); } catch {} }
-  afterLoad();
+  afterLoad();   // a demo kept in memory: its id is still set by register
   const r = core.register({ where:'demo' });
   Promise.resolve(r).then(() => queueImported(st));
   return r;
@@ -184,15 +195,20 @@ async function keepCardPronoun(dir, list){
 }
 async function setPronouns(p, o = {}){
   const was = store.pronounNote || null;
-  store.pronounNote = { v: 1, pronouns: String(p || ''), writer: String(o.writer || 'her'), rev: (was ? Number(was.rev) || 0 : 0) + 1, at: now().getTime() };
+  const note = store.pronounNote = { v: 1, pronouns: String(p || ''), writer: String(o.writer || 'her'), rev: (was ? Number(was.rev) || 0 : 0) + 1, at: now().getTime() };
+  // His folder, taken now: the reads and writes below stay in it whoever is open when they land (deleted: none)
+  const H = companionOf(), dir = store.dir;
   if (store.writable){
-    let man = null; try { man = JSON.parse(await readText(store.dir, 'manifest.json') || 'null'); } catch {}
-    if (man && man.card_folder && await keepCardPronoun(store.dir, man.card_folder)){
-      man.files = [...new Set([].concat(man.files || [], [PRONOUNS_CARD]))]; store.cardFolder = man.card_folder;
-      await writeFile(store.dir, 'manifest.json', JSON.stringify(man, null, 2));
+    let man = null; try { man = JSON.parse(await readText(dir, 'manifest.json') || 'null'); } catch {}
+    if (H.gone()) return;
+    if (man && man.card_folder && await keepCardPronoun(dir, man.card_folder)){
+      man.files = [...new Set([].concat(man.files || [], [PRONOUNS_CARD]))]; if (H.live()) store.cardFolder = man.card_folder;
+      await writeFile(dir, 'manifest.json', JSON.stringify(man, null, 2));
     }
-    await writeFile(store.dir, PRONOUNS_NOTE, JSON.stringify(store.pronounNote, null, 2));
+    if (H.gone()) return;
+    await writeFile(dir, PRONOUNS_NOTE, JSON.stringify(note, null, 2));
   }
+  if (!H.live()) return;
   emit('pronouns', p);
 }
 
@@ -203,8 +219,10 @@ function resetStore(){
 }
 // Everything is read and checked first; the open companion is left as he was until then. A file that is there and would
 // not read stops it (err.code 'storage-read'): he never opens as a name with no card, answering as a bare model.
-async function loadFromDir(dir){
+// o.seq (openContact's own): a later open asked for meanwhile supersedes this one (code 'superseded'), so a quick A, B, A ends on A
+async function loadFromDir(dir, o = {}){
   let note, cardJ, chatRaw, man;
+  const k0 = awayKey(dir); let seen = awayCount.get(k0) || 0;   // His chat written away while it is read here: read again below
   try { note = await savingNote(dir, readKept); cardJ = await readKept(dir, 'card.json'); chatRaw = await readKept(dir, 'chat.jsonl'); man = await readKept(dir, 'manifest.json'); }
   catch(e){ throw readError(e); }
   if (note && note.state !== 'saved') throw Object.assign(new Error('这个文件夹没有搬完（上次被打断了），请重新搬家'), { code: 'unfinished' });
@@ -226,6 +244,17 @@ async function loadFromDir(dir){
   const av = (await readBlob(dir, 'avatar.png')) || (await readBlob(dir, 'card.png'));
   const memory = await readMemory(dir);
   let pronounNote = null; try { const n = JSON.parse(await readText(dir, PRONOUNS_NOTE) || 'null'); pronounNote = n && typeof n === 'object' && n.pronouns ? n : null; } catch {}
+  const where = dir instanceof VDir ? { where:'phone', vpath: dir.path } : { where:'folder', dir };
+  const id = await contactIdFor(where);
+  // A prompt of the companion open now that is being built is let finish first (the lease; bounded)
+  if (held(core.currentId)) await holdsDone(core.currentId);
+  if (o.seq != null && o.seq !== openSeq.n && openSeq.id !== o.id) throw Object.assign(new Error('another companion was opened meanwhile'), { code: 'superseded' });
+  // an answer of his written into his chat.jsonl away since it was read above: read again, so the list kept on screen has it
+  for (let i = 0; i < 3 && (awayCount.get(k0) || 0) !== seen; i++){
+    seen = awayCount.get(k0) || 0;
+    let again = null; try { again = await readKept(dir, 'chat.jsonl'); } catch(e){ throw readError(e); }
+    if (again && again.trim()){ try { const c2 = parseChat(again); if (mj && Number.isInteger(mj.imported_msgs) && importedAt) markUntimely(c2.msgs, importedAt, mj.imported_msgs); else markUntimely(c2.msgs, now().getTime()); c = c2; } catch {} }
+  }
   core.stash(); resetStore();
   store.dir = dir; store.writable = true; store.folderName = dir.name;
   store.card = cj ? cj.data : null; store.cardSource = cj ? cj.source : null;
@@ -236,9 +265,9 @@ async function loadFromDir(dir){
   store.seeded = !!(mj && mj.seeded);   // firstRun's default companion: his arrival is not a moment they were together
   store.avatarURL = av ? URL.createObjectURL(av) : '';
   store.memory = memory; store.pronounNote = pronounNote;
+  core.currentId = id;   // Whose store this is, before anyone hears 'loaded' (register below finds or adds his contact)
   afterLoad();
-  const where = dir instanceof VDir ? { where:'phone', vpath: dir.path } : { where:'folder', dir };
-  await core.register(where);
+  await core.register(Object.assign(where, { id }));
   // the save is over once he is in her contacts (read back for the in-browser folder: a full phone may have refused them)
   if (note){
     let listed = where.where !== 'phone' || core.ephemeral;
@@ -259,6 +288,17 @@ async function loadDemo(base, who = 'char_zh'){
   const st = await stageImport(files); st.importedAt = 0; st.sample = true;
   return st;
 }
+// The id the companion being loaded has, or will have once register adds him: found as register finds him (the same
+// folder, or a demo of the same name), else a new one that register then takes (where.id). Set as currentId before
+// 'loaded', so currentId and the store never point at two different companions in between
+const newContactId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+async function contactIdFor(where){
+  for (const x of core.contacts){
+    if (where.where === 'phone' && x.vpath === where.vpath) return x.id;
+    if (where.where === 'folder' && x.where === 'folder' && x.dir && x.dir.isSameEntry){ try { if (await x.dir.isSameEntry(where.dir)) return x.id; } catch {} }
+  }
+  return newContactId();
+}
 function afterLoad(){
   const hello = store.card && (greetingFor(store.card, core.clock()) || store.card.first_mes);
   if (!store.msgs.length && hello)
@@ -278,24 +318,138 @@ function greetingFor(card, d){
 // --- Store: write back ---------------------------------------------------------------------
 // opts.announce: also emit `message`, so an app's message (a 红包 card, his
 // answer to it) shows in an open chat like one from send(). Without it, send() emits its own.
+// ONE bound context for a companion, taken when a turn, a reach or an app's answer starts (companionOf, also as
+// chatOf), and used for everything after the model's await. It holds his folder, his name, his records (records.bound),
+// and the load it was taken in. live(): he is still, or again, the one open (then the ordinary paths run on the open
+// store). gone(): he has been removed from her contacts (then nothing is written for him: no folder comes back).
+// Away (neither): his chat.jsonl is read as it is NOW, the changed or new lines put in, every other line kept byte for
+// byte (酒馆 lines as always); a companion kept in memory (a demo) gets it in his kept snapshot. His row in 聊天 takes his
+// line as its last; nothing is drawn in the chat she has open (no `message` event).
+// msg(m): the copy of her message m in his chat now (the same object while he is open in the same load; else found by
+// who, time and words). put(m): her message's extra written onto that copy. append(m, opts): a message into his chat.
+// update(pred, fn): fn on each of his messages pred takes. msgs(): his messages now (async).
+const awayLocks = new Map();   // one away edit of a companion's chat at a time (two answers landing together: both kept)
+// How many times each folder's chat.jsonl was written away (loadFromDir reads his chat again when it moved meanwhile)
+const awayCount = new Map(), awayKey = d => d && typeof d.path === 'string' ? d.path : d;
+// --- the lease: a prompt is built from the open store, so while one is being built for him the store is not
+// swapped. hold() is taken when a turn or job is created and given back once its prompt is built (or it fails, or it is
+// cancelled); it covers local reads only, never a model call. Each hold gives itself back after HOLD_MS, and an open waits
+// at most OPEN_WAIT_MS for the holds of the companion it leaves: a stuck build can never block opening anyone.
+const HOLD_MS = 2000, OPEN_WAIT_MS = 2000, holds = new Map();   // contact id → Set of holds
+function takeHold(id){
+  if (!id) return () => {};
+  let done = false, res; const p = new Promise(r => { res = r; });
+  const h = { p }, give = () => { if (done) return; done = true; clearTimeout(h.t); const s = holds.get(id); if (s){ s.delete(h); if (!s.size) holds.delete(id); } res(); };
+  h.t = setTimeout(give, HOLD_MS);
+  if (!holds.has(id)) holds.set(id, new Set());
+  holds.get(id).add(h);
+  return give;
+}
+const held = id => !!id && holds.has(String(id));
+function holdsDone(id){
+  const s = id && holds.get(String(id)); if (!s || !s.size) return Promise.resolve();
+  let t; return Promise.race([Promise.all([...s].map(h => h.p)), new Promise(r => { t = setTimeout(r, OPEN_WAIT_MS); })]).finally(() => clearTimeout(t));
+}
+const openSeq = { n: 0 };   // openContact's count: the open asked for last wins
+// Whose store this is, as a count that grows only when ANOTHER companion is loaded (his id, his folder,
+// whether it is written): a reload or a restore of the same companion is not a switch; A, then B, then A again is two
+let owners = 0, ownerKey = null;
+core.listeners.add(ev => { if (ev !== 'loaded') return; const k = (core.currentId || '') + '|' + String(awayKey(store.dir) || '') + '|' + !!store.writable; if (k !== ownerKey){ ownerKey = k; owners++; } });
+// requestMoved(o) → an Error (code 'moved', lease: true) when o.for is a handle (companionOf) that is no longer the very
+// companion open since it was taken (same() false: she opened another, or he was removed); null when it still is, or when no
+// `for` is passed (the caller is not bound: exactly as before). Every request that leaves for him checks it at the sink
+const leaseMoved = () => Object.assign(new Error('她打开了别人，这次没有发出去'), { code: 'moved', lease: true });
+function requestMoved(o){ const H = o && o.for; return H && typeof H.same === 'function' && !H.same() ? leaseMoved() : null; }
+const sameMsg = a => b => !!b && !!a && b.is_user === a.is_user && b.send_date === a.send_date && b.mes === a.mes;
+function companionOf(){
+  const gen = core.storeGen, own = owners, id = core.currentId || '', name = store.name, writable = !!store.writable, dir = store.dir, meta = store.meta;
+  const R = core.records.bound();
+  const live = () => gen === core.storeGen || (!!id && id === core.currentId);
+  const gone = () => !!id && !(core.contacts || []).some(c => c && c.id === id);
+  // same(): no other companion loaded since (a reload of his own is not a switch; A, B, A is), and still in her contacts:
+  // a prompt built now is his
+  const same = () => own === owners && !gone() && (!id || id === (core.currentId || ''));
+  let J = null;
+  const snap = () => { const c = (core.contacts || []).find(x => x && x.id === id); return c && c.snap ? c.snap : null; };
+  // away: his chat as raw lines and parsed messages; write(lines) puts it back (a changed line re-serialised, others as read)
+  async function readAway(){
+    if (!writable){ const s = snap(); return s ? { mem: s.msgs || (s.msgs = []) } : null; }
+    let text = null; try { text = await readText(dir, 'chat.jsonl'); } catch { text = null; }
+    const raw = String(text || '').split('\n').filter(l => l.trim()), head = raw.length ? raw[0] : JSON.stringify(Object.assign({ user_name:'You', character_name: name, create_date: Date.now() }, meta || {}));
+    const rows = raw.slice(1).map(l => { let m = null; try { m = JSON.parse(l); } catch {} return { raw: l, m }; });
+    return { head, rows };
+  }
+  async function writeAway(c){
+    if (gone()) return false;   // removed meanwhile: never write his folder back into being
+    if (c.mem) return true;     // a demo's snapshot was changed in place
+    try { await writeFile(dir, 'chat.jsonl', [c.head, ...c.rows.map(r => r.raw)].join('\n') + '\n'); const k = awayKey(dir); awayCount.set(k, (awayCount.get(k) || 0) + 1); return true; }
+    catch(e){ emit('error', chatUnsaved(storageError(e))); return false; }
+  }
+  const awayList = c => c.mem ? c.mem : c.rows.map(r => r.m).filter(Boolean);
+  const one = fn => { const k = id || (dir && dir.path) || name; const p = (awayLocks.get(k) || Promise.resolve()).then(fn, fn); awayLocks.set(k, p.catch(() => {})); return p; };
+  const self = {
+    gen, id, name, writable, dir, records: R, live, gone, same,
+    // his jobs (jobs.bound over his records): a follow-up booked for him lands in his folder whoever is open
+    get jobs(){ return J || (J = core.jobs.bound(R)); },
+    // the lease: → give(), called once his prompt is built (idempotent; it also gives itself back after HOLD_MS)
+    hold(){ return takeHold(id); },
+    async msgs(){ if (live()) return store.msgs; if (gone()) return []; const c = await readAway(); return c ? awayList(c) : []; },
+    msg(m){ return live() ? (store.msgs.includes(m) ? m : store.msgs.find(sameMsg(m)) || null) : null; },
+    async append(m, opts = {}){
+      if (live()) return appendToChat(m, Object.assign({}, opts, { to: null }));
+      if (gone()) return false;
+      const ok = await one(async () => { const c = await readAway(); if (!c) return false;
+        if (c.mem) c.mem.push(m); else c.rows.push({ raw: JSON.stringify(m), m });
+        return writeAway(c); });
+      const row = (core.contacts || []).find(x => x && x.id === id);
+      if (ok && row && !m.is_user && !(core.chatCardKind && core.chatCardKind(m))){ row.last = m.mes; const d = core.msgDate(m); row.lastAt = d ? d.getTime() : Date.now(); core.saveContacts(); emit('contacts', core.contacts); }
+      return ok;
+    },
+    async update(pred, fn){
+      if (live()){ let n = 0; for (const m of store.msgs) if (pred(m)){ fn(m); n++; } if (n) await writeChat(); return n; }
+      if (gone()) return 0;
+      return one(async () => { const c = await readAway(); if (!c) return 0;
+        let n = 0;
+        if (c.mem){ for (const m of c.mem) if (pred(m)){ fn(m); n++; } return n; }
+        for (const r of c.rows) if (r.m && pred(r.m)){ fn(r.m); r.raw = JSON.stringify(r.m); n++; }
+        if (n) await writeAway(c);
+        return n; });
+    },
+    async put(m){
+      const same = sameMsg(m), ex = () => m.extra ? JSON.parse(JSON.stringify(m.extra)) : undefined;
+      if (live()){ const c = store.msgs.includes(m) ? m : store.msgs.find(same); if (c && c !== m){ if (m.extra) c.extra = ex(); else delete c.extra; } await writeChat(); return !!c; }
+      return (await self.update(same, x => { if (m.extra) x.extra = ex(); else delete x.extra; })) > 0;
+    },
+  };
+  return Object.freeze(self);
+}
+const chatOf = companionOf;
+const chatHere = b => !b || (typeof b.live === 'function' ? b.live() : true);
 async function appendToChat(m, opts = {}){
+  if (opts && opts.to && !chatHere(opts.to)) return opts.to.append(m, opts);
   store.msgs.push(m); core.updatePresence();
   const c = core.current(); if (c && !m.is_user){ core.touch(c); core.saveContacts(); emit('contacts', core.contacts); }
   await writeChat();
   if (opts && opts.announce) emit('message', m);
 }
-async function writeChat(){
+// a chat line that did not go in: the chat is still on her screen and the whole chat is written again with the next
+// message, so she is told that (never the import's 再试一次: there is nothing to tap)
+const chatUnsaved = e => e && e.code === 'storage-full' ? '聊天记录没存上：手机的存储空间不够了。清理一些空间后，下一条消息会把整段聊天再存一次'
+  : '聊天记录这次没存上（手机的存储没有回应）。聊天还在屏幕上，下一条消息会把整段聊天再存一次；一直这样的话，请在 设置 › 问题报告 里发给我们';
+async function writeChat(to){
+  if (to && !chatHere(to)) return;   // away: his context writes his chat itself (companionOf)
   if (!store.writable) return;
   try {
     const meta = Object.assign({ user_name:'You', character_name: store.name, create_date: Date.now() }, store.meta || {});
     await writeFile(store.dir, 'chat.jsonl', [JSON.stringify(meta), ...store.msgs.map(x => JSON.stringify(x))].join('\n') + '\n');
-  } catch(e){ emit('error', '聊天记录没存上：' + storageError(e).message); }
+  } catch(e){ emit('error', chatUnsaved(storageError(e))); }
 }
+// His folder and his contact row are taken when she sets it; she may open someone else while it is written
 async function setAvatar(file){
-  if (store.writable) await writeFile(store.dir, 'avatar.png', await file.arrayBuffer());
-  if (store.avatarURL && store.avatarURL.startsWith('blob:')) URL.revokeObjectURL(store.avatarURL);
-  store.avatarURL = URL.createObjectURL(file); emit('avatar', store.avatarURL);
-  const c = core.current(); if (c){ c.avatar = await core.thumb(store.avatarURL); await core.saveContacts(); emit('contacts', core.contacts); }
+  const H = companionOf(), dir = store.dir, writable = store.writable, c = core.current();
+  if (writable){ const bytes = await file.arrayBuffer(); if (H.gone()) return; await writeFile(dir, 'avatar.png', bytes); }
+  if (H.live()){ if (store.avatarURL && store.avatarURL.startsWith('blob:')) URL.revokeObjectURL(store.avatarURL); store.avatarURL = URL.createObjectURL(file); emit('avatar', store.avatarURL); }
+  if (c){ c.avatar = await core.thumb(H.live() ? store.avatarURL : URL.createObjectURL(file)); if (!H.gone()){ await core.saveContacts(); emit('contacts', core.contacts); } }
 }
 
 // --- Records: one folder per record type, one JSON file per record ------------------------------
@@ -320,5 +474,5 @@ function pronouns(){
 }
 
 Object.assign(core, { buildStoreFiles, saveImport, saveImportLocked, folderName, SAVING, savingNote, saveLock, keepStorage, loadStaged, setPronouns, resetStore, loadFromDir, loadDemo,
-  greetingFor, appendToChat, writeChat, setAvatar, STORE_FORMAT, pronouns, PRONOUNS_NOTE, PRONOUNS_CARD, keepCardPronoun });
+  greetingFor, appendToChat, writeChat, chatOf, companionOf, chatHere, openSeq, requestMoved, held, holdsDone, HOLD_MS, OPEN_WAIT_MS, sameMsg, setAvatar, STORE_FORMAT, pronouns, PRONOUNS_NOTE, PRONOUNS_CARD, keepCardPronoun });
 })(globalThis[Symbol.for('modu.core')]);

@@ -1,6 +1,6 @@
 // app/core/sessions.js: app sessions and the neutral chat cards: what she and he are doing in an app right now.
 // One of the core's files, loaded in the order of app/core/index.json; app/core.js is all of them joined
-// (python -I app/core/join.py). A name from another core file is `core.name` (or taken at the top).
+// (one after the other, byte for byte). A name from another core file is `core.name` (or taken at the top).
 (function(core){
 'use strict';
 const { emit, store, clone, clip, now, appendToChat } = core;
@@ -10,8 +10,8 @@ const { emit, store, clone, clip, now, appendToChat } = core;
 // leaves it out of the prompt: { name:'System', is_user:false, is_system:true, mes, extra:{ type:'narrator',
 // modu_card:{ kind, app, title?, session?, id? } } }. Two kinds:
 //   'summary'  one line at the end of an app session (neutral, not hers, not his)
-//   'invite'   his invitation into an app: only the hook. It is drawn if one is there; nothing in
-//              Modu writes one yet.
+//   'invite'   his invitation into an app: only the hook. The core's 主动 (reach.js) writes one when he
+//              invites her to an app that offers one.
 // The core's prompt never reads these lines as anyone's words (context, memory job, the contact list skip
 // them): what happened reaches him through the event log instead.
 const CARD_KINDS = ['summary', 'invite'];
@@ -22,8 +22,10 @@ function chatCardKind(m){
 }
 // card: { kind ('summary' default | 'invite'), app, line (or mes), title?, session?, id? } → Promise<message>.
 // Appended to the chat and announced (the 'message' event). Throws on an empty line, an unknown kind or no companion.
-async function addChatCard(card = {}){
-  if (!store.name) throw new Error('还没有打开联系人');
+// o.to: his bound context (chatOf()): away, the card goes into HIS chat.jsonl (nothing drawn); deleted, nowhere
+async function addChatCard(card = {}, o = {}){
+  const to = o && o.to && typeof o.to.live === 'function' && !o.to.live() ? o.to : null;
+  if (!store.name && !to) throw new Error('还没有打开联系人');
   const kind = card.kind || 'summary';
   if (!CARD_KINDS.includes(kind)) throw new Error(`没有「${kind}」这种卡片`);
   const line = clip(String(card.line || card.mes || '').replace(/\s+/g, ' ').trim(), 200);
@@ -31,6 +33,9 @@ async function addChatCard(card = {}){
   const c = { kind, app: clip(String(card.app || ''), 40) };
   for (const k of ['title', 'session', 'id', 'type']) if (card[k]) c[k] = clip(String(card[k]), 64);
   const m = { name:'System', is_user:false, is_system:true, is_name:false, send_date: now().getTime(), mes: line, extra:{ type:'narrator', modu_card: c } };
+  // card.where: where it happened (a game's `game:<id>`), kept on the entry as on a message; absent writes nothing
+  const w = card.where != null && core.logs ? core.logs.mark(card.where) : ''; if (w) m.extra[core.logs.WHERE_KEY] = w;
+  if (to){ await to.append(m); return clone(m); }
   await appendToChat(m, { announce:true });
   return clone(m);
 }

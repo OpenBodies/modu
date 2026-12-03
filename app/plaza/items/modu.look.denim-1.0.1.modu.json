@@ -1,0 +1,43 @@
+{
+ "format": "modu-item/0.1",
+ "id": "modu.look.denim",
+ "kind": "look",
+ "version": "1.0.1",
+ "title": {
+  "zh": "丹宁",
+  "en": "Denim"
+ },
+ "words": {
+  "zh": "牛仔布：靛蓝的斜纹，棕黄的缝线，图标是一只只口袋。"
+ },
+ "author": "Modu",
+ "terms": "可自用、可二改；不可商用",
+ "min_modu": "0.5.4",
+ "requires": [
+  "look/0.4"
+ ],
+ "needs": [],
+ "wants": [],
+ "rating": "all",
+ "tags": [
+  "蓝",
+  "布",
+  "缝线"
+ ],
+ "notes": {
+  "zh": "第二版：样子没变，只换了使用条款。"
+ },
+ "x": {},
+ "package": {
+  "look": {
+   "skin": "rouguang",
+   "night": "auto",
+   "bubble": "square",
+   "font": "system"
+  },
+  "css": ".phone{--m-bg:#e8eef5;--m-fg:#1e2f4d;--m-fg2:#3d5175;--m-muted:#6d7f9e;--m-me:#2f4f86;--m-me-fg:#f8eeda;--m-ta:#f7f9fc;--m-ta-fg:#1e2f4d;--m-soft:#dce5ef;--m-line:rgba(30,47,77,.16);--m-ink:#f8eeda;--m-wall:#375689;--m-dock:#2a4474;--m-shade:rgba(10,20,45,.35);--m-accent:#a2571a;--m-accent-fg:#fff7ea;--m-glass:#f4f7fb;--m-glass-fg:#1e2f4d;--m-glass-line:transparent;--m-blur:0px;--m-on-wall:#fdf6e6;--m-on-wall2:#dfe6f2;--m-label-shadow:0 1px 2px rgba(10,20,45,.5);--m-here:#3ba55d;--m-strong:#2f4f86;--m-strong-fg:#f8eeda;--m-radius:10px;--m-bubble-radius:10px;--m-clock:\"Rubik\",\"PingFang SC\",\"Microsoft YaHei\",sans-serif;--x-stitch:#e0a85c;--x-stitch2:#2f4f86;--x-weave:repeating-linear-gradient(45deg,rgba(255,255,255,.07) 0 2px,transparent 2px 5px),repeating-linear-gradient(-45deg,rgba(0,0,0,.08) 0 1px,transparent 1px 4px);--x-wp:var(--x-weave),linear-gradient(170deg,#3f5f96,#2f4c80);--x-page:repeating-linear-gradient(45deg,rgba(47,79,134,.045) 0 2px,transparent 2px 5px),#e8eef5;--x-pocket:var(--x-weave),linear-gradient(#4a6ba3,#3a5a92)}\n:root[data-night=\"on\"] .phone{--m-bg:#121a2b;--m-fg:#e6ecf7;--m-fg2:#b4c0d8;--m-muted:#7d8ba8;--m-me:#3a5a92;--m-me-fg:#f8eeda;--m-ta:#1c2740;--m-ta-fg:#e6ecf7;--m-soft:#0e1422;--m-line:rgba(230,236,247,.14);--m-ink:#f8eeda;--m-wall:#182544;--m-dock:#0f1830;--m-shade:rgba(0,0,0,.5);--m-accent:#e09a55;--m-accent-fg:#24120a;--m-glass:#1c2740;--m-glass-fg:#e6ecf7;--m-glass-line:transparent;--m-blur:0px;--m-on-wall:#fdf6e6;--m-on-wall2:#c9d3e6;--m-label-shadow:0 1px 2px rgba(0,0,0,.6);--m-here:#6fd08c;--m-strong:#e09a55;--m-strong-fg:#24120a;--m-radius:10px;--m-bubble-radius:10px;--m-clock:\"Rubik\",\"PingFang SC\",\"Microsoft YaHei\",sans-serif;--x-stitch:#d99a4e;--x-stitch2:#d99a4e;--x-weave:repeating-linear-gradient(45deg,rgba(255,255,255,.045) 0 2px,transparent 2px 5px),repeating-linear-gradient(-45deg,rgba(0,0,0,.14) 0 1px,transparent 1px 4px);--x-wp:var(--x-weave),linear-gradient(170deg,#1b2a4a,#111c33);--x-page:repeating-linear-gradient(45deg,rgba(255,255,255,.02) 0 2px,transparent 2px 5px),#121a2b;--x-pocket:var(--x-weave),linear-gradient(#2a3d68,#1f2f54)}\n@media (prefers-color-scheme:dark){:root[data-night=\"auto\"] .phone{--m-bg:#121a2b;--m-fg:#e6ecf7;--m-fg2:#b4c0d8;--m-muted:#7d8ba8;--m-me:#3a5a92;--m-me-fg:#f8eeda;--m-ta:#1c2740;--m-ta-fg:#e6ecf7;--m-soft:#0e1422;--m-line:rgba(230,236,247,.14);--m-ink:#f8eeda;--m-wall:#182544;--m-dock:#0f1830;--m-shade:rgba(0,0,0,.5);--m-accent:#e09a55;--m-accent-fg:#24120a;--m-glass:#1c2740;--m-glass-fg:#e6ecf7;--m-glass-line:transparent;--m-blur:0px;--m-on-wall:#fdf6e6;--m-on-wall2:#c9d3e6;--m-label-shadow:0 1px 2px rgba(0,0,0,.6);--m-here:#6fd08c;--m-strong:#e09a55;--m-strong-fg:#24120a;--m-radius:10px;--m-bubble-radius:10px;--m-clock:\"Rubik\",\"PingFang SC\",\"Microsoft YaHei\",sans-serif;--x-stitch:#d99a4e;--x-stitch2:#d99a4e;--x-weave:repeating-linear-gradient(45deg,rgba(255,255,255,.045) 0 2px,transparent 2px 5px),repeating-linear-gradient(-45deg,rgba(0,0,0,.14) 0 1px,transparent 1px 4px);--x-wp:var(--x-weave),linear-gradient(170deg,#1b2a4a,#111c33);--x-page:repeating-linear-gradient(45deg,rgba(255,255,255,.02) 0 2px,transparent 2px 5px),#121a2b;--x-pocket:var(--x-weave),linear-gradient(#2a3d68,#1f2f54)}}\n.phone .w.big{border:0;box-shadow:none;outline:0}\n.phone .wp,:root[data-night=\"on\"] .phone .wp,:root[data-night=\"auto\"] .phone .wp{background:var(--x-wp)}\n.phone .screen:not(.on-wall):not(.call),:root[data-night=\"on\"] .phone .screen:not(.on-wall):not(.call),:root[data-night=\"auto\"] .phone .screen:not(.on-wall):not(.call){background:var(--x-page)}\n.phone .w,.phone .lk-note,.phone .presence,.phone .dock,.phone .app i,.phone .b.ta,.phone .b.me{-webkit-backdrop-filter:none;backdrop-filter:none}\n.phone .w .clock,.phone .lk-time{font-weight:600;letter-spacing:-.01em}\n.phone .w,.phone .lk-note{border:0;border-radius:10px;box-shadow:0 8px 18px var(--m-shade);outline:1.5px dashed var(--x-stitch2);outline-offset:-6px}\n.phone .w.big{outline:0;box-shadow:none}\n.phone .presence{border:0;outline:1.5px dashed var(--x-stitch2);outline-offset:-4px;padding-right:18px;padding-left:9px;box-shadow:0 4px 10px var(--m-shade)}\n.phone .app i{border:0;border-radius:6px 6px 22px 22px;background:var(--x-pocket);color:var(--m-ink);outline:1.5px dashed var(--x-stitch);outline-offset:-5px;box-shadow:0 5px 10px var(--m-shade)}\n.phone .dock{background:var(--x-pocket);border:0;border-radius:12px;outline:1.5px dashed var(--x-stitch);outline-offset:-5px;box-shadow:0 8px 18px var(--m-shade)}\n.phone .dock .app i{background:transparent;outline:0;box-shadow:none}\n.phone .b,.phone .b.me,.phone .b.ta{border:0;border-radius:10px;box-shadow:0 3px 8px var(--m-shade);outline-offset:-4px;padding:11px 15px}\n.phone .b.me{outline:1.5px dashed var(--x-stitch)}\n.phone .b.ta{outline:1.5px dashed var(--x-stitch2)}\n.phone .bar,.phone .pad-top:has(+ .bar){background:var(--m-bg);box-shadow:none}\n.phone .bar{border-bottom:2px dashed var(--x-stitch2)}\n.phone .inp{background:var(--m-bg);box-shadow:none;border-top:1px solid var(--m-line)}\n.phone .inp input,.phone .inp textarea{border-radius:8px;border:1.5px dashed var(--x-stitch2);background:var(--m-ta)}\n.phone .w.him .days{border-radius:999px;box-shadow:inset 0 0 0 2px rgba(255,255,255,.35)}\n"
+ },
+ "preview": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAALQAAAEsCAIAAADl7Q7/AAAEHElEQVR42u3dsWoUQRjA8e+WAwsFC/EZDvIAsZeAdUAs7PIENinsxM7WJ0hnIUJqG3vzBvcGgigIprCzuFIJtzt7tzPf/H5liuV28s/M3t7OZXVydhnwP4MhQByIA3EgDsSBOBAH4kAciAPEwd7WTb/639+39b/IB4834pDFXS+1xUQsK+SKo6Fpo+nXbOZAHHQSR4sXdy5ICfc5avlDdJ9DHAnH3bKCOBAH4gBxIA7EgTgQB+JAHIiDZFbfft4aBcwciANxIA7EgTgQB+JAHIgDxIE4EAfiQByIg8i2y/7h/XuGbC6/bv8kiUMWs9sNac2JWFYoi8O0cej5w8yBdyuIA3EgDhAH4iAq+pLazel5nyO4vbk2cyiju3MfjI4RcM2BOKgqjsRXZJ2PwGB0nHuUfO2Tj+yjy0fCXHMgDsSBOIhmPltp9BahN+Fun4cb/5YVxIHb5645wh1S3CHFNQfiQByIAybHUf930HirYuYgavzgbRe4Gx6+E8z6gmUFcSAOxIE4EAfiQByIA3EgDhAHscxXTS7u2cV7v859fL56FTNuTZBFn4lYVsgbh2njcONm5kAciANxIA7EQbhDuqyvV89zn+CTi09mDmUc6RwHZThT1xyIA3Ese6XWyZkORs05eivb0fxh5kAciANxIA7EgTgixy4MbE0gjvr/VsIeBTvewLKCOBAH4kAciANxIA7EgThAHIiDOMLWBP8dMnr6v4hrWZTbDU6+RCwrlMVh2uhzlMwciANxIA7EgTiI3N9Dujk9zzEi25trWcw5c6QpI9m5LB9HvtHUh2sOxMGCceS7gnNNOufMkWk0lRGjdtn7VDa6fOrHNQfiQByIA3EgDhqOI+u+DO9jzRzEYZ/n2P1ZuBtmx5v1BcsK4kAciANxIA7EgTgQB+JAHCAOxIE4EAfiQByIA3EgDsQB4kAciANxIA7EgTgQB+JAHCAOxIE4EAfiQByIA3EgDsSBOEAciANxIA7EgTgQB+JAHIgDxIE4EAfiQByIA3EgDsSBOEAciANxIA7EgTgQB+JAHIgDcYA4EAfiQByIA3EgDsSBOBAHiIN9rU7OLo0CZg7EgTgQB+JAHIiDDNaGoGmvH33494fvfrwMN8E0cbfCSkrj+PLxrV/V/p6+eHO0Msr7mB6HLI6fyKgsyhOZEocsFklkchmT+xiUsZRRI1lYxrQjDMpopY+o+T6HMpbqo3zamHYcN8GSvGs9xNEG04bFxczBYeIwbSw1ecy7pow9ppkDcSAOxIE4EAcNxzHLUwhMGOG5numadkwzB8VxmDwqfzzMNUeP5l1ZRh1tSBB4+mljrj7GHmfIMQFaUKpYVvSxSBnlk8eEI3j63NPn9q3Yt2LHW3h2sJ4db9grS7hDCuJAHIgDcSAOxIE4aNZfUvMLCScnL0QAAAAASUVORK5CYII=",
+ "fingerprint": "sha256:a93c54bfebb6567c591fbe81a87578a2037a0d60e3c5aa0929a3a3c0f13a2353",
+ "size": 5386
+}

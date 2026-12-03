@@ -35,13 +35,14 @@ function told(lines, said, secs){
 }
 // the one-line gist: asked of the model with its own short prompt (neutral, nobody's voice); else her first words
 const GIST = 'Below is a video call between her (她) and him (你). Write ONE short neutral line saying what they talked about, in the language of the call, at most 20 Chinese characters or 12 English words, like 聊了周末去看海的事. No quotes, no names, nothing else.';
-async function gistOf(lines, T){
+async function gistOf(lines, T, H = null){   // H: his handle: never asked once she has opened another
   if (!lines.length) return '';
   const text = lines.slice(-40).map(l => (l.who === 'her' ? '她' : '你') + '：' + clip(l.text, 160)).join('\n');
-  try {
+  if (!(M().door && M().door.outside())) try {   // a mind outside: no model here, her first words stand
     const s = M().loadSettings(), asked = [{ role:'system', content: GIST }, { role:'user', content: text }];
+    if (H && M().requestMoved && M().requestMoved({ for: H })) throw Object.assign(new Error('moved'), { code: 'moved' });
     const heard = M().calls && M().calls.note ? M().calls.note('call', asked, { settings: s }) : (x => x);   // counted for the cost meter
-    const raw = heard(await M().callModel(s, asked, { max_tokens: 60 }));
+    const raw = heard(await M().callModel(s, asked, Object.assign({ max_tokens: 60 }, H ? { for: H } : {})));
     const g = clip(String(raw || '').split('\n').map(s => s.trim()).filter(Boolean)[0] || '', 40).replace(/^[「"“'【\[]+|[」"”'】\]]+$/g, '').replace(/[。.]$/, '');
     if (g && !/^\[?emotion/i.test(g)) return g;
   } catch {}
@@ -61,19 +62,23 @@ function live(ctx){
   const base = () => ({ id: s.id, kind: 'video', contact: who.id, name: who.name, at: t0, secs: secs(), lines: lines.slice() });
   // the transcript is kept as it grows, so a reload in the middle of a call loses nothing she said
   let saving = Promise.resolve();
-  const keep = extra => { const r = Object.assign(base(), extra); saving = saving.then(() => core.records.put('call', r, { app: ID })).catch(e => console.error(e)); return saving; };
+  const R = core.records.bound ? core.records.bound() : core.records;   // His folder, bound when the call starts: every save of it goes there
+  const H = core.chatOf ? core.chatOf() : null;   // His handle, bound when the call starts: every request of the call is his
+  const keep = extra => { const r = Object.assign(base(), extra); saving = saving.then(() => R.put('call', r, { app: ID })).catch(e => { if (!(e && e.code === 'moved')) console.error(e); }); return saving; };
   let ended = null;
   return {
     id: s.id, lines, contact: who,
     async say(text){
       text = String(text || '').trim(); if (!text || ended) return null;
       const at = nowMs();
-      const r = await s.turn(told(lines, text, secs()), { max: 300 });
+      const r = await s.turn(told(lines, text, secs()), Object.assign({ max: 300 }, H ? { for: H } : {}));
       lines.push({ who: 'her', text, at });
       const said = core.tidyCJK(plain(r.text));
       if (!r.noReply && said) lines.push({ who: 'him', text: said, mood: r.mood, at: nowMs() });
       keep({});
-      return { text: r.noReply ? '' : said, mood: r.mood, noReply: r.noReply || !said };
+      // what the caption shows and the voice speaks: his words with a card's machinery out, display only; lines (the
+      // call record, and what the next turn is told) keep what he said as before
+      return { text: r.noReply ? '' : (core.regex && core.regex.clean ? core.tidyCJK(plain(core.regex.clean(r.text))) : said), mood: r.mood, noReply: r.noReply || !said };
     },
     end(){
       if (ended) return ended;
@@ -82,12 +87,13 @@ function live(ctx){
         await keep({ secs: n });
         // only while he is still the one open: his folder, his log, his chat
         const still = () => (core.currentId || '') === (who.id || '');
-        const gist = await gistOf(lines, T);
+        const gist = await gistOf(lines, T, H);
         if (!still()) return s.end();
         await keep({ secs: n, gist });
         try { await core.myRecords.put('calls', { id: s.id, contact: who.id, name: who.name, at: t0, secs: n, gist }, { app: ID }); } catch(e){ console.error(e); }
         const last = l => { const x = [...lines].reverse().find(y => y.who === l); return x ? clip(x.text, 40) : ''; };
         const line = `视频通话 ${len(n)}` + (gist ? `：${gist}` : '，没有说话') + (lines.length ? `（她最后说「${last('her')}」` + (last('him') ? `，你说「${last('him')}」` : '') + '）' : '');
+        if (!still()) return s.end();   // His log only while he is still the one open (the call's own record is his, above)
         try { await s.log({ who: 'both', what: 'call', line, detail: { id: s.id, secs: n, lines: lines.length } }); } catch(e){ console.error(e); }
         return s.end({ card: { line: T('app.call.card', { len: len(n) }) + (gist ? ' · ' + gist : ''), id: s.id, type: TYPE } });
       })().catch(e => { console.error(e); return s.end(); });

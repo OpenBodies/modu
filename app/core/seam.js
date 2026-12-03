@@ -1,6 +1,6 @@
 // app/core/seam.js: the body seam: BroadcastChannel + device bridge, presence, persona state, his 3D body model.
 // One of the core's files, loaded in the order of app/core/index.json; app/core.js is all of them joined
-// (python -I app/core/join.py). A name from another core file is `core.name` (or taken at the top).
+// (one after the other, byte for byte). A name from another core file is `core.name` (or taken at the top).
 (function(core){
 'use strict';
 const { emit, store, env, msgDate, gapWords, now, kvSet, kvGet, pronouns } = core;
@@ -73,7 +73,16 @@ function bridgeConnect(url){
 }
 function publish(ev){ channel.postMessage(ev); if (bridge.ws && bridge.ws.readyState === 1) { try { bridge.ws.send(JSON.stringify(ev)); } catch {} } }
 let phase = 'idle';
-function setPhase(p){ phase = p; publish({ type:'state', phase:p }); emit('phase', p); updatePresence(); }
+// setPhase(p, who?): who is the bound companion of the turn. His phase is kept as his
+// (phaseOf(id)); the `phase` event, the body's state and the presence move only while he is the one on screen, so a turn of
+// another companion's landing never takes the typing sign down. With no who: as before, for whoever is open.
+const phases = new Map();
+function setPhase(p, who){
+  if (who && who.id) phases.set(String(who.id), p);
+  if (who && typeof who.live === 'function' && !who.live()) return;
+  phase = p; publish({ type:'state', phase:p }); emit('phase', p); updatePresence();
+}
+const phaseOf = id => phases.get(String(id == null ? (core.currentId || '') : id)) || 'idle';
 // Presence (for the lock screen and the labels): 'here' | 'asleep' | 'busy', read from the body seam.
 // busy while a turn is running (phase thinking / speaking); asleep in his quiet hours (00:00–07:00 by
 // default), unless they talked in the last 30 minutes (if she is up at 2 am, so is he); here otherwise. A body (a device through the bridge, another page) may set it with a
@@ -141,6 +150,6 @@ core.ticker.on(updatePresence);
 async function setBodyModel(file){ await kvSet('vrm', file ? { name:file.name, blob:file } : null); emit('bodymodel', file ? file.name : ''); }
 async function bodyModel(){ try { const v = await kvGet('vrm'); return v && v.blob ? v : null; } catch { return null; } }
 
-Object.assign(core, { openChannel, personaState, publishPersona, bridge, bridgeConnect, publish, setPhase, PRESENCE, dayStatus,
+Object.assign(core, { openChannel, personaState, publishPersona, bridge, bridgeConnect, publish, setPhase, phaseOf, PRESENCE, dayStatus,
   setDayPlan, presence, updatePresence, wakeAt, setPresence, setBodyModel, bodyModel });
 })(globalThis[Symbol.for('modu.core')]);

@@ -127,21 +127,36 @@ function readPhone(raw){
 }
 
 async function generate(ctx){
-  const core = M(), settings = core.loadSettings();
-  core.setPhase('thinking');
+  // His phone, bound at her tap: his prompt is built under the lease, the filler is read and kept only for him
+  const core = M(), settings = core.loadSettings(), to = core.chatOf ? core.chatOf() : null, give = to && to.hold ? to.hold() : () => {};
+  core.setPhase('thinking', to || undefined);
   let raw;
   try {
-    const built = await core.buildContext({ settings });   // the core names her (userName)
-    const asked = built.messages.concat([{ role:'system', content: ASK(core.store.name, familyIn(cardText()), isoOf(core.now()), chatLang(core)) }]);
-    const heard = core.calls && core.calls.note ? core.calls.note('peek', asked, { settings }) : (x => x);   // counted for the cost meter
-    // a call that never answers ends (else 查手机 stays on its wait line for ever)
-    // room for a model that thinks first: its thinking comes out of the same max_tokens, and half a JSON is no answer
-    raw = heard(await Promise.race([core.callModel(settings, asked, { max_tokens: 2400, room: 6000, whole: true }), new Promise((_, no) => setTimeout(() => no(Object.assign(new Error('timeout'), { code: 'timeout' })), TIMEOUT))]));
-  } catch(e){ missWhy = lookWhy(e, settings, ctx.T); ctx.toast(ctx.T('app.peek.toast.fail')); return null; }
-  finally { core.setPhase('idle'); }
+    const own = async () => {
+      let asked;
+      try {
+        if (to && to.same && !to.same()) throw Object.assign(new Error('moved'), { code: 'moved', lease: true });
+        const built = await core.buildContext({ settings });   // the core names her (userName)
+        asked = built.messages.concat([{ role:'system', content: ASK(core.store.name, familyIn(cardText()), isoOf(core.now()), chatLang(core)) }]);
+      } finally { give(); }
+      { const m = to && core.requestMoved ? core.requestMoved({ for: to }) : null; if (m) throw m; }   // At the sink, before it is counted
+      const heard = core.calls && core.calls.note ? core.calls.note('peek', asked, { settings }) : (x => x);   // counted for the cost meter
+      // a call that never answers ends (else 查手机 stays on its wait line for ever)
+      // room for a model that thinks first: its thinking comes out of the same max_tokens, and half a JSON is no answer
+      return heard(await Promise.race([core.callModel(settings, asked, Object.assign({ max_tokens: 2400, room: 6000, whole: true }, to ? { for: to } : {})), new Promise((_, no) => setTimeout(() => no(Object.assign(new Error('timeout'), { code: 'timeout' })), TIMEOUT))]));
+    };
+    // the turn door (ask peek, a row this app adds: its name is this app's): Modu's own runs own; a mind outside gives
+    // the phone object itself (his phone is his)
+    if (core.door && !core.door.asks.get(ID)) core.door.asks.add(ID, { by: 'her', context: ['part', 'today'], wait_s: 180 });
+    const a = core.door ? await core.door.ask(ID, { part: 'phone', today: isoOf(core.now()) }, own, to ? { for: to } : undefined) : { answer: await own() };
+    if (a.refused || a.unsupported) throw Object.assign(new Error(a.refused ? 'refused' : 'unsupported'), { code: a.refused ? 'refused' : 'unsupported' });
+    raw = a.answer && typeof a.answer === 'object' ? JSON.stringify(a.answer) : a.answer;
+  } catch(e){ if (to && !to.live()) return null; missWhy = lookWhy(e, settings, ctx.T); ctx.toast(ctx.T('app.peek.toast.fail')); return null; }
+  finally { give(); core.setPhase('idle', to || undefined); }
+  if (to && !to.live()) return null;   // she left him while it was made: read against another's facts it would be wrong; made again on his next look
   const r = readPhone(raw);
   if (!r) { missWhy = ctx.T('peek.contacts.why.unreadable'); ctx.toast(ctx.T('app.peek.toast.fail')); return null; }
-  return core.records.put(TYPE, { phone: r.phone, dropped: r.dropped, others: r.others, trial: true }, { app: ID });
+  return (to ? to.records : core.records).put(TYPE, { phone: r.phone, dropped: r.dropped, others: r.others, trial: true }, { app: ID });
 }
 async function latest(){ const l = await M().records.list(TYPE); return l.length ? l[l.length - 1] : null; }
 // One look at a time, kept outside the screen: leaving 查手机 and coming back finds it still unlocking
@@ -243,7 +258,7 @@ async function contactsNow(core){
 // 再试一次 waits for this same call again instead of paying for a second one; it is cleared once it has answered (or failed).
 const inflight = new Map();
 async function makeContacts(core){
-  const who = core.currentId || '';
+  const who = core.currentId || '', H = core.chatOf ? core.chatOf() : null, sink = H ? { for: H } : {};   // His handle, at the sink
   if (!inflight.has(who)){
     const pr = core.pronouns ? core.pronouns() : { zh: '他', en: 'he/him' }, l = core.chatLanguage ? core.chatLanguage(core.store.msgs || []) : '';
     const text = await core.prompt('contacts', { char: core.store.name || '', pronoun: pr.zh, pronoun_en: String(pr.en || '').split('/')[0], card_digest: cardText().slice(0, 6000), count: 8, lang: l === 'en' ? 'English' : 'Chinese' });
@@ -254,7 +269,7 @@ async function makeContacts(core){
       // cut off mid-way. So: room for the thinking (CONTACTS_MAX; only what is used is paid for), an end after
       // CONTACTS_WAIT, the people of a list cut off kept when there are enough, and every failure says why (failWhy).
       const msgs = [{ role: 'user', content: text }];
-      const p = Promise.resolve().then(() => 'sideCall' in core ? core.sideCall('contacts', msgs, { max: CONTACTS_MAX }) : core.callModel(core.loadSettings(), msgs, { max_tokens: CONTACTS_MAX })).then(readContacts);
+      const p = Promise.resolve().then(() => 'sideCall' in core ? core.sideCall('contacts', msgs, Object.assign({ max: CONTACTS_MAX }, sink)) : core.callModel(core.loadSettings(), msgs, Object.assign({ max_tokens: CONTACTS_MAX }, sink))).then(readContacts);
       inflight.set(who, p);
       p.then(() => {}, () => {}).then(() => { if (inflight.get(who) === p) inflight.delete(who); });
     }
@@ -295,9 +310,9 @@ function failWhy(e, T){
   // the core's own errors are already in her words (连不上模型服务, 模型服务回了 401…, 还没有设置模型)
   return /[一-鿿]/.test(msg) ? T('peek.contacts.why.model', { why: msg.slice(0, 80) }) : T('peek.contacts.why.unreadable');
 }
-async function keepContacts(core, people){
-  const old = await core.records.get(BOOK, 'list').catch(() => null);
-  return (await core.records.commit(BOOK, { id: 'list', people: readPeople(people), from: 'model', rev: (old ? Number(old.rev) || 0 : 0) + 1, at: (core.now ? core.now() : new Date()).getTime() }, { writer: ID, app: ID })).record;
+async function keepContacts(core, people, R = core.records.bound ? core.records.bound() : core.records){   // One folder for the get and the commit
+  const old = await R.get(BOOK, 'list').catch(() => null);
+  return (await R.commit(BOOK, { id: 'list', people: readPeople(people), from: 'model', rev: (old ? Number(old.rev) || 0 : 0) + 1, at: (core.now ? core.now() : new Date()).getTime() }, { writer: ID, app: ID })).record;
 }
 // what the call may cost at most: his card and the ask going in, and the most the answer may use
 const costK = () => Math.max(1, Math.round((Math.min(cardText().length, 6000) + 1500 + CONTACTS_MAX) / 1000));
@@ -563,10 +578,21 @@ async function chatView(k, ro, T){
 // it, one `peeked` entry goes into the event log as quiet: it is kept, and left out of his prompt; detail.app
 // says what she looked at ('lock' for his phone itself, then 'wechat', 'diary', …). Whether and when he
 // notices it is decided through ModuCore.noticeRules.add('peeked', rule), the core's seam for exactly this.
-function peeked(app, title){
+// detail.kind and detail.title: what she opened, by kind ('phone' his phone itself, 'app'
+// one of his apps, 'chat' one chat in his 微信) and its title as the screen titles it (the app's name, the chat's
+// person); never a line of what is in it. seen: { kind, title }.
+function peeked(app, title, seen){
   const c = M(); if (!c.logEvent) return null;
   const line = app === 'lock' ? '她打开查手机，看了你的手机' : `她在查手机里看了你的${title || app}`;
-  return c.logEvent({ app: ID, title: '查手机', who: 'her', what: 'peeked', quiet: true, line, detail: { app } }).catch(e => console.error(e));
+  const detail = { app };
+  if (seen && ['phone', 'app', 'chat'].includes(seen.kind)){
+    detail.kind = seen.kind;
+    // at most 20 whole characters (a joined emoji is one); a longer one is cut to 19 and …, so it never reads as whole
+    const s = String(seen.title || '').replace(/\s+/g, ' ').trim();
+    let g; try { g = Array.from(new Intl.Segmenter(undefined, { granularity: 'grapheme' }).segment(s), x => x.segment); } catch { g = Array.from(s); }
+    const t = g.length > 20 ? g.slice(0, 19).join('') + '…' : g.join(''); if (t && seen.kind !== 'phone') detail.title = t;
+  }
+  return c.logEvent({ app: ID, title: '查手机', who: 'her', what: 'peeked', quiet: true, line, detail }).catch(e => console.error(e));
 }
 
 // where she is on his phone, kept for this visit: leaving 查手机 and coming back finds the same place;
@@ -729,11 +755,12 @@ ModuApps.register({
       for (const x of body.querySelectorAll('[data-pc-pick]')) if (off.has(x.dataset.pcPick)) x.checked = false;
       body.scrollTop = top;
     }
-    function open(v, title){ set(v); peeked(v.startsWith('chat:') ? 'wechat' : v, title); draw().catch(e => console.error(e)); }
+    function open(v, title, seen){ set(v); peeked(v.startsWith('chat:') ? 'wechat' : v, title, seen); draw().catch(e => console.error(e)); }
     el.onclick = e => {
       if (e.target.closest('[data-his-open]')) { set('home'); draw(); return; }
-      const h = e.target.closest('[data-his], [data-his-to]'); if (h) { const id = h.dataset.his || h.dataset.hisTo, x = hisApps().find(a => a.id === id); if (x) open(id, T(x.title)); return; }
-      const c = e.target.closest('[data-his-chat]'); if (c) { open('chat:' + c.dataset.hisChat, T('app.peek.wechat')); return; }
+      const h = e.target.closest('[data-his], [data-his-to]'); if (h) { const id = h.dataset.his || h.dataset.hisTo, x = hisApps().find(a => a.id === id); if (x) open(id, T(x.title), { kind: 'app', title: T(x.title) }); return; }
+      // a chat: its person's name as the row shows it (the name only, never the line under it)
+      const c = e.target.closest('[data-his-chat]'); if (c) { const who = c.querySelector('.cmid b, .htop b'); open('chat:' + c.dataset.hisChat, T('app.peek.wechat'), { kind: 'chat', title: who ? who.textContent : '' }); return; }
       const b = e.target.closest('[data-his-back]'); if (b) { set(b.dataset.hisBack); draw(); return; }
       const pgb = e.target.closest('[data-his-page]'), pg = el.querySelector('.a-peek-pages');
       if (pgb && pg) { pg.scrollTo({ left: Number(pgb.dataset.hisPage) * pg.clientWidth, behavior: 'smooth' }); return; }
@@ -770,7 +797,7 @@ ModuApps.register({
       ['touchend', lift], ['touchcancel', lift],
     ];
     for (const [t, f, o] of swipe) el.addEventListener(t, f, o);
-    peeked('lock');
+    peeked('lock', '', { kind: 'phone' });
     draw().catch(e => console.error(e));
     // another person: his lock screen; a record changed (the filler arrived): the app she is in, read again in place
     const off = M().on((ev, data) => {

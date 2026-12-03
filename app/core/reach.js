@@ -1,6 +1,6 @@
 // app/core/reach.js: 主动: when he writes first, kept promises, [next] and [no-reply], invites (the peek notice is the page's).
 // One of the core's files, loaded in the order of app/core/index.json; app/core.js is all of them joined
-// (python -I app/core/join.py). A name from another core file is `core.name` (or taken at the top).
+// (one after the other, byte for byte). A name from another core file is `core.name` (or taken at the top).
 (function(core){
 'use strict';
 const { emit, now, store, clone, param, jobs, bell, records, msgDate, gapWords, isoDay, personaState, parseReply,
@@ -66,25 +66,36 @@ const TYPE = 'reach';
 let st = null, stFor = '';
 // peek: the page's peek-notice counters were once kept here; an old record keeps the field, read once by the page
 const blank = () => ({ v: 1, id: 'state', at: 0, days: {}, lastSent: 0, skips: [], invites: [], missed: [], ignored: {}, declinedDay: '', backoff: { until: 0, n: 0 }, marks: {}, status: '' });
+const stKey = () => (core.currentId || '') + '|' + (store.name || '');
 async function load(fresh){
-  const key = (core.currentId || '') + '|' + (store.name || '');
+  const key = stKey();
   if (st && stFor === key && !fresh) return st;
   let r = null; try { r = await records.get(TYPE, 'state'); } catch {}
-  st = Object.assign(blank(), r || {}); stFor = key; return st;
+  st = Object.assign(blank(), r || {}); stFor = key; written.set(st, sig(st)); return st;
 }
+// What was last read or written of each state object; save() writes only a state that changed since, so a save()
+// after a switch (the open companion's state, just loaded, nothing done to it) leaves the open companion's record as it is
+const written = new WeakMap(), sig = s => { const x = Object.assign({}, s); delete x.rev; delete x.at; return JSON.stringify(x); };
 let saving = Promise.resolve();
 function save(){
   if (!st || !store.name) return saving;
+  if (written.get(st) === sig(st)) return saving;   // nothing changed: nothing written
+  written.set(st, sig(st));
   const rec = Object.assign({}, st, { at: now().getTime() }); delete rec.rev;
   rec.skips = rec.skips.slice(-100); rec.invites = rec.invites.slice(-40);
   for (const k of Object.keys(rec.days)) if (k < dayOf(now().getTime() - 14 * DAY)) delete rec.days[k];
-  saving = saving.then(() => records.commit(TYPE, rec, { writer: 'core', app: 'reach' })).then(r => { if (r && r.record) st.rev = r.record.rev; }).catch(e => console.error(e));
+  // His folder is bound at the call (the state saved is the open companion's now), not when the queue reaches it
+  const R0 = records.bound(), S = st;
+  saving = saving.then(() => R0.commit(TYPE, rec, { writer: 'core', app: 'reach' })).then(r => { if (r && r.record) S.rev = r.record.rev; }).catch(e => { if (!(e && e.code === 'moved')) console.error(e); });
   return saving;
 }
-const today = t => { const d = dayOf(t), o = st.days[d] || (st.days[d] = { sent: 0, decided: 0, invites: 0, reads: 0 }); if (o.promises == null) o.promises = 0; return o; };
-function skip(why, what, t, note){
+// say() found that the companion it was asked for is no longer the one open (or he was deleted) before a prompt was built:
+// nothing was built, sent or written; a job handler gives his job back as it was (jobs.run 'wait')
+const MOVED = Object.freeze({ moved: true });
+const today = (t, s = st) => { const d = dayOf(t), o = s.days[d] || (s.days[d] = { sent: 0, decided: 0, invites: 0, reads: 0 }); if (o.promises == null) o.promises = 0; return o; };
+function skip(why, what, t, note, s = st){
   const e = { at: t || now().getTime(), why: String(why), what: String(what || '') }; if (note) e.note = String(note).slice(0, 80);   // note: the decider's own few words, for the log
-  st.skips.push(e); emit('reach', { op: 'skip', skip: e });
+  s.skips.push(e); emit('reach', { op: 'skip', skip: e });
   return e;
 }
 
@@ -175,35 +186,86 @@ const lateTold = (sent, t) => prompt('reach-late', { sent: clockWords(sent), now
 const replyTold = () => prompt('reach-reply', {});
 const payTold = (words, title) => prompt('reach-pay', { words, title });
 const inviteTold = (words, title) => prompt('reach-invite', { words, title });
+// the poke an outside mind gets in place of the decider and the message call: why now, the time since her last
+// message and his (seconds), what her cap still allows today, and the ids of his `later` that came due (o.due)
+function pokeOf(o, t){
+  const since = who => { const m = [...chatMsgs()].reverse().find(x => who === 'her' ? x.is_user : !x.is_user); return m ? Math.max(0, Math.round((t - tOf(m)) / 1000)) : null; };
+  return { reason: o.reason || 'tick', since_last: { her: since('her'), his: since('his') }, quiet_until: null, cap_left: Math.max(0, cap() - today(t).sent),
+    due: [].concat(o.due || []).map(String), phone: { screen: null } };
+}
 // one message of his into the chat, through the counted door (sideCall, his own chat model). The time is the job's
 // true time (o.at), never before a message already in the chat. → the message, or null (nothing to say).
-async function say(told, o = {}){
+async function say(told, o = {}, H = null){
+  // One bound context for him (H: the handle his round or job was created with; else taken now: companionOf: his
+  // folder, name, records, whether he is still open or still there), with his reach state and his last message as they are
+  // now. After the model's await only these are used: while she has someone else open, his line goes into his chat, his
+  // counts into his own reach record, his [next] into his own jobs, the notice under his name; nothing of the open
+  // companion's is read or changed. His request is refused at its sink once he is no longer the companion open since he was
+  // bound (requestMoved, store.js: the side call and the door's poke take `for`): nothing is sent, counted or written and
+  // MOVED comes back (o.give: the lease his caller took, given back once it is built)
+  const chat = H || (core.companionOf ? core.companionOf() : null);
   const settings = core.currentSettings(), t = now().getTime();
+  const S = st, last0 = lastMsg();
   // his day as seen at the message's own moment (a catch-up dated inside a time away, a job run late): the
   // context blocks read ctx.opts.at, so no slot that had not begun then is in the prompt
-  const built = buildContext({ userName: core.userName(), settings, at: Math.min(Number(o.at) || t, t) });
+  // his mind outside (the turn door): no prompt is built here; the door's poke is the question and the message
+  const door = core.door, out = !!(door && door.outside());
+  let built = null;
+  try { built = out ? null : buildContext({ userName: core.userName(), settings, at: Math.min(Number(o.at) || t, t), kind: o.kind }); } finally { if (o.give) o.give(); }
   let raw;
   // his reply to a message of hers (reply-later: on waking, or one he let sit) is counted as a chat turn (用量: 聊天)
-  try { raw = await sideCall(o.call || o.kind || 'reach', built.messages.concat([{ role: 'system', content: told }]), { chat: true, turn: o.kind === 'reply-later', max: 400, settings }); }
-  catch(e){ if (e && e.code === 'paused') throw e; st.backoff = { n: st.backoff.n + 1, until: t + Math.min(6 * HOUR, 30 * MIN * Math.pow(2, st.backoff.n)) }; skip('failed', o.kind, t); await save(); throw e; }
-  st.backoff = { until: 0, n: 0 };
+  const own = () => sideCall(o.call || o.kind || 'reach', built.messages.concat([{ role: 'system', content: told }]), Object.assign({ chat: true, turn: o.kind === 'reply-later', max: 400, settings }, chat ? { for: chat } : {}));
+  const live = () => !chat || chat.live();
+  const his = async () => live() ? (st || await load()) : S;   // his state: the open one's only while he is open
+  const keep = s => live() ? save() : saveFor(chat, s);
+  try { raw = door ? await door.poke(() => pokeOf(o, t), own, chat ? { for: chat } : undefined) : await own(); }
+  catch(e){ if (e && e.code === 'paused') throw e; if (e && e.code === 'moved' && e.lease) return MOVED; const s = await his(); if (s){ s.backoff = { n: s.backoff.n + 1, until: t + Math.min(6 * HOUR, 30 * MIN * Math.pow(2, s.backoff.n)) }; skip('failed', o.kind, t, '', s); await keep(s); } throw e; }
+  const s = await his(); if (!s) return null;
+  s.backoff = { until: 0, n: 0 };
   const r = parseReply(raw), text = tidyCJK(r.text || '');
-  if (!text || r.noReply){ skip('empty', o.kind, t); return null; }
+  if (!text || r.noReply){ skip('empty', o.kind, t, '', s); return null; }
+  const last = live() ? lastMsg() : last0;
   let due = Number(o.at) || t; if (due < t && inQuiet(due) && !o.asked) due = Math.min(quietEnd(due), t);   // a catch-up is never dated inside her quiet hours (but what she asked for is)
-  if (o.since != null && tOf(lastMsg()) !== o.since){ skip('answered', o.kind, t); return null; }   // she wrote while he was deciding: the moment has gone
-  const at = Math.max(due, tOf(lastMsg()) + 1);
-  const m = { name: store.name, is_user: false, is_name: true, send_date: at, mes: text,
+  if (o.since != null && tOf(last) !== o.since){ skip('answered', o.kind, t, '', s); return null; }   // she wrote while he was deciding: the moment has gone
+  const at = Math.max(due, tOf(last) + 1);
+  const m = { name: chat ? chat.name : store.name, is_user: false, is_name: true, send_date: at, mes: text,
     extra: { modu_emotion: r.emotion, modu_emotion_from: r.labelled ? 'model' : 'none', modu_reach: Object.assign({ kind: o.kind || 'reach' }, o.why ? { why: String(o.why).slice(0, 80) } : {}, o.job ? { job: o.job } : {}) } };
+  const here = live();
   // the body glance: one cue on the body seam just before a message of his goes, so a face or a device
   // may look at the phone first. A catch-up after time away (a message dated well before now) does not glance.
-  if (t - at < 2 * ticker.BEAT) core.publish({ type: 'glance', from: 'phone', kind: o.kind || 'reach', at: t });
-  await appendToChat(m, { announce: true });
-  core.updatePresence();   // the labels move at once (he wrote, so he is up), not on the next beat
-  if (o.count !== false){ today(t).sent++; st.lastSent = t; if (dayOf(at) !== dayOf(t)) today(at).sent++; }   // a message dated in a day away counts on that day too
-  await bookTags({ promises: [], nextContact: r.nextContact }, at);   // his own 主动 books [next] only: no promise chain past her cap
-  if (loadReach().notices) bell.ring({ title: store.name, line: text.replace(/\s+/g, ' ').slice(0, 60), app: 'chat', job: o.job || '', tag: 'modu-reach' }).catch(() => {});
-  emit('reach', { op: 'sent', kind: o.kind || 'reach', at });
+  if (here && t - at < 2 * ticker.BEAT) core.publish({ type: 'glance', from: 'phone', kind: o.kind || 'reach', at: t });
+  if (chat && chat.gone()) return null;   // removed meanwhile: nothing is written for him
+  await appendToChat(m, { announce: true, to: chat });   // into his chat even if she opened someone else meanwhile (no message drawn in hers)
+  if (here) core.updatePresence();   // the labels move at once (he wrote, so he is up), not on the next beat
+  if (o.count !== false){ today(t, s).sent++; s.lastSent = t; if (dayOf(at) !== dayOf(t)) today(at, s).sent++; }   // a message dated in a day away counts on that day too
+  await bookTags({ promises: [], nextContact: r.nextContact }, at, '', s, here ? jobs : core.jobs.bound(chat.records));   // his own 主动 books [next] only: no promise chain past her cap
+  if (loadReach().notices) bell.ring({ title: chat ? chat.name : store.name, line: text.replace(/\s+/g, ' ').slice(0, 60), app: 'chat', job: o.job || '', tag: 'modu-reach' }).catch(() => {});
+  emit('reach', Object.assign({ op: 'sent', kind: o.kind || 'reach', at }, here ? {} : { away: true, companion: chat.id }));
+  if (!here){ await saveFor(chat, s); const out = clone(m); awayOut.add(out); return out; }
   return clone(m);
+}
+// a message say() wrote for him while she had someone else open: its caller does nothing more on the open companion
+const awayOut = new WeakSet();
+// his reach record written into HIS folder through his bound records (a context from companionOf), never the open one's
+function saveFor(chat, s){
+  if (!chat || !s || chat.gone()) return Promise.resolve();
+  const rec = Object.assign({}, s, { at: now().getTime() }); delete rec.rev;
+  rec.skips = rec.skips.slice(-100); rec.invites = rec.invites.slice(-40);
+  for (const k of Object.keys(rec.days)) if (k < dayOf(now().getTime() - 14 * DAY)) delete rec.days[k];
+  return chat.records.commit(TYPE, rec, { writer: 'core', app: 'reach' }).then(r => { if (r && r.record) s.rev = r.record.rev; }).catch(e => console.error(e));
+}
+// his reply's [promise] and [next], when it landed while she had someone else open (turn.js answered): booked as the
+// 'message' listener below would, in HIS folder (his jobs, his reach record), with her message before it
+async function bookFor(chat, d, hers){
+  if (!chat || chat.live() || chat.gone() || !d || (core.door && core.door.outside())) return 0;
+  let s = null; try { s = Object.assign(blank(), (await chat.records.get(TYPE, 'state')) || {}); } catch { return 0; }
+  const r = { promises: (d.extra && d.extra.modu_promises) || [], nextContact: d.extra ? d.extra.modu_next_contact : null };
+  const h = hers && hers.is_user && FOR_HIM.test(String(hers.mes || '')) ? hers : null;
+  if (!r.promises.length && h) r.promises = implied(d.mes, String(h.mes || ''), now().getTime());
+  if (!r.promises.length && r.nextContact == null) return 0;
+  await bookTags(r, now().getTime(), h ? String(h.mes || '') : '', s, core.jobs.bound(chat.records));
+  await saveFor(chat, s);
+  return r.promises.length + (r.nextContact != null ? 1 : 0);
 }
 
 // --- the reply tags ---------------------------------------------------------------------------------------------
@@ -293,36 +355,42 @@ function clockAt(text, t){
   }
   return null;
 }
-async function bookTags(r, t, hers){
+// s, J: whose reach state and jobs; his day's slots from his own folder too
+async function bookTags(r, t, hers, s = st, J = jobs){
   let slots = null;
-  if ((r.promises || []).length && core.day){ try { const d = await core.day.get(dayOf(t)); slots = d ? d.slots : null; } catch { slots = null; } }
+  if ((r.promises || []).length && core.day){ try { const d = J === jobs ? await core.day.get(dayOf(t)) : core.day.shape(await J.records.get(core.DAY_TYPE, dayOf(t)) || {}); slots = d ? d.slots : null; } catch { slots = null; } }
   for (const p of (r.promises || []).slice(0, 3)){
     // each kept promise is one paid call, so at most initiative.promises_per_day (6) are booked a day; the rest are not
-    if (st && today(t).promises >= Number(knob('initiative.promises_per_day', 6))){ skip('promise-cap', 'promise', t, p); continue; }
-    if (st) today(t).promises++;
+    if (s && today(t, s).promises >= Number(knob('initiative.promises_per_day', 6))){ skip('promise-cap', 'promise', t, p, s); continue; }
+    if (s) today(t, s).promises++;
     const at = promiseAt(p, t, slots, hers);
     // payload.due: the true time it was meant for; a job moved later (quiet hours, a retry) is still dated then
     // payload.asked: made at her request for that time (within an hour of the time she named), so her quiet
     // hours do not hold it; any other promise of the same turn still waits for them
     const named = asksAt(hers) ? clockAt(hers, t) : null, asked = named != null && Math.abs(at - named) <= NEAR;
-    await jobs.add({ owner: 'core', kind: 'promise', at, expire: at + DAY, force: true, payload: Object.assign({ text: String(p).slice(0, 200), made: t, due: at }, asked ? { asked: true } : {}) });
+    await J.add({ owner: 'core', kind: 'promise', at, expire: at + DAY, force: true, payload: Object.assign({ text: String(p).slice(0, 200), made: t, due: at }, asked ? { asked: true } : {}) });
   }
   if (r.nextContact != null && Number.isFinite(Number(r.nextContact))){
     const at = t + Math.min(24 * 60, Math.max(5, Number(r.nextContact))) * MIN;
-    await jobs.add({ owner: 'core', kind: 'next', at, expire: at + 3 * HOUR, payload: { min: Number(r.nextContact), made: t } });
+    await J.add({ owner: 'core', kind: 'next', at, expire: at + 3 * HOUR, payload: { min: Number(r.nextContact), made: t } });
   }
 }
 // her message, read and not answered (the [no-reply] tag, or the decider's "read"): a read mark on it, and a reply later
-async function readLater(t, why){
-  const msgs = chatMsgs(), hers = msgs[msgs.length - 1];
+// H: whose message it is; while he is open, as always; away (she opened someone else meanwhile), the mark goes onto
+// her message in his own chat.jsonl and the job into his own folder (s: his reach state, saved by the caller)
+async function readLater(t, why, H = null, s = st){
+  const away = !!(H && !H.live());
+  if (away && H.gone()) return null;
+  const msgs = away ? (await H.msgs()).filter(m => !m.is_system) : chatMsgs(), hers = msgs[msgs.length - 1];
   if (!hers || !hers.is_user) return null;
-  hers.extra = Object.assign({}, hers.extra, { modu_read: t }); await writeChat();
-  emit('reach', { op: 'read', at: t, msg: tOf(hers) });
-  today(t).reads++;
+  if (away && hers.extra && hers.extra.modu_read) return null;
+  hers.extra = Object.assign({}, hers.extra, { modu_read: t }); if (away) await H.put(hers); else await writeChat();
+  emit('reach', Object.assign({ op: 'read', at: t, msg: tOf(hers) }, away ? { away: true, companion: H.id } : {}));
+  if (s) today(t, s).reads++;
   const [lo, hi] = [].concat(knob('replies.busy_delay_min', [10, 60])).map(Number);
   let at = t + Math.round(((lo || 10) + R() * Math.max(0, (hi || 60) - (lo || 10))) * MIN);
-  if (personaState().presence === 'asleep' && core.day){ /* his wake comes with his day: the job waits for it */ at = Math.max(at, t + 6 * HOUR); }
-  return jobs.add({ id: 'reply-' + tOf(hers), owner: 'core', kind: 'reply-later', at, payload: { msg: tOf(hers), why: why || 'no-reply' } });   // never expires (her message is always answered)
+  if (!away && personaState().presence === 'asleep' && core.day){ /* his wake comes with his day: the job waits for it */ at = Math.max(at, t + 6 * HOUR); }
+  return (away ? H.jobs : H && H.live() ? H.jobs : jobs).add({ id: 'reply-' + tOf(hers), owner: 'core', kind: 'reply-later', at, payload: { msg: tOf(hers), why: why || 'no-reply' } });   // never expires (her message is always answered)
 }
 // the options her chat turn passes to send: [next] always while 主动 may happen; [no-reply] only in a busy slot
 // of his, and at most replies.read_no_reply.max_per_day a day; [promise] always (a promise is kept with 主动 off too)
@@ -330,6 +398,8 @@ async function readLater(t, why){
 // replies.asleep is 'reply' (a card whose companion answers at night). 暂停 stops his life, so then he answers as usual.
 function sendOptions(){
   if (!store.name || paused()) return { next: false, noReply: false, promise: false };
+  // his mind outside: the phone never decides he is asleep or busy, and asks for no tag (his `later` is his own)
+  if (core.door && core.door.outside()) return { next: false, noReply: false, later: false, promise: false };
   const t = now().getTime(), on = loadReach().on !== false, ps = personaState();
   const max = Number(knob('replies.read_no_reply.max_per_day', 1));
   // until she has had one reply from him, he answers, asleep or busy or not (a first message that
@@ -366,17 +436,18 @@ const held = m => !!(m && m.is_user && m.extra && (m.extra.modu_asleep || m.extr
 const answers = m => !m.is_user && !(m.extra && m.extra.modu_reach && m.extra.modu_reach.kind === 'promise');
 function waitingHers(){ const msgs = chatMsgs(), out = []; for (let i = msgs.length - 1; i >= 0 && !answers(msgs[i]); i--) if (msgs[i].is_user) out.unshift(msgs[i]); return out; }
 const looked = new Set();
-async function keepHeld(t){
+async function keepHeld(t, H = null){
+  const J = H ? H.jobs : jobs;
   const all = waitingHers(), hers = all.filter(held); if (!hers.length) return null;
   const key = tOf(hers[hers.length - 1]); if (looked.has(key) || t - key < 2 * ticker.BEAT) return null;   // just sent: its own job is being booked
   looked.add(key);
   const times = new Set(all.map(tOf));
-  let live = []; try { live = (await jobs.list({ owner: 'core', kind: 'reply-later', state: 'pending' })).filter(j => j.payload && times.has(j.payload.msg) && j.expire == null); } catch {}
-  if (live.length) return null;
+  let live = []; try { live = (await J.list({ owner: 'core', kind: 'reply-later', state: 'pending' })).filter(j => j.payload && times.has(j.payload.msg) && j.expire == null); } catch {}
+  if (live.length || (H && !H.live())) return null;   // she left him meanwhile: looked at again on his next open
   const first = hers[0], asleep = !!(first.extra && first.extra.modu_asleep && !first.extra.modu_read);
   const woke = personaState().presence === 'asleep' && core.wakeAt ? core.wakeAt(t) : null, at = woke ? woke + Math.round((5 + R() * 15) * MIN) : t;
   skip('rebooked', 'reply-later', t);
-  return jobs.add({ id: 'reply-' + tOf(first) + '-' + t.toString(36), owner: 'core', kind: 'reply-later', at, payload: { msg: tOf(first), why: asleep ? 'asleep' : 'no-reply' } });
+  return J.add({ id: 'reply-' + tOf(first) + '-' + t.toString(36), owner: 'core', kind: 'reply-later', at, payload: { msg: tOf(first), why: asleep ? 'asleep' : 'no-reply' } });
 }
 
 // --- the decider (app/prompts/decider.txt) ------------------------------------------------------------------------
@@ -394,8 +465,10 @@ async function triggerWords(trigger){
 let deciderHook = null;
 // → { do: 'leave' | 'read' | 'message' | 'invite', in_min, kind, why }. t: the moment it is about (a moment inside a time away
 // for the catch-up); o.count: the day whose decider count it takes (now)
+// o.for: the round's handle (the request is refused as 'moved' at its sink once he is no longer the one open: the decider
+// is never asked with another's lines); o.s: the round's own reach record, whose decider count it takes
 async function decide(trigger, t, kinds, o = {}){
-  today(o.count || t).decided++;
+  today(o.count || t, o.s || st).decided++;
   const ps = personaState(), p = pronouns(), last = lastLines(8);
   const lm = lastMsg(), st0 = o.count && o.count !== t ? statusAt(t) : '';
   const vars = { char: store.name, user: herName(), pronoun: p.zh || '他', pronoun_en: p.en || 'he/him', now: `${clockWords(t)} (${partOfDay(t)})`,
@@ -403,8 +476,10 @@ async function decide(trigger, t, kinds, o = {}){
     threads: herThreads(t).join('\n') || '(none)',
     today_count: String(today(t).sent), cap: String(cap()), invite_kinds: kinds.length ? kinds.join(', ') : 'none', lang: core.chatLanguage ? core.chatLanguage() : '' };
   let raw = '';
-  if (deciderHook) raw = await deciderHook(vars);
-  else { const text = await prompt('decider', vars); if (!text) return { do: 'leave', in_min: 0, kind: '', why: 'no prompt' }; raw = await sideCall('decider', [{ role: 'system', content: text }], { max: 120 }); }
+  const built = () => { if (o.give) o.give(); };   // the lease is given back before the model is asked
+  const sink = o.for ? { for: o.for } : {};
+  if (deciderHook){ built(); const m = core.requestMoved ? core.requestMoved(sink) : null; if (m) throw m; raw = await deciderHook(vars); }   // the test seam is a sink too
+  else { const text = await prompt('decider', vars); built(); if (!text) return { do: 'leave', in_min: 0, kind: '', why: 'no prompt' }; raw = await sideCall('decider', [{ role: 'system', content: text }], Object.assign({ max: 120 }, sink)); }
   let j = null; try { j = JSON.parse((/\{[\s\S]*\}/.exec(String(raw || '')) || ['null'])[0]); } catch { j = null; }
   const what = j && ['leave', 'read', 'message', 'invite'].includes(j.do) ? j.do : 'leave';
   return { do: what, in_min: Math.max(0, Math.min(180, Math.round(Number(j && j.in_min) || 0))), kind: String((j && j.kind) || ''), why: String((j && j.why) || '').slice(0, 80) };
@@ -455,14 +530,18 @@ async function inviteContext(t){
   if (key && core.state){ try { const v = await core.state.get(String(key)); stateOk = !!v && v.value >= Number(knob('invite.state_min', 0)); } catch { stateOk = false; } }
   return { t, offers: offered(), free: ps.presence !== 'asleep' && !ps.busy && ps.presence !== 'busy', herLastAt: Math.max(tOf(her), Number(st.herSeen) || 0), lastIn, stateOk, rand: R };
 }
-async function invite(kind, t, why){
-  const x = offered().find(o => o.kind === kind); if (!x) return null;
-  const m = await say(await (x.pays ? payTold : inviteTold)(x.words, x.title || x.app), { kind: 'invite', why, at: t });
-  if (!m) return null;
-  const id = 'inv' + t.toString(36);
-  st.invites.push(Object.assign({ id, kind, app: x.app, at: t, state: 'open' }, x.pays ? { pays: true } : {})); today(t).invites++;
-  await addChatCard({ kind: 'invite', app: x.app, line: x.words, id, type: kind });
-  await jobs.add({ id: 'invite-end-' + id, owner: 'core', kind: 'invite-end', at: endOfDay(t), payload: { invite: id } });
+async function invite(kind, t, why, H = null, give = null){ const S0 = st;
+  const x = offered().find(o => o.kind === kind); if (!x){ if (give) give(); return null; }
+  const m = await say(await (x.pays ? payTold : inviteTold)(x.words, x.title || x.app), { kind: 'invite', why, at: t, give }, H);
+  if (!m || m === MOVED) return m === MOVED ? MOVED : null;
+  // written for him while she was elsewhere: the card goes into HIS chat, the invite into his own record and jobs
+  const away = !!H && (awayOut.has(m) || !H.live());
+  if (away && H.gone()) return null;
+  const id = 'inv' + t.toString(36), S = away ? S0 : st, J = H ? H.jobs : jobs;
+  S.invites.push(Object.assign({ id, kind, app: x.app, at: t, state: 'open' }, x.pays ? { pays: true } : {})); today(t, S).invites++;
+  await addChatCard({ kind: 'invite', app: x.app, line: x.words, id, type: kind }, away ? { to: H } : {});
+  if (away){ await J.add({ id: 'invite-end-' + id, owner: 'core', kind: 'invite-end', at: endOfDay(t), payload: { invite: id } }); emit('reach', { op: 'invite', invite: id, kind, at: t, away: true, companion: H.id }); await saveFor(H, S); return id; }
+  await J.add({ id: 'invite-end-' + id, owner: 'core', kind: 'invite-end', at: endOfDay(t), payload: { invite: id } });
   emit('reach', { op: 'invite', invite: id, kind, at: t }); await save();
   return id;
 }
@@ -512,17 +591,50 @@ const current = () => st && stFor === (core.currentId || '') + '|' + (store.name
 
 // --- triggers and the round ---------------------------------------------------------------------------------------
 // consider(trigger): her limits first (no call spent on a no), then the decider, then what it chose
-async function consider(trigger, t, open){
-  const why = limits(t); if (why){ skip(why, trigger, t); return null; }
-  if (today(t).decided >= Number(knob('initiative.decider_per_day', 4))){ skip('decider-cap', trigger, t); return null; }
-  const kinds = open || inviteRule(st, await inviteContext(t));
-  let d; try { d = await decide(trigger, t, kinds); } catch(e){ if (!(e && e.code === 'paused')) { st.backoff = { n: st.backoff.n + 1, until: t + 30 * MIN }; skip('failed', 'decider', t); } return null; }
+// H: the handle of the round that asks (check, a job, reach.consider), else taken now. The decider's prompt is built under
+// the lease; after its answer everything is done for HIM: while he is still open, as always; if she has opened
+// someone else meanwhile, what it chose goes into his own folder (his reach record, his jobs, the read mark on his chat), and
+// a message it says to write now is booked for him as a reach job due now, which runs when he is next open (nothing is built
+// from another's store); deleted meanwhile, nothing at all
+async function consider(trigger, t, open, H = null){
+  H = H || (core.companionOf ? core.companionOf() : null);
+  const S = st;
+  const why = limits(t); if (why){ skip(why, trigger, t, '', S); return null; }
+  if (today(t, S).decided >= Number(knob('initiative.decider_per_day', 4))){ skip('decider-cap', trigger, t, '', S); return null; }
+  // his mind outside: no decider call and no invites (door 0.1); the one poke below asks him whether and what
+  const out = !!(core.door && core.door.outside());
+  const give = H && !out ? H.hold() : () => {};
+  let d, kinds;
+  try {
+    kinds = out ? [] : open || inviteRule(S, await inviteContext(t));
+    if (out){ today(t, S).decided++; d = { do: 'message', in_min: 0, kind: '', why: trigger }; }
+    else try { d = await decide(trigger, t, kinds, { give, for: H, s: S }); } catch(e){
+      // She opened another before the decider was asked for him: nothing was asked; his count is given back, no back-off
+      if (e && e.code === 'moved' && e.lease){ const o = today(t, S); if (o.decided > 0) o.decided--; return null; }
+      if (!(e && e.code === 'paused')) { S.backoff = { n: S.backoff.n + 1, until: t + 30 * MIN }; skip('failed', 'decider', t, '', S); } return null; }
+  } finally { give(); }
   emit('reach', { op: 'decided', trigger, decision: d, at: t });
-  if (d.do === 'leave'){ skip('leave', trigger, t, d.why); return d; }
-  if (d.do === 'read'){ const last = lastMsg(); if (last && last.is_user && !(last.extra && last.extra.modu_read)) await readLater(t, 'decider'); else skip('leave', trigger, t); return d; }
-  if (d.do === 'invite' && !kinds.includes(d.kind)){ skip('invite-closed', d.kind, t); return d; }
-  if (d.in_min > 0){ await jobs.add({ owner: 'core', kind: 'reach', at: t + d.in_min * MIN, expire: endOfDay(t), payload: { why: d.why, trigger, invite: d.do === 'invite' ? d.kind : '' } }); return d; }
-  if (d.do === 'invite') await invite(d.kind, t, d.why); else await say(await reachTold(d.why, t), { kind: 'reach', why: d.why, at: t });
+  if (H && !H.live()) return awayDecided(H, S, d, trigger, t, kinds);
+  if (d.do === 'leave'){ skip('leave', trigger, t, d.why, S); return d; }
+  if (d.do === 'read'){ const last = lastMsg(); if (last && last.is_user && !(last.extra && last.extra.modu_read)) await readLater(t, 'decider', H); else skip('leave', trigger, t, '', S); return d; }
+  if (d.do === 'invite' && !kinds.includes(d.kind)){ skip('invite-closed', d.kind, t, '', S); return d; }
+  if (d.in_min > 0){ await (H ? H.jobs : jobs).add({ owner: 'core', kind: 'reach', at: t + d.in_min * MIN, expire: endOfDay(t), payload: { why: d.why, trigger, invite: d.do === 'invite' ? d.kind : '' } }); return d; }
+  const g2 = H && !out ? H.hold() : null;   // his message's prompt: under the lease too
+  let m = null;
+  if (d.do === 'invite') m = await invite(d.kind, t, d.why, H, g2);
+  else if (out){ try { await say('', { kind: 'reach', why: d.why, at: t, reason: 'tick' }, H); } catch(e){ if (!(e && e.code === 'paused')) console.error(e); } }
+  else { try { m = await say(await reachTold(d.why, t), { kind: 'reach', why: d.why, at: t, give: g2 }, H); } finally { if (g2) g2(); } }
+  if (m === MOVED) return awayDecided(H, S, d, trigger, t, kinds);   // the lease ran out first: booked for him instead
+  return d;
+}
+// what the decider chose for him, done in his own folder (she has someone else open): see consider
+async function awayDecided(H, S, d, trigger, t, kinds){
+  if (!H || H.gone()) return d;
+  if (d.do === 'leave') skip('leave', trigger, t, d.why, S);
+  else if (d.do === 'read') await readLater(t, 'decider', H, S);
+  else if (d.do === 'invite' && !kinds.includes(d.kind)) skip('invite-closed', d.kind, t, '', S);
+  else await H.jobs.add({ owner: 'core', kind: 'reach', at: t + Math.max(0, d.in_min) * MIN, expire: endOfDay(t), payload: { why: d.why, trigger, invite: d.do === 'invite' ? d.kind : '', made: t } });
+  await saveFor(H, S);
   return d;
 }
 // --- a time away ----------------------------------------------------------------------------------------
@@ -549,14 +661,16 @@ function awayMoment(from, t, after){
   return pool.length ? pool[Math.floor(R() * pool.length) % pool.length].c : null;
 }
 // → 'later' (her quiet hours now: looked at again on a later beat) or anything else (done)
-async function catchUp(a, t){
+async function catchUp(a, t, H = null){
+  const J = H ? H.jobs : jobs;
   if (inQuiet(t)) return 'later';
   if (loadReach().on === false){ skip('off', 'away', t); return 'done'; }
   if (st.backoff.until > t){ skip('backoff', 'away', t); return 'done'; }
   // never chasing twice: after a first message of his she did not answer, nothing within a day of it (a day later, on a
   // new day of his, one message is not a chase; the decider still decides)
   const last = lastMsg(), chased = knob('initiative.never_chase_twice', true) !== false && last && !last.is_user && last.extra && last.extra.modu_reach;
-  let kept = []; try { kept = (await jobs.list({ owner: 'core', state: 'pending' })).filter(j => j.force && j.at > a.from && j.at <= t && !(j.expire != null && j.expire < t)); } catch {}
+  let kept = []; try { kept = (await J.list({ owner: 'core', state: 'pending' })).filter(j => j.force && j.at > a.from && j.at <= t && !(j.expire != null && j.expire < t)); } catch {}
+  if (H && !H.live()) return 'later';   // she left him meanwhile: his time away is looked at on his next open
   if (kept.length){ skip('kept', 'away', t); return 'done'; }
   // her message waits for his reply (held while he slept, or read): that reply is his message of the return
   if (waitingHers().some(held)){ skip('waiting', 'away', t); return 'done'; }
@@ -577,12 +691,14 @@ async function catchUp(a, t){
     if (at == null){
       const w = core.wakeAt ? core.wakeAt(t) : null;
       if (!w){ skip('cap', 'away', t); return 'done'; }
-      await jobs.add({ id: 'away-' + a.lmT, owner: 'core', kind: 'reach', at: w + Math.round((5 + R() * 25) * MIN), expire: endOfDay(w), payload: { why: 'away', trigger: 'away', made: t } });
+      await J.add({ id: 'away-' + a.lmT, owner: 'core', kind: 'reach', at: w + Math.round((5 + R() * 25) * MIN), expire: endOfDay(w), payload: { why: 'away', trigger: 'away', made: t } });
       skip('wake', 'away', t); return 'done';
     }
   }
   emit('reach', { op: 'decided', trigger: 'away', decision: { do: 'message', in_min: 0, kind: '', why: 'away' }, at: t, moment: at });
-  try { await say(await awayTold(at, a.lmT, { mood: awayMood(at), plans: herPlans(a.lmT) }), { kind: 'reach', why: 'away', at, since: a.lmT }); } catch(e){ if (!(e && e.code === 'paused')) console.error(e); }
+  const out = !!(core.door && core.door.outside());   // his mind outside: a poke, she came back after a gap
+  const give = H && !out ? H.hold() : null;   // the away message's prompt, under the lease
+  try { if ((await say(out ? '' : await awayTold(at, a.lmT, { mood: awayMood(at), plans: herPlans(a.lmT) }), { kind: 'reach', why: 'away', at, since: a.lmT, reason: 'she-opened', give }, H)) === MOVED) return 'later'; } catch(e){ if (!(e && e.code === 'paused')) console.error(e); } finally { if (give) give(); }
   return 'done';
 }
 // his card's away mood (params away) on the day of a moment inside her time away, while it is strong; else ''
@@ -595,10 +711,15 @@ function awayMood(at){
 let checking = null, opened = false, away = null, afterSeen = 0, openSince = 0, lastLook = 0;
 async function check(t){
   if (checking || !store.name) return;
+  // The beat's round is his (H, bound now): after each await it stops if she has opened someone else meanwhile
+  const H = core.companionOf ? core.companionOf() : null, gone = () => !!H && !H.live();
   checking = (async () => {
+    if (core.door) await core.door.ready();   // whose mind he has is known first (right after an open)
+    if (gone()) return;
     await load(true);
-    if (paused()) return;
-    await keepHeld(t);
+    if (gone() || paused()) return;
+    if (!(core.door && core.door.outside())) await keepHeld(t, H);
+    if (gone()) return;   // his mind outside: a message he read and let sit is his to answer (his own `later`)
     const lm = lastMsg(), gap = lm ? t - tOf(lm) : null;
     const ps = personaState(), status = [ps.presence, ps.where, ps.what].join('|');
     // how long this page has been open without a break (a beat missed by more than 10 minutes, a jump of the clock
@@ -608,7 +729,8 @@ async function check(t){
     // never before he moved in: an imported chat's old silence is not time away here
     if (away === null){ const from = Math.max(tOf(lm), Number(st.lookedAt) || 0, Number(store.importedAt) || 0); away = lm && t - from >= awayMs() ? { from, lmT: tOf(lm) } : false; }
     if (away){
-      const r = tOf(lm) !== away.lmT ? (skip('answered', 'away', t), 'done') : await catchUp(away, t);
+      const r = tOf(lm) !== away.lmT ? (skip('answered', 'away', t), 'done') : await catchUp(away, t, H);
+      if (gone()) return;
       if (r !== 'later'){ away = false; const l2 = lastMsg(); st.marks = { base: String(tOf(l2)), n: [3, 8, Number(knob('initiative.after_silence_hours', 36))].filter(h => t - tOf(l2) >= h * HOUR).length }; }
       opened = true; st.status = status; st.lookedAt = t; await save(); return;
     }
@@ -631,14 +753,16 @@ async function check(t){
     // once, only when the offer is really open now (its own chance taken first, so no call is spent on a closed one)
     if (!trigger && afterSeen > (Number(st.afterSeen) || 0)){
       st.afterSeen = afterSeen;
-      const ctx = await inviteContext(t), kinds = inviteRule(st, ctx);
+      const ctx = await inviteContext(t); if (gone()) return; const kinds = inviteRule(st, ctx);
       if (kinds.some(k => (ctx.offers.find(o => o.kind === k) || {}).after)){ trigger = 'after'; open = kinds; }
     }
     st.status = status; opened = true; st.lookedAt = t;
     // a message of his already due (a kept promise, a reply, a reach job: the page was shut at its time) goes
     // first, dated when it was due; no new first move is put in before it (it would push that one's date to now)
-    if (trigger){ let due = []; try { due = (await jobs.due(t)).filter(j => j.owner === 'core' && MSG_KINDS.includes(j.kind)); } catch {} if (due.length){ skip('due', trigger, t); trigger = ''; } }
-    if (trigger) await consider(trigger, t, open);
+    const S = st;
+    if (trigger){ let due = []; try { due = (await (H ? H.jobs : jobs).due(t)).filter(j => j.owner === 'core' && MSG_KINDS.includes(j.kind)); } catch {} if (gone()){ await saveFor(H, S); return; } if (due.length){ skip('due', trigger, t); trigger = ''; } }
+    if (trigger) await consider(trigger, t, open, H);
+    if (gone()) return;
     await save();
   })().catch(e => console.error(e)).finally(() => { checking = null; });
   return checking;
@@ -653,9 +777,20 @@ function flooded(job, ctx){
   const msgs = ctx.batch.filter(j => j.owner === 'core' && MSG_KINDS.includes(j.kind) && !j.force && j.kind !== 'promise' && j.kind !== 'reply-later').sort((a, b) => b.at - a.at);
   return !msgs.slice(0, n).some(j => j.id === job.id);
 }
+// a job of his (owner core) runs for the round's companion: his prompt is built under the
+// lease; if it cannot be built for him (the lease ran out, or she left him), the job goes back as it was
+// ('wait': pending, claim given back) and runs once when he is next open; what lands after the model's await while she
+// has someone else open is written into his own folder
 async function run(job, ctx){
+  const H = (ctx && ctx.companion) || (core.companionOf ? core.companionOf() : null), give = H && H.hold ? H.hold() : () => {};
+  try { return await runFor(job, ctx, H, give); } finally { give(); }
+}
+const waitingIn = msgs => { const out = []; for (let i = msgs.length - 1; i >= 0 && !answers(msgs[i]); i--) if (msgs[i].is_user) out.unshift(msgs[i]); return out; };
+async function runFor(job, ctx, H, give){
   await load(true);
-  const t = ctx.t, p = job.payload || {};
+  if (H && !H.live()) return 'wait';
+  const t = ctx.t, p = job.payload || {}, S = st;
+  const saveHis = () => !H || H.live() ? save() : saveFor(H, S);
   if (job.kind === 'invite-end'){
     const i = st.invites.find(x => x.id === p.invite);
     if (i && i.state === 'open'){
@@ -663,6 +798,22 @@ async function run(job, ctx){
       const ig = st.ignored[i.kind] || { n: 0, until: 0 }; ig.n++; if (ig.n >= 2) ig.until = t + 7 * DAY; st.ignored[i.kind] = ig;
       emit('reach', { op: 'invite', invite: i.id, state: 'ignored' }); addBlock(); await save();
     }
+    return 'done';
+  }
+  // his `later` (an outside mind: "come back to me then"): one poke with that turn's id in `due`, which does not count
+  // against her cap; her quiet hours and 暂停 hold it as they hold every job of his
+  if (job.kind === 'door-later'){
+    if (paused()) return { at: t + 30 * MIN };
+    if (inQuiet(t)) return { at: quietEnd(t) };
+    if (!(core.door && core.door.outside())) return 'drop';
+    if (chatMsgs().some(m => !m.is_user && m.extra && m.extra.modu_reach && m.extra.modu_reach.job === job.id)) return 'done';
+    give();   // an outside mind: no prompt is built here
+    if ((await say('', { kind: 'reach', why: 'later', job: job.id, at: t, count: false, reason: 'tick', due: [p.id] }, H)) === MOVED) return 'wait';
+    await saveHis(); return 'done';
+  }
+  // his [state] tag from an answer that landed while she had someone else open: read now against his card
+  if (job.kind === 'state-tag'){
+    if (core.state){ try { const s0 = (core.state.fromTag && core.state.fromTag(p.raw)) || p; await core.state.nudge(s0.key, s0.delta, s0.why, { writer: 'model', turn: p.turn }); } catch(e){ console.error(e); } }
     return 'done';
   }
   if (!MSG_KINDS.includes(job.kind)) return 'drop';
@@ -676,8 +827,9 @@ async function run(job, ctx){
   const her = [...chatMsgs()].reverse().find(m => m.is_user);
   let r = null;
   if (job.kind === 'promise'){
-    r = await say(await promiseTold(p.text || ''), { kind: 'promise', job: job.id, at: Math.min(Number(p.due) || job.at, job.at), count: false, asked: !!p.asked });
-    if (r) await closeThread(p.text, t);
+    r = await say(await promiseTold(p.text || ''), { kind: 'promise', job: job.id, at: Math.min(Number(p.due) || job.at, job.at), count: false, asked: !!p.asked, give }, H);
+    if (r === MOVED) return 'wait';
+    if (r) await closeThread(p.text, t, H);   // away: in his own memory files
   }
   else if (job.kind === 'reply-later'){
     const last = lastMsg();
@@ -690,52 +842,80 @@ async function run(job, ctx){
       const held = waitingHers();
       for (const m of held){ m.extra = Object.assign({}, m.extra, { modu_read: m.extra && m.extra.modu_read || at }); delete m.extra.modu_unsent; }
       if (held.length){ await writeChat(); emit('reach', { op: 'read', at, msg: p.msg }); }
-      r = await say(await (late && at - p.msg >= 3 * HOUR ? lateTold(p.msg, at) : wakeTold(p.why === 'woken')), { kind: 'reply-later', job: job.id, at, count: false });
+      r = await say(await (late && at - p.msg >= 3 * HOUR ? lateTold(p.msg, at) : wakeTold(p.why === 'woken')), { kind: 'reply-later', job: job.id, at, count: false, give }, H);
     }
-    else r = await say(await replyTold(), { kind: 'reply-later', job: job.id, at, count: false });
-    // nothing to say (empty, [no-reply]): her messages are answered by silence, never booked again on a reload
-    if (!r){ for (const m of waitingHers()) m.extra = Object.assign({}, m.extra, { modu_quiet: t }); await writeChat(); }
+    else r = await say(await replyTold(), { kind: 'reply-later', job: job.id, at, count: false, give }, H);
+    if (r === MOVED) return 'wait';
+    // nothing to say (empty, [no-reply]): her messages are answered by silence, never booked again on a reload; away: on her
+    // messages in his own chat.jsonl
+    if (!r && (!H || H.live())){ for (const m of waitingHers()) m.extra = Object.assign({}, m.extra, { modu_quiet: t }); await writeChat(); }
+    else if (!r && !H.gone()){ const q = new Set(waitingIn((await H.msgs()).filter(m => !m.is_system)).map(m => m.send_date + '|' + m.mes)); if (q.size) await H.update(m => m.is_user && q.has(m.send_date + '|' + m.mes), m => { m.extra = Object.assign({}, m.extra, { modu_quiet: t }); }); }
   } else {
     if (her && tOf(her) > (p.made || job.made || 0) && job.kind === 'next'){ skip('answered', job.kind, t); await save(); return { drop: 'answered' }; }
     const why = limits(t); if (why){ skip(why, job.kind, t); await save(); return { drop: why }; }
-    if (job.kind === 'next'){ await consider('next', t); await save(); return 'done'; }
-    if (p.invite){ const kinds = inviteRule(st, await inviteContext(t)); if (kinds.includes(p.invite)) await invite(p.invite, t, p.why); else skip('invite-closed', p.invite, t); }
-    else r = await say(await reachTold(p.why, job.at), { kind: 'reach', why: p.why, job: job.id, at: job.at });
+    if (job.kind === 'next'){ give(); await consider('next', t, undefined, H); await saveHis(); return 'done'; }   // consider takes its own lease
+    if (p.invite){ const kinds = inviteRule(S, await inviteContext(t)); if (kinds.includes(p.invite)){ if ((await invite(p.invite, t, p.why, H, give)) === MOVED) return 'wait'; } else skip('invite-closed', p.invite, t, '', S); }
+    else { const outside = !!(core.door && core.door.outside()); if (outside) give(); r = await say(outside ? '' : await reachTold(p.why, job.at), { kind: 'reach', why: p.why, job: job.id, at: job.at, reason: 'tick', give }, H); if (r === MOVED) return 'wait'; }
   }
-  void r; await save(); return 'done';
+  void r; await saveHis(); return 'done';
 }
 // a kept promise closes the open thread it was (a memory item whose threads say the same thing), so his diary and
 // his prompt stop carrying it as still to happen
-async function closeThread(text, t){
+// H away: his memory items as they are in HIS folder, and the closed one written back there; deleted: nothing
+async function closeThread(text, t, H = null){
+  const away = !!H && !H.live(); if (away && (H.gone() || !H.writable || !H.dir)) return;
   const grams = x => { const a = String(x || '').replace(/[\s，。！？、,.!?…~]/g, ''), o = new Set(); for (let i = 0; i < a.length - 1; i++) o.add(a.slice(i, i + 2)); return o; };
   const g = grams(text); if (g.size < 2 || !core.saveMemoryItem) return;
   // only a thread that is this promise of his: one thread line holding most of the promise's own
   // words (≥ 60% of its pairs), never one about her (她… / her …): a shared time word (明天早上) is not enough
   const hers = /^(她|you\b|her\b|she\b)|她(要|会|得|去|想|说)/i;
-  for (const m of store.memory || []){
+  let list = store.memory || []; if (away){ try { list = await core.readMemory(H.dir); } catch { return; } }
+  for (const m of list){
     if (!m || !Array.isArray(m.threads) || !m.threads.length || m.closed) continue;
     const hit = m.threads.some(th => { if (hers.test(String(th).trim())) return false; const h = grams(th); let n = 0; for (const x of g) if (h.has(x)) n++; return n / g.size >= 0.6; });
-    if (hit){ m.closed = dayOf(t); try { await core.saveMemoryItem(m); } catch(e){ console.error(e); } }
+    if (hit){ m.closed = dayOf(t); try { if (away){ if (H.gone()) return; const md = await H.dir.getDirectoryHandle('memory', { create: true }); await core.writeFile(md, m.file, core.memoryBody(m)); } else await core.saveMemoryItem(m); } catch(e){ console.error(e); } }
   }
 }
 jobs.handle('core', run);
 ticker.before(t => check(t));
 // a dropped job of his (expired while she was away) goes into the skip log too
+// What a round of his left for his record (a dropped job's skip line, an expired promise's missed line) while she had
+// someone else open is kept for him here and goes into his reach record when he is next open in this visit
+const pendingFor = new Map(), dropWho = new Map(), curId = () => String(core.currentId || '');
+const fits = (id, writable) => { const c = (core.contacts || []).find(x => x && String(x.id) === id); return !!c && (c.where === 'demo') === !writable; };
+const pendingOf = id => { if (!pendingFor.has(id)) pendingFor.set(id, { skips: [], missed: [] }); return pendingFor.get(id); };
 core.listeners.add((ev, d) => {
-  if (ev === 'clock' && d && d.op === 'dropped' && st) { for (const x of d.dropped) skip(x.why, x.kind, d.at); save(); }
+  if (ev === 'job' && d && d.op === 'drop' && d.job && d.job.owner === 'core' && d.companion != null){ dropWho.set(d.job.id, String(d.companion)); if (dropWho.size > 200) dropWho.delete(dropWho.keys().next().value); }
+  if (ev === 'clock' && d && d.op === 'dropped'){
+    let here = 0;
+    for (const x of d.dropped){ const who = dropWho.get(x.id); if (who != null && who !== curId()){ pendingOf(who).skips.push({ at: d.at, why: String(x.why), what: String(x.kind || '') }); continue; } if (st){ skip(x.why, x.kind, d.at); here++; } }
+    if (here) save();
+  }
   if (ev === 'logged' && d && d.who === 'her' && d.app && offered().some(o => Array.isArray(o.after) && o.after.includes(d.app))) afterSeen = Math.max(afterSeen, Number(d.at) || now().getTime());
-  if (ev === 'loaded'){ st = null; opened = false; away = null; load().then(() => { if (st.invites.some(i => i.state === 'ignored' && !i.mentioned) || (st.missed || []).some(x => !x.mentioned)) addBlock(); }).catch(() => {}); }
+  if (ev === 'loaded'){ st = null; opened = false; away = null; const id = curId(), kind = !!store.writable;
+    load().then(() => {
+      const p = pendingFor.get(id);
+      // Only into his own record: the store loaded is his kind (the in-memory demo, heard while currentId still names the
+      // companion open before it, never takes that one's left-over lines)
+      if (p && id === curId() && fits(id, kind)){ pendingFor.delete(id); for (const e of p.skips){ st.skips.push(e); emit('reach', { op: 'skip', skip: e }); } if (p.missed.length) st.missed = (st.missed || []).concat(p.missed).slice(-5); save(); }
+      if (st.invites.some(i => i.state === 'ignored' && !i.mentioned) || (st.missed || []).some(x => !x.mentioned)) addBlock(); }).catch(() => {}); }
   // a kept promise that expired while she was away is not replayed (no call): it becomes one line he may name
-  if (ev === 'job' && d && d.op === 'drop' && d.job && d.job.owner === 'core' && d.job.kind === 'promise' && d.job.why === 'expired')
+  if (ev === 'job' && d && d.op === 'drop' && d.job && d.job.owner === 'core' && d.job.kind === 'promise' && d.job.why === 'expired' && d.companion != null && String(d.companion) !== curId())
+    pendingOf(String(d.companion)).missed.push({ text: String((d.job.payload && d.job.payload.text) || '').slice(0, 200), at: now().getTime(), due: d.job.at });
+  else if (ev === 'job' && d && d.op === 'drop' && d.job && d.job.owner === 'core' && d.job.kind === 'promise' && d.job.why === 'expired')
     load().then(() => { st.missed = (st.missed || []).concat({ text: String((d.job.payload && d.job.payload.text) || '').slice(0, 200), at: now().getTime(), due: d.job.at }).slice(-5); addBlock(); return save(); }).catch(e => console.error(e));
-  if (ev === 'deferred' && d) load().then(() => bookWake(tOf(d) || now().getTime())).then(save).catch(e => console.error(e));
-  if (ev === 'noreply' && d && d.extra && d.extra.modu_no_reply === 'model') load().then(() => readLater(now().getTime(), 'no-reply')).then(save).catch(e => console.error(e));
+  // Bound when the event comes; left for him (his next open) before the state is read: his held message is booked then
+  // by keepHeld, and the read mark and its reply-later go into his own folder
+  if (ev === 'deferred' && d){ const H = core.companionOf ? core.companionOf() : null, live = () => !H || H.live(); load().then(() => live() ? bookWake(tOf(d) || now().getTime()) : null).then(() => live() ? save() : null).catch(e => console.error(e)); }
+  if (ev === 'noreply' && d && d.extra && d.extra.modu_no_reply === 'model'){ const H = core.companionOf ? core.companionOf() : null, S0 = st;
+    load().then(async () => { if (H && !H.live()){ const s = S0 || null; await readLater(now().getTime(), 'no-reply', H, s); if (s) await saveFor(H, s); return; } await readLater(now().getTime(), 'no-reply', H); await save(); }).catch(e => console.error(e)); }
   // a message of his answers every held message of hers before it: none stays 已送达 once he has written after it
   if (ev === 'message' && d && answers(d) && !d.is_system && d.mes){
     let n = 0; for (const m of chatMsgs()) if (m.is_user && m.extra && m.extra.modu_asleep && !m.extra.modu_read && tOf(m) <= tOf(d)){ m.extra = Object.assign({}, m.extra, { modu_read: tOf(d) }); n++; }
     if (n) writeChat().catch(e => console.error(e));
   }
-  if (ev === 'message' && d && !d.is_user && !d.is_system && !(d.extra && d.extra.modu_reach)){
+  // (his mind outside: nothing is read into jobs from his words; only a `later` of his books one, through the door)
+  if (ev === 'message' && d && !d.is_user && !d.is_system && !(d.extra && d.extra.modu_reach) && !(core.door && core.door.outside())){
     // his ordinary reply: the tags he wrote become jobs; an invite he could mention has had its one chance
     const r = { promises: (d.extra && d.extra.modu_promises) || [], nextContact: d.extra ? d.extra.modu_next_contact : null };
     // the time she named, for a promise with none of its own: only from her message right before his reply, and only
@@ -744,7 +924,9 @@ core.listeners.add((ev, d) => {
     const hers = prev && prev.is_user && FOR_HIM.test(String(prev.mes || '')) ? prev : null;
     // no tag, but he agreed to what she asked for at a time ("明天早上八点叫我" → "七点五十准时"): booked all the same
     if (!r.promises.length && hers) r.promises = implied(d.mes, String(hers.mes || ''), now().getTime());
-    load().then(async () => { if (r.promises.length || r.nextContact != null) await bookTags(r, now().getTime(), hers ? String(hers.mes || '') : '');
+    const H = core.companionOf ? core.companionOf() : null;   // His, bound now; away by the time it is read: booked in his folder
+    load().then(async () => { if (H && !H.live()){ await bookFor(H, d, hers || prev); return; }
+      if (r.promises.length || r.nextContact != null) await bookTags(r, now().getTime(), hers ? String(hers.mes || '') : '');
       const i = inviteLine() && [...st.invites].reverse().find(x => x.state === 'ignored' && !x.mentioned); if (i){ i.mentioned = true; }
       const ms = missedLine() && (st.missed || []).find(x => !x.mentioned); if (ms) ms.mentioned = true;
       await save(); }).catch(e => console.error(e));
@@ -757,9 +939,11 @@ function addBlock(){ try { if (!contextBlocks().some(b => b.id === 'reach')) set
 void noticeRules;
 
 const reach = {
-  check: t => check(t == null ? now().getTime() : t), consider: (trigger, t) => load(true).then(() => consider(trigger, t == null ? now().getTime() : t)).then(async d => { await save(); return d; }),
+  bookFor,   // His reply's tags booked in his own folder when it landed while she was elsewhere (turn.js)
+  check: t => check(t == null ? now().getTime() : t), consider: (trigger, t) => { const H = core.companionOf ? core.companionOf() : null, live = () => !H || H.live();   // Bound at the call
+    return load(true).then(() => live() ? consider(trigger, t == null ? now().getTime() : t, undefined, H) : null).then(async d => { if (live()) await save(); return d; }); },
   limits: t => limits(t == null ? now().getTime() : t), cap, peekRule, moodClass, lend, current,
-  async seen(t){ await load(); st.herSeen = t == null ? now().getTime() : t; return save(); }, inQuiet, quietEnd, sendOptions, invites, answerInvite, inviteState, inviteOf, inviteRule, peekDecide, promiseAt, implied,
+  async seen(t){ const H = core.companionOf ? core.companionOf() : null; await load(); if (H && !H.live()) return; st.herSeen = t == null ? now().getTime() : t; return save(); }, inQuiet, quietEnd, sendOptions, invites, answerInvite, inviteState, inviteOf, inviteRule, peekDecide, promiseAt, implied,
   async state(){ await load(); return clone(st); }, async log(){ await load(); return clone(st.skips); },
   set decider(fn){ deciderHook = typeof fn === 'function' ? fn : null; }, set random(fn){ rnd.fn = typeof fn === 'function' ? fn : Math.random; }, get random(){ return rnd.fn; },
   get paused(){ return paused(); }, MSG_KINDS: MSG_KINDS.slice(),

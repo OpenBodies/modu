@@ -1,6 +1,6 @@
 // app/core/memory.js: memory files: memory/*.md with front matter, read, written, added, edited, pinned, deleted by hand.
 // One of the core's files, loaded in the order of app/core/index.json; app/core.js is all of them joined
-// (python -I app/core/join.py). A name from another core file is `core.name` (or taken at the top).
+// (one after the other, byte for byte). A name from another core file is `core.name` (or taken at the top).
 (function(core){
 'use strict';
 const { emit, store, today, writeFile } = core;
@@ -10,7 +10,7 @@ const { emit, store, today, writeFile } = core;
 // A small subset, no library: flat `key: value` lines; plain, 'single' and "double" quoted values; [a, b]
 // and `- a` lists. Modu quotes a value whenever YAML would read it otherwise, and when it writes a file again
 // it keeps every line it did not write (other keys, comments) where it was and as it was. Older files load
-// as before: a plain value with ": " in it (Modu used to write `source: imported: notes.md`) is read whole.
+// as before: a plain value with ": " in it is read whole.
 // Memory 0.4: optional Ombre-shaped keys that are INPUTS only: importance (1-5), valence (-1..1),
 // arousal (0..1), threads (open threads, a list), closed (the day its threads closed), last_seen, reinforced (times
 // brought back), faded (the day a tidy marked it overtaken). How strongly he still holds it (the fading score) is
@@ -137,6 +137,11 @@ function datedWords(text, day){
   return t.replace(DATE_THEN_REL, '$1').replace(REL_THEN_DATE, (a, w, d) => d + (REL_PART[w[1]] || ''))
     .replace(new RegExp(REL, 'g'), w => { const d = new Date(+m[1], m[2] - 1, +m[3] + REL_DAY[w]); return `${d.getMonth() + 1}月${d.getDate()}日` + (REL_PART[w[1]] || ''); });
 }
+// which load of the store is in: one more on every 'loaded', before any other part hears it (this file is loaded
+// early). A loop that writes his memory notes it when it starts and stops once it has moved: currentId changes only after
+// the next companion's store is already in, so it cannot tell the two apart in between
+core.storeGen = 0;
+core.listeners.add(ev => { if (ev === 'loaded') core.storeGen++; });
 const hisOwn = it => !!it && it.voice === 'his' && !it.pinned && !/by hand/.test(it.source || '');
 async function saveMemoryItem(it, opts = {}){
   if (hisOwn(it) && it.date){ const t = datedWords(it.text, it.date); if (t !== it.text) it.text = t; }
@@ -151,7 +156,7 @@ async function addMemory(text, kind='fact', opts={}){
   const voice = HAND_VOICES.includes(opts && opts.voice) ? opts.voice : 'his';
   const it = { kind, date: today(), source:'written by hand', confidence:'high', voice, text: text.trim() };
   it.file = `${it.date}-${kind}-${slug(it.text)}-${Date.now().toString(36).slice(-4)}.md`;
-  await saveMemoryItem(it); store.memory.push(it); emit('memory', store.memory); return it;
+  const who = core.storeGen; await saveMemoryItem(it); if (core.storeGen === who){ store.memory.push(it); emit('memory', store.memory); } return it;   // Written in his folder; never put into another's list
 }
 const ownMemory = it => store.memory.find(m => m === it) || (it && it.file && store.memory.find(m => m.file === it.file)) || it;
 // opts.voice: 'his' | 'hers', to turn round a memory written from the wrong side

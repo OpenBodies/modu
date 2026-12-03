@@ -109,8 +109,9 @@ function free(t){
 // --- state: when he arrived, which slots were let go ---------------------------------------------
 let stateCache = null, stateFor = '';
 async function state(){
-  const key = who();
+  const key = who(), k = lifeKey();
   let st = null; try { st = await M.records.get('life', 'state'); } catch {}
+  if (lifeKey() !== k) return st && st.since ? st : { id: 'state', since: M.now().getTime(), skipped: [] };   // Not written into another's folder
   if (!st || !st.since){ st = await M.records.put('life', { id: 'state', since: M.now().getTime(), skipped: [] }, { app: 'life' }); }
   stateCache = st; stateFor = key; return st;
 }
@@ -192,29 +193,64 @@ function paused(){
 const dayLead = () => { try { return can('lead') ? M.lead('day') : 'modu'; } catch { return 'modu'; } };
 const otherPlanner = r => !!r && Array.isArray(r.slots) && r.slots.length > 0 && (r.from ? !['sketch', 'skeleton'].includes(r.from) : !!r.writer && r.writer !== 'life');
 const isPaused = e => !!e && (e.code === 'paused' || String(e.message) === 'paused');
+const isMoved = e => !!e && e.code === 'moved' && !!e.lease;
 // every call of his life goes through the core's one counted door, sideCall(name, messages, { chat?, max }):
 // the side model for the sketch, the chat model for words in his own voice (posts, his diary, his answers).
 // A core without it: the model directly.
+// o.what names the ask of the turn door (day, post, diary, comment): his mind is asked through it; Modu's own runs this
+// very body (own), so for a card nothing changes. An outside mind is never asked from here: see askHim below.
+// Every request is for the companion the wake was started for (wakeH, his handle, taken at the wake's
+// start; only a wake asks the model): it is refused as 'moved' at the core's sink once she has opened another, so a prompt
+// built across his reads never goes out with another's chat in it
 async function call(text, o = {}){
   if (paused()){ const e = new Error('paused'); e.code = 'paused'; throw e; }
   calls++;
+  const H = o.for || wakeH, sink = H ? { for: H } : {};
   const msgs = [{ role: 'system', content: await persona() }, { role: 'user', content: text }], max = o.max || 500;
-  if (can('sideCall')) return M.sideCall(o.name || 'life', msgs, { chat: !o.side, max });
-  return M.callModel(M.loadSettings(), msgs, { max_tokens: max });
+  const own = () => can('sideCall') ? M.sideCall(o.name || 'life', msgs, Object.assign({ chat: !o.side, max }, sink)) : M.callModel(M.loadSettings(), msgs, Object.assign({ max_tokens: max }, sink));
+  if (o.what && can('door') && !outside()) return (await M.door.ask(o.what, o.context || {}, own, H ? sink : undefined)).answer;
+  return own();
 }
+// his mind outside (the turn door): what life would make up for a card is asked of him instead, with no prompt built
+// here. → his answer, or null when he refused (kept by the door, not asked again that day) or cannot (not-supported)
+const outside = () => { try { return can('door') && M.door.outside(); } catch { return false; } };
+// the door's ask kind for a moment of his life (sketch, post, evening, reaction): looked up by the row's `life`, so life
+// names no kind (and no app); '' when no row stands for it
+const kindFor = moment => { try { if (!can('door')) return ''; const t = M.door.asks; return t.names().find(n => (t.get(n) || {}).life === moment) || ''; } catch { return ''; } };
+async function askHim(what, context){
+  if (paused()){ const e = new Error('paused'); e.code = 'paused'; throw e; }
+  const r = await M.door.ask(what, context || {}, null, wakeH ? { for: wakeH } : undefined);
+  return r && r.answer && typeof r.answer === 'object' ? r.answer : null;
+}
+const herLines = (rec, upTo) => ((rec && rec.her) || []).filter(h => !upTo || h.at <= upTo).map(h => ({ at: new Date(h.at).toISOString(), app: h.app, line: h.line }));
 function said(raw){
   const r = M.splitEmotion(raw), text = M.tidyCJK(String(r.text || '').replace(/\*[^*]+\*/g, '').replace(/^["“「]|["”」]$/g, '').trim());
   if (!text) throw new Error('empty');
   return { text, mood: r.emotion || 'neutral' };
 }
-async function ask(rule, context, name){ return said(await call(`${rule}\n\n${context}`, { name: typeof name === 'string' ? name : 'reaction' })); }
+// name: the cost meter's name, or (an app that keeps a thread, for the turn door) { post, thread } of the comment asked for
+async function ask(rule, context, name){
+  if (outside()){
+    const o = name && typeof name === 'object' ? name : {}, a = await askHim(kindFor('reaction'), { post: o.post || null, thread: o.thread || [] });
+    if (!a || !String(a.text || '').trim()) throw new Error(a ? 'empty' : 'refused');
+    return { text: M.tidyCJK(plain(a.text)), mood: String(a.mood || 'neutral') };
+  }
+  return said(await call(`${rule}\n\n${context}`, { name: typeof name === 'string' ? name : 'reaction', what: kindFor(name === 'post' ? 'post' : 'reaction') }));
+}
 // How alike two short texts are: shared character pairs (0..1). He never posts what he just posted.
 function grams(s){ s = plain(s).replace(/[\s，。！？、,.!?~…]/g, ''); const g = new Set(); for (let i = 0; i < s.length - 1; i++) g.add(s.slice(i, i + 2)); return g; }
 function alike(a, b){ const A = grams(a), B = grams(b); if (!A.size || !B.size) return plain(a) === plain(b) ? 1 : 0; let n = 0; A.forEach(x => { if (B.has(x)) n++; }); return n / Math.min(A.size, B.size); }
 const TOO_ALIKE = 0.5;
 
 async function doPost(job, st){
-  const mine = (await mineOf('post')).filter(p => p.at < job.at).sort((a, b) => b.at - a.at).slice(0, 5);
+  if (outside()){   // his mind outside: ask post; a refusal skips this post (never made up)
+    const a = await askHim(kindFor('post'), { day: job.day, slot: null, key: job.id });   // each post its own id (its job)
+    if (!same()) return;
+    if (!a || !String(a.text || '').trim()){ st.skipped = (st.skipped || []).concat(job.id).slice(-60); await saveState(st); return; }
+    await did({ kind: 'post', id: job.id, day: job.day, at: job.at, text: M.tidyCJK(plain(a.text)), mood: String(a.mood || 'neutral'), from: 'door' });
+    return;
+  }
+  const mine =(await mineOf('post')).filter(p => p.at < job.at).sort((a, b) => b.at - a.at).slice(0, 5);
   const so = slotsText(await seen(job.day, job.at));
   const ctx = `${clock(job.at)}\n\nWhat you did today so far:\n${so || '(an ordinary day)'}\n\nYour recent posts (do not repeat any of them):\n${mine.length ? mine.map(p => `- ${iso(p.at)} ${hhmm(p.at)}: ${p.text}`).join('\n') : '(none yet)'}\n\nWhat you two said lately (for you, not to quote):\n${chatBefore(job.at, 20) || '(nothing yet)'}`;
   let r = await ask(POST_RULE, ctx, 'post');
@@ -228,7 +264,20 @@ async function doPost(job, st){
 // his evening (today's, while the page is open or soon after): app/prompts/evening.txt, from the day record's passed
 // slots, her part and that day's chat; kept by the apps that take 'journal' (日记) and as the day record's entry
 async function doDiary(job){
-  const today = (await mineOf('post')).filter(p => iso(p.at) === job.day && p.at <= job.at).sort((a, b) => a.at - b.at);
+  if (outside()){   // his mind outside: ask diary; his entry goes into his day record as his (writer 'door')
+    const rec0 = await M.day.get(job.day), a = await askHim(kindFor('evening'), { day: job.day, her: herLines(rec0, job.at) });
+    if (!same()) return;
+    const text = a ? M.tidyCJK(plain(a.text || '')) : '';
+    if (!text) return;
+    await did({ kind: 'journal', id: job.day, day: job.day, at: job.at, text, mood: String(a.mood || 'neutral'), from: 'door' });
+    for (let i = 0; i < 2; i++){
+      const old = await M.day.get(job.day), rec = old ? Object.assign({}, old) : { day: job.day, slots: [], her: [], entry: '' };
+      rec.entry = text; rec.rev = (old ? Number(old.rev) || 0 : 0) + 1;
+      const r = await M.day.put(rec, { writer: 'door' }); if (r.ok){ cacheDay(r.record, owner); break; }
+    }
+    return;
+  }
+  const today =(await mineOf('post')).filter(p => iso(p.at) === job.day && p.at <= job.at).sort((a, b) => a.at - b.at);
   const rec = await M.day.get(job.day), talk = chatBefore(job.at, 80, job.day);
   const back = cameBack(job.day);   // the day she came back after days away: the entry notices it
   const her = (back ? `${herName()} came back today, after ${back} days without a word from her.\n` : '') + herText(rec, job.at) + (talk ? `\n\nWhat you two said in chat today:\n${talk.slice(-12000)}` : '\n\n(you two did not chat today)');
@@ -237,7 +286,7 @@ async function doDiary(job){
     slots: slotsText(await seen(job.day, job.at)) || '(an ordinary day)', her_part: her.trim(), posts: today.length ? today.map(p => `- ${hhmm(p.at)}: ${p.text}`).join('\n') : '(nothing)',
     voice: String(knob('diary.voice', '') || ''), hints: hintsText(rec), lang: lang() });
   if (!text) throw new Error('no evening prompt');
-  const r = said(await call(text, { name: 'evening' }));
+  const r = said(await call(text, { name: 'evening', what: kindFor('evening'), context: { day: job.day } }));
   if (!same()) return;
   await did({ kind: 'journal', id: job.day, day: job.day, at: job.at, text: r.text, mood: r.mood, from: 'life' });
   await writeDay(job.day, x => { x.entry = r.text; });
@@ -298,13 +347,16 @@ function aheadText(t){
 }
 // change one day's record: read, change, commit as the next revision; a lost race reads again once
 async function writeDay(day, change){
+  const k = lifeKey();   // The day is read and written for the companion open when it was asked for, or not at all
   for (let i = 0; i < 2; i++){
-    const old = await M.day.get(day), rec = old ? Object.assign({}, old) : { day, slots: [], her: [], entry: '', from: 'skeleton', line: skeletonText(plan(day)) };
+    const old = await M.day.get(day);
+    if (lifeKey() !== k) return null;
+    const rec = old ? Object.assign({}, old) : { day, slots: [], her: [], entry: '', from: 'skeleton', line: skeletonText(plan(day)) };
     if (old && !old.from && old.writer && old.writer !== 'life') rec.from = String(old.writer);   // another planner's day (an outside agent's): say whose
     rec.rev = (old ? Number(old.rev) || 0 : 0) + 1;
     if (change(rec) === false) return old;
     const r = await M.day.put(rec, { writer: 'life' });
-    if (r.ok){ cacheDay(r.record); return r.record; }
+    if (r.ok){ cacheDay(r.record, k); return r.record; }
   }
   return null;
 }
@@ -398,6 +450,7 @@ function chatBetween(from, to, n){
 // the one catch-up call (or today's sketch): → true when something was written
 async function catchUp(t, st){
   if (paused()) return false;
+  if (outside()) return doorDay(t);
   const today = iso(t), work = await catchUpWork(t, st);
   if (!work.length) return false;
   const sk = st.sketch && st.sketch.day === today ? st.sketch : { day: today, tries: 0, next: 0 };
@@ -427,10 +480,10 @@ async function catchUp(t, st){
   // back-off and is not asked again today (no retries past the ≤ 4 calls of a return)
   const max = Math.min(8000, 600 + work.reduce((n, w) => n + (w.sketch ? 900 : 0) + (w.entry ? (w.old ? 200 : 450) : 0) + 90 * w.posts.length, 0));
   let cut = false;
-  try { if (!text) throw new Error('no sketch prompt'); const raw = String(await call(text, { side: true, max, name: 'sketch' }) || ''); got = readSketch(raw, days);
+  try { if (!text) throw new Error('no sketch prompt'); const raw = String(await call(text, { side: true, max, name: 'sketch', what: kindFor('sketch'), context: { day: today } }) || ''); got = readSketch(raw, days);
     if (!got){ cut = raw.includes('{') && !/\}\s*$/.test(raw.replace(/<think>[\s\S]*?<\/think>/gi, '').trim()); throw new Error(cut ? 'sketch cut off' : 'unreadable sketch'); } }
   catch(e){
-    if (isPaused(e)) return false;
+    if (isPaused(e) || isMoved(e)) return false;   // She opened another before it was asked: nothing asked, no back-off written
     if (cut) sk.tries = SKETCH_TRIES - 1;
     await fail(); return false;
   }
@@ -447,14 +500,44 @@ async function catchUp(t, st){
       if (w.entry){ if (g.entry) x.entry = g.entry; if (w.day !== today) x.caught = true; }
     });
     if (r) wrote = true;
+    if (!same()) return wrote;   // She opened another: his journal and posts go nowhere else (did writes the open folder)
     if (w.entry && g.entry) await did({ kind: 'journal', id: w.day, day: w.day, at: w.plan.diary, text: g.entry, mood: 'neutral', from: 'life' });
     for (let i = 0; i < w.posts.length; i++){
+      if (!same()) return wrote;
       if (g.posts[i]) await did({ kind: 'post', id: w.posts[i].id, day: w.day, at: w.posts[i].at, text: g.posts[i], mood: 'neutral', from: 'life' });
       else if (w.day !== today) st.skipped = (st.skipped || []).concat(w.posts[i].id).slice(-60);
     }
   }
+  if (!same()) return wrote;
   await saveState(st);
   return wrote;
+}
+// his mind outside: his day is asked of him once a day (ask day) when today has no plan; his slots are written as his
+// (writer 'door'), never trimmed to Modu's skeleton. A refusal is kept by the door and no slot is made up.
+async function doorDay(t){
+  const today = iso(t), rec = await M.day.get(today);
+  const kind = kindFor('sketch'); if (!kind || planned(rec) || await M.door.asked(kind, today)) return false;
+  let a = null;
+  try { a = await askHim(kind, { day: today }); } catch(e){ if (isPaused(e)) return false; throw e; }
+  if (!same()) return false;
+  // he refused: no slot is made up; his day record says so (refused: { why, at }), for the screens that draw his day
+  if (!a){
+    const k = await M.door.asked(kind, today);
+    if (k && k.refused){ const r0 = await M.day.get(today); const r = await M.day.put(Object.assign({}, r0 || { day: today, id: today, slots: [], her: [], entry: '' }, { refused: { why: String(k.why || ''), at: k.at }, rev: (r0 ? Number(r0.rev) || 0 : 0) + 1 }), { writer: 'door' }); if (r.ok) cacheDay(r.record, owner); }
+    return false;
+  }
+  if (!Array.isArray(a.slots)) return false;
+  const slots = [];
+  for (const s of a.slots){
+    if (!s || typeof s !== 'object') continue;
+    const at = timeOn(today, s.at, slots.length ? slots[slots.length - 1].at : 0); if (!isFinite(at)) continue;
+    const until = timeOn(today, s.until, at);
+    slots.push({ at, until: isFinite(until) ? until : 0, where: plain(s.where).slice(0, 20), doing: plain(s.doing).slice(0, 40), why: plain(s.why).slice(0, 60), busy: s.busy === true, kind: '' });
+  }
+  if (!slots.length) return false;
+  const r = await M.day.put(Object.assign({}, rec || {}, { day: today, id: today, slots, her: (rec && rec.her) || [], entry: (rec && rec.entry) || '', rev: (rec ? Number(rec.rev) || 0 : 0) + 1 }), { writer: 'door' });
+  if (r.ok) cacheDay(r.record, owner);
+  return !!r.ok;
 }
 // days before the window since he arrived (a long gap): a skeleton one-liner each, no call; marked aged (they go
 // to the memory source with the batch below, as they are)
@@ -462,8 +545,9 @@ async function skeletons(t, st){
   const from = Math.max(dayStart(iso(st.since)), dayStart(iso(t)) - (GAP_DAYS + WINDOW_DAYS) * DAY), to = dayStart(iso(t)) - WINDOW_DAYS * DAY;
   if (st.skeletonThrough && st.skeletonThrough >= iso(to)) return;
   for (let d = Math.max(from, st.skeletonThrough ? dayStart(st.skeletonThrough) + DAY : from); d <= to; d += DAY){
-    const day = iso(d + 2 * HOUR); if (!(await M.day.get(day))) await writeDay(day, () => {});
+    const day = iso(d + 2 * HOUR); if (!(await M.day.get(day))){ if (!same()) return; await writeDay(day, () => {}); }   // She left him: his wake stops here
   }
+  if (!same()) return;
   st.skeletonThrough = iso(to); await saveState(st);   // (once a day: the early return above)
 }
 // her part: a line for each thing that passed between them that day, with no call. Each app's today(day) hook,
@@ -490,6 +574,7 @@ async function writeHer(t, st){
   for (let k = WINDOW_DAYS - 1; k >= 0; k--){
     const day = iso(t - k * DAY); if (day < sinceDay) continue;
     const her = await herPart(day, t, log), old = await M.day.get(day);
+    if (!same()) return;   // Her part is read from the open chat: never from another's into his day
     if (!her.length && !old) continue;
     if (old && JSON.stringify(old.her) === JSON.stringify(her.map(h => M.day.shape({ her: [h] }).her[0]))) continue;
     await writeDay(day, x => { x.her = her; });
@@ -501,12 +586,14 @@ async function ageOut(t, st){
   const edge = iso(t - WINDOW_DAYS * DAY), batch = [];
   const from = st.agedThrough ? dayStart(st.agedThrough) + DAY : Math.max(dayStart(iso(st.since)), dayStart(edge) - (GAP_DAYS) * DAY);
   for (let d = from; d <= dayStart(edge); d += DAY){ const day = iso(d + 2 * HOUR), r = await M.day.get(day); if (r && !r.aged) batch.push({ day, record: M.day.visible(r, t) }); }
+  if (!same()) return;
   if (batch.length){
     const last = batch[batch.length - 1];
     if (!accepts('day')) return;   // nothing would keep them yet: they wait, unmarked, for a memory that does
     if (!(await M.memorySource.tell({ kind: 'day', day: last.day, record: last.record, days: batch }))) return;
-    for (const b of batch) await writeDay(b.day, x => { x.aged = t; });
+    for (const b of batch){ if (!same()) return; await writeDay(b.day, x => { x.aged = t; }); }
   }
+  if (!same()) return;
   if (st.agedThrough !== edge){ st.agedThrough = edge; await saveState(st); }
 }
 // whether the memory source keeps an event of this kind: a source may say so (accepts(kind)); else every source does
@@ -522,7 +609,7 @@ async function absence(st){
   const hd = herDays(); if (hd.length < 2) return;
   const a = hd[hd.length - 2], b = hd[hd.length - 1], days = Math.round((dayStart(b) - dayStart(a)) / DAY), key = a + '|' + b;
   if (days < (Number(knob('away.after_days', 3)) || 3) || st.absence === key || !accepts('absence')) return;
-  if (await M.memorySource.tell({ kind: 'absence', from: a, to: b, days })){ st.absence = key; await saveState(st); }
+  if (await M.memorySource.tell({ kind: 'absence', from: a, to: b, days }) && same()){ st.absence = key; await saveState(st); }
 }
 // a passed slot of a kind an app offered goes to the apps that take that kind: no call
 async function deeds(t, st){
@@ -531,6 +618,7 @@ async function deeds(t, st){
     for (const [i, s] of M.day.visible(r, t).slots.entries()){
       if (!s.kind || s.kind === 'post' || s.kind === 'journal' || !outlets(s.kind).length) continue;
       const id = `s${day.replace(/-/g, '')}${i}`; if ((await keptOf(s.kind)).has(id)) continue;
+      if (!same()) return;
       await did({ kind: s.kind, id, day, at: s.at, text: s.doing, where: s.where, why: s.why, from: 'life' });
     }
   }
@@ -570,10 +658,12 @@ function timeIn(text, day){
 // the file and decide. The same when their agent leads his days (lead.day 'theirs'), written yet or not.
 const notOurs = async day => dayLead() !== 'modu' || otherPlanner(await M.day.get(day));
 async function keepSaid(at, words, said_at){
-  const day = iso(at), id = `said-${day}`; let r = null; try { r = await M.records.get('life', id); } catch {}
+  const k = lifeKey(), day = iso(at), id = `said-${day}`; let r = null; try { r = await M.records.get('life', id); } catch {}
+  if (lifeKey() !== k) return [];   // The read and the write in one folder: she left him between the two
   const lines = ((r && r.lines) || []).concat({ at, line: plain(words).slice(0, 80), said_at: said_at || M.now().getTime() });
   await M.records.put('life', Object.assign({}, r, { id, lines }), { app: 'life' });
-  saidOn[day] = lines; return lines;
+  if (daysFor === k) saidOn[day] = lines;   // into his copy only, never the copy of the one open now
+  return lines;
 }
 // o.said_at: when his message was sent (the prompt points at it while it is in the chat); o.by: the time is a deadline
 // (之前, before), so the stretch runs from his message until then and ends there, never on into the hours after
@@ -618,7 +708,7 @@ async function heard(msg){
   if (msg.extra && msg.extra.modu_reach) return 0;                                           // 主动, a catch-up, a kept promise
   if (!d || Math.abs(t - d.getTime()) > 10 * MIN || iso(d.getTime()) !== today) return 0;   // dated at another time (inside a time away)
   let n = 0;
-  for (const line of String(msg.mes || '').replace(/\*[^*\n]*\*/g, '').split(/\n+/)){
+  for (const line of String((M.regex && M.regex.clean ? M.regex.clean(msg.mes || '') : msg.mes) || '').replace(/\*[^*\n]*\*/g, '').split(/\n+/)){   // a card's status line is never a plan of his
     const l = plain(line.replace(/\[[^\]]*\]/g, '')); if (!l || n >= 2 || !isPlan(l)) continue;
     const at = timeIn(l, today); if (!isFinite(at) || at < t - 15 * MIN) continue;
     await setSlot(at, l, { said_at: d.getTime(), by: BY.test(l) }); n++;
@@ -627,21 +717,30 @@ async function heard(msg){
 }
 
 // --- the window, for his prompt and his status (kept in step with the records) ---------------------------------
-let days = {}, daysFor = '', daysAt = '', saidOn = {};
-function cacheDay(r){ if (r && r.day && daysFor === who()) days[r.day] = r; }
+// The copy is kept under his key (lifeKey: his id | his name) and handed on only while that key is the one
+// open now (daysNow, saidNow: checked at the moment of use). A read that crossed a load is not installed: the 'loaded'
+// handler replaces readEpoch, and a read installs its copy only under the readEpoch it began with (A, B, A keeps the id the
+// same at both ends, so the id alone would keep a copy mixed from both folders). The load's own read replaces what is
+// voided. A copy only: nothing here refuses a write, a job or a mark.
+let days = {}, daysFor = '', daysAt = '', saidOn = {}, readEpoch = {};
+const daysNow = () => daysFor && daysFor === lifeKey() ? days : {};
+const saidNow = () => daysFor && daysFor === lifeKey() ? saidOn : {};
+// a record just written goes into the copy only while the copy is still the writer's (k: the writer's key, taken where the
+// write was made); a write that lands after she opened someone else leaves that one's copy alone. The file write is as before.
+function cacheDay(r, k){ if (r && r.day && k && daysFor === k) days[r.day] = r; }
 async function readDays(){
-  if (!who() || !can('day')) { days = {}; return; }
-  const t = M.now().getTime(), key = who(), next = {};
+  if (!who() || !can('day')) { days = {}; daysFor = ''; return; }
+  const t = M.now().getTime(), key = lifeKey(), next = {}; const e = readEpoch;
   const said = {};
   for (let k = 0; k < WINDOW_DAYS; k++){ const d = iso(t - k * DAY), r = await M.day.get(d); if (r) next[d] = r; let s = null; try { s = await M.records.get('life', `said-${d}`); } catch {} if (s && s.lines) said[d] = s.lines; }
-  if (key === who()){ days = next; daysFor = key; daysAt = iso(t); saidOn = said; }
+  if (key === lifeKey() && e === readEpoch){ days = next; daysFor = key; daysAt = iso(t); saidOn = said; }
 }
 // the copy follows the date: once the day turns (the clock's beat, or her message), it is read again
-function daysFresh(){ if (who() && can('day') && (daysFor !== who() || daysAt !== iso(M.now().getTime()))) return readDays().then(() => M.updatePresence && M.updatePresence()).catch(() => {}); return null; }
+function daysFresh(){ if (who() && can('day') && (daysFor !== lifeKey() || daysAt !== iso(M.now().getTime()))) return readDays().then(() => M.updatePresence && M.updatePresence()).catch(() => {}); return null; }
 // mood words from his params' moods; a long chat today lifts it, an ignored invite dims it a little; an away mood
 // (params away) wins while it is strong
 function moodNow(t, slot){
-  const today = iso(t), rec = days[today];
+  const today = iso(t), rec = daysNow()[today];
   // through the core's awayNow (params away, else bond.away, else a declared key's), as the prompt reads it
   let aw = null; try { aw = can('state') && (M.state.awayNow ? M.state.awayNow(t) : M.state.away(knob('away', null), herDays(), today)); } catch {}
   if (aw && aw.strength >= 0.34) return aw.mood;
@@ -665,7 +764,7 @@ function status(t){
   if (!who()) return null;
   t = +t;
   // the slot he is in: today's record, else last night's (a night worker at 02:00 is still in yesterday's day)
-  const presence = doing(t), slotIn = r => r ? M.day.slotAt(M.day.visible(r, t), t) : null, s0 = slotIn(days[iso(t)]) || slotIn(days[iso(t - DAY)]);
+  const presence = doing(t), slotIn = r => r ? M.day.slotAt(M.day.visible(r, t), t) : null, D = daysNow(), s0 = slotIn(D[iso(t)]) || slotIn(D[iso(t - DAY)]);
   const sleeps = !!s0 && SLEEPS.test(s0.doing), slot = s0 && (presence === 'asleep' ? sleeps : !sleeps && !(s0.busy && presence === 'here')) ? s0 : null;
   return { presence, where: slot ? slot.where : '', busy: presence === 'busy', what: slot ? slot.doing : '', inChat: inChat(slot), since: slot ? slot.at : null, mood: moodNow(t, slot) };
 }
@@ -678,8 +777,8 @@ const atOf = ctx => { const n = M.now().getTime(), a = Number(ctx && ctx.opts &&
 // what he has done since he got up (slots that have begun only, from today's record and last night's), her part today,
 // tonight's diary once written, what is still ahead by his skeleton (his plans, never a sketched slot ahead), today's hints
 function todayText(t){
-  if (daysFor !== who() || !who()) return '';
-  const today = iso(t), up = lastWake(t), slots = [];
+  if (daysFor !== lifeKey() || !who()) return '';
+  const days = daysNow(), saidOn = saidNow(), today = iso(t), up = lastWake(t), slots = [];
   for (const d of [iso(t - DAY), today]){ const r = days[d]; if (r) slots.push(...M.day.visible(r, t).slots.filter(s => s.at >= up - HOUR && s.at <= t)); }
   const rec = days[today], v = rec ? M.day.visible(rec, t) : null, asleep = (status(t) || {}).presence === 'asleep', ahead = aheadText(t), parts = [];
   parts.push(slotsText(slots, true) || (up <= t && !asleep ? `- ${hhmm(up)} got up; nothing much yet` : ''));
@@ -697,8 +796,8 @@ function todayText(t){
 }
 // "his last days": the two days before today, as seen now (never a slot ahead), her part, his entries
 function olderText(t){
-  if (daysFor !== who()) return '';
-  const out = [];
+  if (daysFor !== lifeKey()) return '';
+  const days = daysNow(), out = [];
   for (let k = WINDOW_DAYS - 1; k >= 1; k--){
     const day = iso(t - k * DAY), r = days[day]; if (!r) continue;
     const v = M.day.visible(r, t), head = k === 1 ? `Yesterday (${day})` : day;
@@ -709,13 +808,14 @@ function olderText(t){
 }
 // the whole window, as ModuLife.days(t) gives it: today, then the days before
 // his diary came twice in one prompt (here and in the life block, where his diary app tells it); once is enough
-function inLately(entry){ const k = plain(entry).slice(0, 24); return !!k && plain(lately).includes(k); }
+function inLately(entry){ const k = plain(entry).slice(0, 24); return !!k && plain(latelyNow()).includes(k); }
 function daysText(t){ return [todayText(t), olderText(t)].filter(Boolean).join('\n\n'); }
 
 // --- his timed things, booked as jobs: the core's scheduler rings them; each runs as a wake ----------------------
 async function book(kind, at, key, payload){
   const id = `life-${kind}-${key}`.slice(0, 64);
-  try { if (await M.jobs.get(id)) return; await M.jobs.add({ id, kind, at, owner: 'life', payload: payload || null }); } catch(e){ console.error(e); }
+  const k = lifeKey();
+  try { if (await M.jobs.get(id) || lifeKey() !== k) return; await M.jobs.add({ id, kind, at, owner: 'life', payload: payload || null }); } catch(e){ console.error(e); }
 }
 async function bookDay(t){
   const today = iso(t), p = plan(today), tomorrow = iso(t + DAY);
@@ -754,8 +854,10 @@ async function due(t){
 }
 
 // --- waking up ----------------------------------------------------------------------------------
-let running = null, calls = 0, budget = BUDGET, failUntil = 0, again = null, owner = '';
-const same = () => owner === (M.currentId || '') + '|' + who();
+let running = null, calls = 0, budget = BUDGET, failUntil = 0, again = null, owner = '', wakeH = null;
+const same = () => owner === lifeKey();
+// The companion open now, as his life knows him; a write that read first and writes after an await checks it did not move
+function lifeKey(){ return (M.currentId || '') + '|' + who(); }
 // → Promise<{ wrote, left }>. opts.force: ignore a back-off after a failed model call.
 function wake(opts = {}){
   if (running) return running;
@@ -763,8 +865,9 @@ function wake(opts = {}){
     let wrote = 0, left = 0;
     try {
       if (!who() || (!opts.force && Date.now() < failUntil)) return { wrote, left };
-      owner = (M.currentId || '') + '|' + who(); calls = 0; budget = opts.budget || BUDGET;
+      owner = (M.currentId || '') + '|' + who(); wakeH = typeof M.chatOf === 'function' ? M.chatOf() : null; calls = 0; budget = opts.budget || BUDGET;
       await appsReady();
+      if (can('door') && typeof M.door.ready === 'function') await M.door.ready();   // whose mind he has is known first
       const t = M.now().getTime();
       // his day first: older days as skeletons, her part, the one catch-up call, the age-out batch,
       // an absence, the offered doings that passed; then today's single things below
@@ -772,10 +875,11 @@ function wake(opts = {}){
       // forced wake (a host or a test asking outright) count as leading
       const lead = !!(opts.force || opts.job) || !(can('clock') && M.clock.leader === false);
       if (v05() && lead) try {
+        // Each step is his; once she has opened someone else, the wake stops (the next one is that companion's)
         const st0 = await state();
-        await skeletons(t, st0); await writeHer(t, st0);
-        if (await catchUp(t, st0)) wrote++;
-        await ageOut(t, st0); await absence(st0); await deeds(t, st0);
+        if (same()) await skeletons(t, st0); if (same()) await writeHer(t, st0);
+        if (same() && await catchUp(t, st0)) wrote++;
+        if (same()) await ageOut(t, st0); if (same()) await absence(st0); if (same()) await deeds(t, st0);
       } catch(e){ console.error(e); }
       if (v05()) await readDays();
       const { jobs, st } = await due(t);
@@ -789,7 +893,7 @@ function wake(opts = {}){
           else if (j.kind === 'journal') await doDiary(j);
           else await doReact(j);
           wrote++;
-        } catch(e){ if (!isPaused(e)) failUntil = Date.now() + 5 * MIN; left = jobs.length - i; return { wrote, left }; }
+        } catch(e){ if (isMoved(e)) break; if (!isPaused(e)) failUntil = Date.now() + 5 * MIN; left = jobs.length - i; return { wrote, left }; }
       }
       left = jobs.length - i;
       if (paused() || !lead) left = 0;   // 暂停, or another tab leads: nothing is asked here; no retry loop
@@ -864,21 +968,25 @@ async function react(id, what, app){
 }
 
 // --- what he knows of his own life (a context block, so he can say what he posted) ---------------
-let lately = '';
+// As the days' copy above: kept under his key, handed on only while it is his (latelyNow), not installed
+// from a read that crossed a load
+let lately = '', latelyFor = '';
+const latelyNow = () => latelyFor && latelyFor === lifeKey() ? lately : '';
 async function refreshLately(){
-  if (!who()) { lately = ''; return; }
+  if (!who()) { lately = ''; latelyFor = ''; return; }
+  const k = lifeKey(); const e = readEpoch;
   try {
     const t = M.now().getTime(), since = t - WINDOW_DAYS * DAY;
     const when = at => { const d = iso(at), today = iso(t), y = iso(t - DAY); return `${d === today ? 'today' : d === y ? 'yesterday' : d} ${hhmm(at)}`; };
     // each app that keeps his life tells it in its own lines (remember): his posts first, then his diary
     const lines = [];
     for (const o of ordered()) if (typeof o.remember === 'function') for (const l of await tryAsk(() => o.remember({ now: t, since, when }), [])) if (l) lines.push(String(l));
-    lately = lines.length ? `What you did lately on your own phone, in your own words (you remember it; she may have seen your posts):\n${lines.join('\n')}` : '';
-  } catch { lately = ''; }
+    if (lifeKey() === k && e === readEpoch){ lately = lines.length ? `What you did lately on your own phone, in your own words (you remember it; she may have seen your posts):\n${lines.join('\n')}` : ''; latelyFor = k; }
+  } catch { lately = ''; latelyFor = ''; }
   addBlock();
 }
 function addBlock(){
-  try { if (!M.contextBlocks().some(b => b.id === 'life')) M.setContextBlock('life', { after: 'memory', priority: 45, budget: 1200, build: () => lately }); } catch {}
+  try { if (!M.contextBlocks().some(b => b.id === 'life')) M.setContextBlock('life', { after: 'memory', priority: 45, budget: 1200, build: () => latelyNow() }); } catch {}
   // his last days: the 3-day window, as seen at the time the prompt is built
   try { if (!M.contextBlocks().some(b => b.id === 'days')) M.setContextBlock('days', { after: 'memory', priority: 46, budget: 1800, build: ctx => olderText(atOf(ctx)) }); } catch {}
   // his day today, right after the "now" block and kept before the history is cut (priority 71 > now's 70)
@@ -897,7 +1005,7 @@ function dayPlan(d){
 if (M.setDayPlan) M.setDayPlan(dayPlan);
 
 M.on(ev => {
-  if (ev === 'loaded'){ stateCache = null; lately = ''; days = {}; daysFor = ''; addBlock(); hookScheduler(); state().then(readDays).then(() => M.setDayPlan && M.setDayPlan(dayPlan)).then(() => M.paramsRead).then(() => later(1500)).catch(() => {}); }
+  if (ev === 'loaded'){ readEpoch = {}; stateCache = null; lately = ''; latelyFor = ''; days = {}; daysFor = ''; addBlock(); hookScheduler(); state().then(readDays).then(() => M.setDayPlan && M.setDayPlan(dayPlan)).then(() => M.paramsRead).then(() => later(1500)).catch(() => {}); }
   if (ev === 'records') { clearTimeout(refreshLately.t); refreshLately.t = setTimeout(() => { refreshLately(); readDays().then(() => M.updatePresence && M.updatePresence()).catch(() => {}); }, 300); }
 });
 // an invite of his she let go (the core's reach, at the end of his day): noted in life's own state, then in her part
@@ -927,9 +1035,11 @@ if (!hasScheduler()) setInterval(() => wake(), 30000);
 
 if (typeof document !== 'undefined') document.addEventListener('visibilitychange', () => { if (!document.hidden) wake(); });
 
-window.ModuLife = { version: '0.4', get KINDS(){ return kinds(); }, kinds, offers, plan, doing, wake, react, odds, seenInChat, SEEN_SOON, lately: () => lately, WINDOW_DAYS, BUDGET,
+window.ModuLife = { version: '0.4', get KINDS(){ return kinds(); }, kinds, offers, plan, doing, wake, react, odds, seenInChat, SEEN_SOON, lately: () => latelyNow(), WINDOW_DAYS, BUDGET,
   // his status now, the window block's text, a life job run by the scheduler, her part of a day, 暂停
   status: t => status(t == null ? M.now().getTime() : +t), days: t => daysText(t == null ? M.now().getTime() : +t), run, herPart, paused, readSketch,
   // the time of day a plan of his names (→ ms on the day, or NaN), and what is still ahead today by his skeleton
-  timeIn, isPlan, ahead: t => aheadText(t == null ? M.now().getTime() : +t) };
+  timeIn, isPlan, ahead: t => aheadText(t == null ? M.now().getTime() : +t),
+  // his mind outside refused to give his day: → Promise<{ refused: true, why, at } | null> (the word door.refused.day)
+  refused: async day => { const kind = kindFor('sketch'); if (!kind || !can('door')) return null; const k = await M.door.asked(kind, day || iso(M.now().getTime())); return k && k.refused ? { refused: true, why: k.why || '', at: k.at } : null; } };
 })();

@@ -195,7 +195,7 @@ var CSSF = [
 })();
 
 // ---------- 6. what the site serves, and whether it compiles here ----------
-var FILES = ['index.html', 'safe.js', 'layout.css', 'splash.css', 'skins/rouguang.css', 'vendor/fonts/fonts.css', 'core.js', 'drafts.js', 'lock.js', 'apps/registry.js', 'backup.js', 'look.js', 'kaomoji.js', 'voice.js', 'life.js', 'scheduler.js', 'apps/index.json', 'words.txt', 'kaomoji.txt', 'app.webmanifest', 'sw.js', 'brand/modu-mark.svg'];
+var FILES = ['index.html', 'safe.js', 'layout.css', 'splash.css', 'skins/rouguang.css', 'vendor/fonts/fonts.css', 'core.js', 'drafts.js', 'lock.js', 'apps/registry.js', 'backup.js', 'look.js', 'kaomoji.js', 'voice.js', 'life.js', 'scheduler.js', 'screens.js', 'apps/index.json', 'words.txt', 'kaomoji.txt', 'app.webmanifest', 'sw.js', 'brand/modu-mark.svg'];
 var S6 = '网站给的文件（这里再编译一遍）';
 function compile(name, text){
   if (!/\.js$/.test(name)) return '';
@@ -319,6 +319,68 @@ document.getElementById('clean').onclick = function(){
   if (window.caches && caches.keys) p = p.then(function(){ return caches.keys().then(function(ks){ return Promise.all(ks.map(function(k){ return caches['delete'](k); })).then(function(){ row(S, '清掉的缓存', ks.length, 'ok'); }); }); });
   p.then(function(){ row(S, '清好了', '再从桌面图标或地址打开一次小手机', 'ok'); }, function(e){ row(S, '清不了', String(e), 'no'); });
 };
+})();
+</script>
+<script>
+// 放进问题报告: what this page found, handed to the phone's 问题报告 (app/core/report.js reads it, key modu-report-check).
+// Only when she asks: the button, or opening this page from the report (check.html#report); otherwise this page keeps
+// nothing. What goes over is counted from the page's own tables, never re-read from the text: per section (by an id
+// from a fixed list, below), how many rows did not pass, the error names in them, and for the site's own files which
+// file. No row's label or value goes over (a value is what the browser said, and a row may print a name). The phone
+// takes each item only from its own fixed lists. Kept apart from the page above: it reads #out and #state only.
+(function(){
+'use strict';
+var KEY = 'modu-report-check', fromReport = location.hash === '#report';
+var SECTIONS = { '结论': 'conclusion', '浏览器': 'browser', '这是什么浏览器': 'which-browser', '存储状态': 'storage-state',
+  '小手机自己的数据（只读，只数数量）': 'modu-data', '保存测试（临时库，用完就删）': 'save-tests', '和小手机一样地存（临时库）': 'save-like-modu',
+  '窗口高度（iPhone 底边那条）': 'height', '语法（编译一下，不运行）': 'syntax', '浏览器功能': 'apis', 'CSS': 'css',
+  '网站给的文件（这里再编译一遍）': 'files', '默认伙伴 char 的卡片（samples/char_zh.png）': 'card', '旧的后台程序（service worker）和缓存': 'sw',
+  '小手机在这一页里打开的结果': 'boot', '清理': 'clean', '这一页自己的报错': 'own-errors', '结束': 'end' };
+var copy = document.getElementById('copy'), state = document.getElementById('state'), out = document.getElementById('out');
+if (!copy || !state || !out) return;
+var btn = document.createElement('button'); btn.id = 'toReport'; btn.textContent = fromReport ? '回到问题报告' : '放进小手机的问题报告';
+copy.parentNode.appendChild(btn);
+function done(){ return /检查完了/.test(state.textContent || ''); }
+function found(){
+  var res = { v: 2, at: '', ok: 0, warn: 0, no: 0, partial: !done(), sections: [] }, by = {}, d = new Date(), id = 'other', i, j, el, rows, cells, mark, s, names;
+  function p(n){ return (n < 10 ? '0' : '') + n; }
+  res.at = d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes());
+  for (i = 0; i < out.children.length; i++) {
+    el = out.children[i];
+    if (el.tagName === 'H2') { id = SECTIONS.hasOwnProperty(el.textContent) ? SECTIONS[el.textContent] : 'other'; continue; }
+    if (el.tagName !== 'TABLE') continue;
+    rows = el.getElementsByTagName('tr');
+    for (j = 0; j < rows.length; j++) {
+      cells = rows[j].getElementsByTagName('td'); if (cells.length < 2) continue;
+      mark = cells[1].className;
+      if (mark === 'ok') { res.ok++; continue; }
+      if (mark !== 'no' && mark !== 'warn') continue;
+      res[mark]++;
+      s = by[id] || (by[id] = { id: id, no: 0, warn: 0, e: [], files: [] }); s[mark]++;
+      names = cells[1].textContent.match(/\b[A-Z][A-Za-z]*(?:Error|Exception)\b/g) || [];
+      s.e = s.e.concat(names).slice(0, 6);
+      if ((id === 'files' || id === 'card') && s.files.length < 10) s.files.push(cells[0].textContent);
+    }
+  }
+  for (id in by) if (by.hasOwnProperty(id)) res.sections.push(by[id]);
+  return res;
+}
+function keep(){
+  try { localStorage.setItem(KEY, JSON.stringify(found())); return true; } catch (e) { return false; }
+}
+function back(){ location.href = 'index.html#report'; }
+// from the report there is always a way back, finished or not (what was found so far goes, marked not finished)
+btn.onclick = function(){
+  if (!fromReport && !done()) { btn.textContent = '还没查完，等「检查完了」再点'; return; }
+  if (keep() || fromReport) back(); else btn.textContent = '这个浏览器存不下，请用「复制全部」';
+};
+if (fromReport) {
+  var tick = setInterval(function(){
+    if (!done()) return;
+    clearInterval(tick);
+    btn.textContent = keep() ? '回到问题报告（已经放进去了）' : '回到问题报告（这个浏览器存不下，请再用「复制全部」）';
+  }, 500);
+}
 })();
 </script>
 </body>

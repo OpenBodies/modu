@@ -1,0 +1,43 @@
+{
+ "format": "modu-item/0.1",
+ "id": "modu.look.type",
+ "kind": "look",
+ "version": "1.0.1",
+ "title": {
+  "zh": "铅字",
+  "en": "Letterpress"
+ },
+ "words": {
+  "zh": "报纸和铅字：黑字、纸白、细线分栏，没有一个圆角。"
+ },
+ "author": "Modu",
+ "terms": "可自用、可二改；不可商用",
+ "min_modu": "0.5.4",
+ "requires": [
+  "look/0.4"
+ ],
+ "needs": [],
+ "wants": [],
+ "rating": "all",
+ "tags": [
+  "黑白",
+  "素",
+  "衬线"
+ ],
+ "notes": {
+  "zh": "第二版：样子没变，只换了使用条款。"
+ },
+ "x": {},
+ "package": {
+  "look": {
+   "skin": "rouguang",
+   "night": "auto",
+   "bubble": "square",
+   "font": "serif"
+  },
+  "css": ".phone{--m-bg:#f4f1ea;--m-fg:#141414;--m-fg2:#3a3a38;--m-muted:#6f6d68;--m-me:#141414;--m-me-fg:#f4f1ea;--m-ta:#f4f1ea;--m-ta-fg:#141414;--m-soft:#ebe7dd;--m-line:rgba(20,20,20,.3);--m-ink:#141414;--m-wall:#f4f1ea;--m-dock:#f4f1ea;--m-shade:transparent;--m-accent:#141414;--m-accent-fg:#f4f1ea;--m-glass:#f4f1ea;--m-glass-fg:#141414;--m-glass-line:#141414;--m-blur:0px;--m-on-wall:#141414;--m-on-wall2:#3a3a38;--m-label-shadow:none;--m-here:#141414;--m-strong:#141414;--m-strong-fg:#f4f1ea;--m-radius:0px;--m-bubble-radius:0px;--m-clock:Georgia,\"Songti SC\",\"Noto Serif SC\",\"SimSun\",serif;--m-display:Georgia,\"Songti SC\",\"Noto Serif SC\",\"SimSun\",serif;--x-rule:#141414;--x-wp:repeating-linear-gradient(0deg,transparent 0 27px,rgba(20,20,20,.07) 27px 28px),#f4f1ea;--x-page:#f4f1ea}\n:root[data-night=\"on\"] .phone{--m-bg:#121212;--m-fg:#ece8df;--m-fg2:#c4c0b7;--m-muted:#8f8c85;--m-me:#ece8df;--m-me-fg:#121212;--m-ta:#121212;--m-ta-fg:#ece8df;--m-soft:#1b1b1a;--m-line:rgba(236,232,223,.3);--m-ink:#ece8df;--m-wall:#121212;--m-dock:#121212;--m-shade:transparent;--m-accent:#ece8df;--m-accent-fg:#121212;--m-glass:#121212;--m-glass-fg:#ece8df;--m-glass-line:#ece8df;--m-blur:0px;--m-on-wall:#ece8df;--m-on-wall2:#c4c0b7;--m-label-shadow:none;--m-here:#ece8df;--m-strong:#ece8df;--m-strong-fg:#121212;--m-radius:0px;--m-bubble-radius:0px;--m-clock:Georgia,\"Songti SC\",\"Noto Serif SC\",\"SimSun\",serif;--m-display:Georgia,\"Songti SC\",\"Noto Serif SC\",\"SimSun\",serif;--x-rule:#ece8df;--x-wp:repeating-linear-gradient(0deg,transparent 0 27px,rgba(236,232,223,.07) 27px 28px),#121212;--x-page:#121212}\n@media (prefers-color-scheme:dark){:root[data-night=\"auto\"] .phone{--m-bg:#121212;--m-fg:#ece8df;--m-fg2:#c4c0b7;--m-muted:#8f8c85;--m-me:#ece8df;--m-me-fg:#121212;--m-ta:#121212;--m-ta-fg:#ece8df;--m-soft:#1b1b1a;--m-line:rgba(236,232,223,.3);--m-ink:#ece8df;--m-wall:#121212;--m-dock:#121212;--m-shade:transparent;--m-accent:#ece8df;--m-accent-fg:#121212;--m-glass:#121212;--m-glass-fg:#ece8df;--m-glass-line:#ece8df;--m-blur:0px;--m-on-wall:#ece8df;--m-on-wall2:#c4c0b7;--m-label-shadow:none;--m-here:#ece8df;--m-strong:#ece8df;--m-strong-fg:#121212;--m-radius:0px;--m-bubble-radius:0px;--m-clock:Georgia,\"Songti SC\",\"Noto Serif SC\",\"SimSun\",serif;--m-display:Georgia,\"Songti SC\",\"Noto Serif SC\",\"SimSun\",serif;--x-rule:#ece8df;--x-wp:repeating-linear-gradient(0deg,transparent 0 27px,rgba(236,232,223,.07) 27px 28px),#121212;--x-page:#121212}}\n.phone .w.big{border:0;box-shadow:none;outline:0}\n.phone .wp,:root[data-night=\"on\"] .phone .wp,:root[data-night=\"auto\"] .phone .wp{background:var(--x-wp)}\n.phone .screen:not(.on-wall):not(.call),:root[data-night=\"on\"] .phone .screen:not(.on-wall):not(.call),:root[data-night=\"auto\"] .phone .screen:not(.on-wall):not(.call){background:var(--x-page)}\n.phone .w,.phone .lk-note,.phone .presence,.phone .dock,.phone .app i,.phone .b.ta,.phone .b.me,.phone .bar,.phone .inp{-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:none}\n.phone .w .clock,.phone .lk-time{font-weight:700;letter-spacing:-.02em}\n.phone .lk-time{border-top:1px solid var(--x-rule);border-bottom:4px double var(--x-rule);padding:10px 0 12px;width:100%;text-align:center;margin-top:8px}\n.phone .lk-date{text-transform:uppercase;letter-spacing:.24em;font-size:14px}\n.phone .w,.phone .lk-note{border:1px solid var(--x-rule);border-radius:0}\n.phone .w.big{border:0;border-bottom:4px double var(--x-rule);padding-bottom:10px}\n.phone .w.him.wide{border-width:1px 0;background:transparent}\n.phone .presence{border:1px solid var(--x-rule);border-radius:0}\n.phone .app i{border-radius:0;background:transparent;border:1.5px solid var(--x-rule)}\n.phone .dock{border-radius:0;border:0;border-top:4px double var(--x-rule);margin:0 18px;background:transparent}\n.phone .dock .app i{border:0}\n.phone .b,.phone .b.me,.phone .b.ta{border-radius:0}\n.phone .b.ta{border:0;border-left:3px solid var(--x-rule);background:transparent;padding-left:12px}\n.phone .b.me{border:0}\n.phone .bar,.phone .pad-top:has(+ .bar){background:var(--m-bg)}\n.phone .bar{border-bottom:4px double var(--x-rule)}\n.phone .inp{background:var(--m-bg);border-top:1px solid var(--x-rule)}\n.phone .inp input,.phone .inp textarea{border-radius:0;border:0;border-bottom:1px solid var(--x-rule);background:transparent}\n.phone .w.him .days,.phone .app .tag{border-radius:0}\n.phone .stamp{letter-spacing:.2em}\n.phone .av{border-radius:0;filter:grayscale(1)}\n"
+ },
+ "preview": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAALQAAAEsCAIAAADl7Q7/AAADPElEQVR42u3dMY7CMBBA0UnEQZDouP9Z6JCo6ZA4wB5gKcAYyMy8V652I2J9OSZZw3K/XQMeWQ0B4kAciANxIA7EgTgQB+JAHCAOnrZL/er3h+P2X+TlfEo6vEvSp7IpssieiMsKteJIN20kfc1mDsRBkzgyLu4sSCllSf0Pxu5ziAOXFcSBOBAH4kAcIA7EgTgQB+JAHIgDcSAOxAHiQByIA3EgDsSBOBAH4kAciAPEgTgQB+JAHIgDcSAOxIE4QByIA3EQ2/6mpoxfGRG9P6D4SzNH2zJqn/tqdIyANQfiYFNxFF6RNR+B1eg49/B9K1hzIA7EgTiIss9Wkt4i9Cbc7fNw499lBXHg9rk1R7hDissK4kAciANxgDgQB+JAHIgDcSAOxIE4EAeIA3EgDsSBOBAH0eejJsP2tai2IaPC1gRZfCgRlxXqxmHa+Ny4mTkQB+JAHIgDcRDukIaPakn1rn5VhnNsHUefj3eae6bWHIgDcTR//jL3TFej5hy9lfX81syBOBAH4kAciANxhOcmtiYQvm8l3OMyZ/gyHixIEQfiQByIA3EgDsSBOEAciANxIA7EgTgQB+JAHIgDcYA4EAextQ9vKbNtxBa6yTNHpQ1FNkfNjKPeaOrDmgNx8MM46q3grElnzhyVRlMZYZc91hyIA3EgDsSBOBAH4kAcIA7EgTgQB+JAHIgDcSAOxIE4QByIA3EgDsSBOBAH4kAciAPEgTgQB+JAHIgDcSAOxIE4QByIA3EgDsSBOBAH4kAciANxgDgQB+JAHIgDcSAOxIE4EAeIA3EgDsSBOBAH4kAciANxgDgQB+JAHIgDcSAOxIE4EAfiAHEgDsSBOBAH4kAciANxIA4QB+JAHIgDcSAOxIE4EAfigIjYGYLU9ofj/x9ezqcpB1/ut6shrtHE9EpcVsqW8dJvmjkaZTFlCjFz1C9j+G/FUb+M4SOIA3H0njbGjiOOLmUMHE0ciANxuKZMPKY4EAfiQByIA3EgDuI7j9pnHVMciANxuLJMPJo4GvXx6nHEgTjaTx4DRxBHiz7G/tbWhKj9HP+dpMwclaeQNy9GZg57ZcWBywriQByIA3EgDsSBOOjrD1tqs+jqArI5AAAAAElFTkSuQmCC",
+ "fingerprint": "sha256:6b2455a417bdb0d08693f3ea6059cb5d70e41ff64f1660ecd6b006bb73aa57fe",
+ "size": 4579
+}

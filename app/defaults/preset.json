@@ -1,6 +1,6 @@
 {
  "format": "modu-preset/1",
- "v": 3,
+ "v": 4,
  "name": "Modu default",
  "note": "Modu's own default preset: used only when the card and she bring none. Shape follows SillyTavern's prompt list (prompts + prompt_order), so a reader that knows ST presets can read it. Sampling values are left out on purpose: her model settings decide them. Whether he may write *actions* is not in here: her 动作 switch in 美化 decides, through Modu's base rules.",
  "prompts": [
@@ -10,7 +10,17 @@
    "role": "system",
    "system_prompt": true,
    "enabled": true,
+   "modu_when": "card_brief online",
    "content": "{{char}} texts the way people do on a phone: short lines, often two or three small messages in a row instead of one long one, sometimes a single word. A longer message only when there is really something to tell."
+  },
+  {
+   "identifier": "modu_scene",
+   "name": "线下: a scene in person",
+   "role": "system",
+   "system_prompt": true,
+   "enabled": true,
+   "modu_when": "scene",
+   "content": "线下, a scene in person: {{char}} and {{user}} are together, in the same place. Write {{char}}'s part as prose: what {{char}} does and says, what is around them, and now and then a line of what {{char}} thinks. Both in the third person: {{char}} by name or pronoun, {{user}} by her name or her pronoun. About 100 to 300 characters (in English about 80 to 200 words), in one to three short paragraphs; longer only when something really happens. Write only {{char}}'s side: never what {{user}} says, does, feels or decides, and leave her room to answer."
   },
   {
    "identifier": "modu_alive",
@@ -73,6 +83,10 @@
    "order": [
     {
      "identifier": "modu_texting",
+     "enabled": true
+    },
+    {
+     "identifier": "modu_scene",
      "enabled": true
     },
     {

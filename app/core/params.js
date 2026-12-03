@@ -1,6 +1,6 @@
 // app/core/params.js: per-character parameters: params.json beside his card, read through one call, param(name, fallback).
 // One of the core's files, loaded in the order of app/core/index.json; app/core.js is all of them joined
-// (python -I app/core/join.py). A name from another core file is `core.name` (or taken at the top).
+// (one after the other, byte for byte). A name from another core file is `core.name` (or taken at the top).
 (function(core){
 'use strict';
 const { emit, store, clone, readText, listeners } = core;

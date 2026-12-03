@@ -635,3 +635,200 @@ input,textarea,select{font:inherit;font-size:max(16px,1em);color:inherit}
   .w.music.wide .art{width:44px;height:44px}
   .w.music.wide .art:after{width:24px;height:24px;box-shadow:inset 0 0 0 7px var(--m-art-ring)}
 }
+
+/* Blocks for work in progress: new rules go only inside their own block below; each heading is renamed for its feature once the work is in. */
+
+/* ===== the door: an outside mind ===== */
+
+/* ----- end: the door ----- */
+
+/* ===== model setup: no model yet, and what went wrong ===== */
+/* the sheet that asks for a model before her first message, and the one that says why a message did not go */
+.sheet .fmodel .fm-text{margin-bottom:12px}
+.sheet .fm-step{font-size:13px;font-weight:600;color:var(--m-fg2);margin:12px 0 4px}
+.sheet .fm-svc,.sheet .fm-pick,.sheet .fm-keep{margin:0 0 8px}
+.sheet .fm-svc button,.sheet .fm-pick button,.sheet .fm-keep button{padding:11px 0;min-height:44px}
+.sheet .fm-how{display:block;font-size:12.5px;line-height:1.5;color:var(--m-muted);margin:0 0 8px}
+.sheet .fmodel input[type=password],.sheet .fmodel input[type=text]{width:100%;box-sizing:border-box;border:1px solid var(--m-line);background:var(--m-ta);color:var(--m-fg);border-radius:12px;padding:10px 12px;margin-bottom:8px;outline:none;font-size:16px}
+.sheet .fmodel .opt.why{padding:4px 0 8px;border:0}
+.sheet .fmodel .btn{margin-top:10px}
+.sheet .fmodel .btn:disabled{opacity:.6}
+.sheet .fm-next{margin-top:-8px}
+.sheet .fmodel .fm-note{color:var(--m-fg);margin-bottom:8px}
+.sheet .fm-keep button > span:first-child{min-width:0}
+.sheet .fm-keepsay{display:block;font-size:12.5px;line-height:1.45;color:var(--m-muted);margin-top:2px}
+
+/* ----- end: model setup ----- */
+
+/* ===== import: openings, what came in, a save that stalls ===== */
+/* 搬家: a card's several openings, one line each, so six fit on a small phone at once */
+.openpick .picks{gap:6px}
+.openpick .pick{padding:8px 12px;min-height:44px}
+.openpick .pick b{font-size:14px}
+
+/* ----- end: import ----- */
+
+/* ===== 美化包: export, install, the trial ===== */
+/* the install sheet's label: a picture of the look, its name, who made it */
+.sheet .packcard{display:flex;gap:12px;align-items:center;margin:2px 0 12px;min-width:0}
+.sheet .packshot{flex:0 0 auto;width:64px;height:96px;border-radius:12px;border:1px solid var(--m-line);background:var(--m-soft) center/cover no-repeat}
+.sheet .packlabel{display:flex;flex-direction:column;gap:3px;min-width:0;font-size:14px;color:var(--m-fg2)}
+.sheet .packlabel b{font-family:var(--m-display);font-size:17px;font-weight:600;color:var(--m-fg);overflow-wrap:anywhere}
+.sheet .packlabel span{overflow-wrap:anywhere}
+.sheet .packnot{align-self:flex-start;font-size:11.5px;background:var(--m-soft);color:var(--m-muted);border:1px solid var(--m-line);padding:1px 8px;border-radius:999px}
+.sheet p.packterms,.sheet p.packmore{font-size:13px;margin-bottom:10px;overflow-wrap:anywhere}
+.sheet p.packmature{color:var(--m-danger)}
+.sheet .packf{display:block;margin:0 0 4px}
+.sheet .packf span{display:block;font-size:12.5px;color:var(--m-muted);margin:0 0 4px 4px}
+
+/* ----- end: 美化包 ----- */
+
+/* ===== home on small screens, the lock tap ===== */
+/* page 1's square beside four icons, on any phone width. The square (日历) took its size from the row's height and stayed
+   square; where two rows of icons were taller than the square was wide (narrower than about 390 px, or larger text), it
+   grew sideways and ran under 形象 and 搬家. Now on a phone (up to 500 px; above that the phone is the 390 px frame) the
+   two columns never grow past half, and the square is as wide as its column and as tall as its row (at least square):
+   a taller row makes it taller, never wider. The icons keep the sizes they had (the page's, a skin's, her own CSS); only
+   where an icon would be wider than its column less a 6 px gap is it held to that (max-width, so whatever sets the size
+   still wins below it). The same cap on page 2 and in the dock, so on a very narrow phone the icons give way before the
+   gaps between them do. A label beside the square stays on one line. */
+@media (max-width:500px){
+  .wmix{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+  .wmix > .w{aspect-ratio:auto;justify-self:stretch;min-height:calc((100vw - 50px) / 2)}
+  .wmix .grid.g2{grid-template-columns:minmax(0,1fr) minmax(0,1fr);min-width:0}
+  .wmix .app{min-width:0}
+  .wmix .app > span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .wmix .app i{max-width:calc((100vw - 50px) / 4 - 9px);max-height:calc((100vw - 50px) / 4 - 9px)}
+  .page.p2 .grid .app i{max-width:calc((100vw - 54px) / 4 - 4px);max-height:calc((100vw - 54px) / 4 - 4px)}
+  .dock .app i{max-width:calc((100vw - 40px) / 4 - 8px);max-height:calc((100vw - 40px) / 4 - 8px)}
+}
+/* the week strip under the date (on home and in 查手机): always all seven days. On a phone the strip is seven equal
+   cells across the 日历's width (reaching 8 px into its side padding), each day's number in the middle of its cell with
+   its round marker sized from the number (1.65em, never wider than the cell, always as tall as it is wide). Seven cells of a column beside
+   the icons are too narrow for two-digit numbers in larger text (12 to 14 px, as many Android browsers force) below
+   360 px, so there the 日历 takes the whole row and its icons go in a row of four under it, rather than leave out a day. */
+@media (max-width:500px){
+  .w.cal .wk{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));justify-items:center;margin-left:-8px;margin-right:-8px}
+  .w.cal .wk i{width:min(1.65em,100%);min-width:0;height:auto;aspect-ratio:1/1;display:flex;align-items:center;justify-content:center;line-height:1;padding:0;box-sizing:border-box;white-space:nowrap}
+}
+@media (max-width:359px){
+  .wmix{grid-template-columns:minmax(0,1fr)}
+  .wmix > .w{min-height:0}
+  .wmix .grid.g2{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .wmix .app i{max-width:calc((100vw - 36px) / 4 - 8px);max-height:calc((100vw - 36px) / 4 - 8px)}
+  /* the full-row 日历 is a short card, so its row of icons stays above the dots without scrolling: the day and date on
+     the left under the weekday, what is planned and the week strip beside the date */
+  .wmix > .w.cal{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:14px;align-items:center;padding-top:10px;padding-bottom:10px}
+  .wmix > .w.cal .wd{grid-column:1 / -1;grid-row:1}
+  .wmix > .w.cal .dd{grid-column:1;grid-row:2 / span 2;margin:0}
+  .wmix > .w.cal > :not(.wd):not(.dd){grid-column:2;min-width:0}
+  .wmix > .w.cal .ev{margin-top:0}
+  .wmix > .w.cal .wk{margin-top:0;padding-top:0;margin-left:0}
+}
+
+/* ----- end: home on small screens, the lock tap ----- */
+
+/* ===== 问题报告 ===== */
+/* 问题报告 (app/screens/report.js) */
+#s-report .rp-ask{padding:10px 14px 2px}
+#s-report .rp-asktext{margin:2px 0 6px;font-size:13px;line-height:1.6;color:var(--m-muted)}
+#s-report .rp-two{display:flex;flex-direction:column;min-width:0}
+#s-report .rp-two small{display:block;color:var(--m-muted);font-size:12.5px;line-height:1.5;margin-top:2px}
+#s-report .rp-text{margin:0;padding:10px 12px;border-radius:var(--m-radius);background:var(--m-ta);color:var(--m-ta-fg);font:11.5px/1.55 ui-monospace,Menlo,Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-all;-webkit-user-select:text;user-select:text;max-height:46vh;overflow-y:auto;overflow-x:hidden}
+#s-report .btn{flex:0 0 auto}
+#s-report .btn[aria-busy="true"]{opacity:.55}
+
+/* ----- end: 问题报告 ----- */
+
+/* ===== the chat screen: the door's lines ===== */
+/* what his outside mind cannot or will not do, in the phone's words: a grey line, never his bubble (app/screens/chat.js) */
+.sysline.door,.sysline.rawempty{padding:3px 12px;border-radius:999px;background:color-mix(in srgb,var(--m-soft) 70%,transparent);font-size:12px;line-height:1.5}
+.sysline.unsent.door{color:var(--m-muted);border-radius:var(--m-radius);max-width:78%}
+/* ----- end: the chat screen ----- */
+
+/* ===== app options ===== */
+/* 设置 → 应用 and each app's options page (app/screens/app-options.js); 免打扰's own two times (app/scheduler.js) */
+#s-settings .ao-app{display:flex;align-items:center;gap:10px;min-width:0}
+#s-settings .ao-app .ic{width:20px;height:20px;flex:0 0 auto}
+#s-appopts .ao-two{display:flex;flex-direction:column;min-width:0;flex:1 1 auto}
+#s-appopts .ao-two small{display:block;color:var(--m-muted);font-size:12.5px;line-height:1.5;margin-top:2px}
+#s-appopts .opt input{flex:0 1 40%;max-width:40%}
+#s-appopts .opt .val{flex:0 0 auto;white-space:nowrap}
+#sheet .gtitle.ao-own{margin:12px 0 6px;padding:0}
+#sheet .ao-range{display:flex;gap:10px;margin:4px 0 14px;min-width:0}
+#sheet .ao-range label{flex:1 1 0;min-width:0;display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--m-muted)}
+#sheet .ao-range input{width:100%;min-width:0;box-sizing:border-box;padding:10px 6px;border-radius:12px;border:1px solid var(--m-line);background:var(--m-ta);color:var(--m-fg);font-size:16px}
+
+/* ----- end: app options ----- */
+/* ===== 我的称号 ===== */
+/* a title's badge (ModuCore.honors.draw): the cube seal on the block. Its colours come only as --honor-* custom properties
+   that the core sets after its #rrggbb check; without them the skin's own colours are used */
+.honor{--hf:var(--honor-fg,var(--m-fg));--hb:var(--honor-bg,var(--m-soft));--he:var(--honor-edge,var(--m-muted));
+  position:relative;display:inline-flex;align-items:center;gap:.32em;max-width:100%;min-width:0;flex:0 1 auto;vertical-align:middle;
+  padding:.28em .62em .28em .44em;border-radius:5px;background:var(--hb);color:var(--hf);box-shadow:2px 2px 0 var(--he);
+  font-size:12.5px;font-weight:700;line-height:1.15;letter-spacing:.02em;white-space:nowrap;margin:0 5px 2px 0}
+.honor::after{content:"";position:absolute;top:-4px;right:-4px;width:6px;height:6px;background:var(--he)}
+.honor .honor-ic{width:1.15em;height:1.15em;flex:none;fill:var(--he);stroke:var(--hb);stroke-width:1.1;stroke-linejoin:round}
+.honor .honor-t{overflow:hidden;text-overflow:ellipsis;min-width:0}
+.honor[data-size="sm"]{font-size:11px;padding:.2em .5em .2em .36em;box-shadow:1.5px 1.5px 0 var(--he)}
+.honor[data-size="sm"]::after{top:-3px;right:-3px;width:4px;height:4px}
+.honor[data-size="xs"]{font-size:10px;padding:.1em .38em;gap:.2em;box-shadow:1px 1px 0 var(--he)}
+.honor[data-size="xs"]::after{display:none}
+:root[data-night="on"] .honor{--hf:var(--honor-fg-night,var(--honor-fg,var(--m-fg)));--hb:var(--honor-bg-night,var(--honor-bg,var(--m-soft)));--he:var(--honor-edge-night,var(--honor-edge,var(--m-muted)))}
+@media (prefers-color-scheme: dark){ :root[data-night="auto"] .honor{--hf:var(--honor-fg-night,var(--honor-fg,var(--m-fg)));--hb:var(--honor-bg-night,var(--honor-bg,var(--m-soft)));--he:var(--honor-edge-night,var(--honor-edge,var(--m-muted)))} }
+/* 聊天设置: the one beside her name; 我的称号's list */
+.sheet .opts.chatset .val > span.cs-honor{display:inline-flex;min-width:0;max-width:56%;margin-right:4px;padding:5px 5px 4px 1px;overflow:visible}
+.chatset .cs-honor .honor{margin:0 2px 0 0}
+.chatset #csName .val{min-width:0;display:inline-flex;align-items:center;justify-content:flex-end}
+.chatset #csNameV{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+#sheet .honor-lead{font-size:13px;line-height:1.6;color:var(--m-muted);margin:2px 0 10px}
+#sheet .honor-why{font-size:13px;line-height:1.55;color:var(--m-danger,#b4483c);margin:4px 0 8px}
+#sheet .honor-list{margin-bottom:12px}
+#sheet .honor-row{gap:10px}
+#sheet .honor-row .honor-left{display:flex;flex-direction:column;align-items:flex-start;gap:5px;min-width:0;padding:4px 0}
+#sheet .honor-row .honor{font-size:15px;margin:3px 0 0}
+#sheet .honor-row .honor-en{font-size:11.5px;color:var(--m-muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
+#sheet .honor-row[aria-pressed="true"] .val{color:var(--m-accent,var(--m-fg));font-weight:600}
+#sheet #honorCode{text-transform:uppercase;letter-spacing:.08em;font-family:ui-monospace,Menlo,Consolas,monospace}
+
+/* ----- end: 我的称号 ----- */
+
+/* ===== 记住 on the model sheet ===== */
+.sheet .fm-here{display:block;font-size:12.5px;line-height:1.5;color:var(--m-muted);margin:-2px 0 8px}
+/* ----- end: 记住 on the model sheet ----- */
+/* ===== 线下: the switch in the chat ===== */
+/* his scene turn: prose, one paragraph per line he wrote, on the chat's own surface (not a bubble) */
+#log .prose{align-self:stretch;margin:6px 4px 8px;padding:10px 12px;border-radius:12px;background:var(--card,rgba(127,127,127,.08));color:var(--ink,inherit);font-size:15px;line-height:1.7;overflow-wrap:anywhere}
+#log .prose p{margin:0}
+#log .prose p + p{margin-top:.6em}
+#log .prose .act{opacity:.75;font-style:italic}
+#log .b.me.scene{font-style:normal}
+#log .sysline.scenemark{opacity:.7;font-size:12px;letter-spacing:.05em}
+/* the bar over the type box while 线下 is on */
+.scenebar{display:flex;flex-wrap:wrap;gap:2px 8px;justify-content:center;align-items:baseline;width:100%;box-sizing:border-box;margin:0;padding:6px 16px;border:0;background:var(--card,rgba(127,127,127,.08));color:inherit;font:inherit;font-size:13px;cursor:pointer}
+.scenebar[hidden]{display:none}
+.scenebar:disabled{opacity:.5;cursor:default}
+.scenebar .sb-on{font-weight:600}
+.scenebar .sb-back{opacity:.7}
+/* ----- end: 线下 ----- */
+
+/* ===== the closed box: 广场 apps and games with code ===== */
+.appscreen[data-box]{display:flex;flex-direction:column}
+.appscreen[data-box] .bx-wrap{position:relative;flex:1;min-height:0;display:flex;flex-direction:column}
+.appscreen[data-box] .bx-frame{flex:1;width:100%;min-height:0;border:0;display:block;background:var(--m-bg)}
+.appscreen[data-box] .bx-note{margin:24px 20px;color:var(--m-muted);font-size:14px;line-height:1.6;text-align:center}
+#sheet .a-pz-need{display:flex;align-items:center;gap:12px;justify-content:space-between}
+#sheet .a-pz-need-t{flex:1;min-width:0;font-size:14px;line-height:1.5}
+#sheet .a-pz-sw{flex:none;width:22px;height:22px;accent-color:var(--m-accent,var(--m-me))}
+#sheet .a-pz-by{color:var(--m-muted);font-size:13px;margin:-4px 0 8px}
+#sheet .a-pz-note{color:var(--m-muted);font-size:12.5px;line-height:1.5;margin:4px 0 8px}
+#sheet .a-pz-new{margin-left:6px;font-size:11px;color:var(--m-accent,var(--m-me))}
+#sheet .a-pz-danger{color:var(--m-danger,#c44)}
+/* ----- end: the closed box ----- */
+/* ===== the Android shell ===== */
+/* one line app/shell.js draws over the page: a file opened with Modu that cannot go in, and why */
+.shell-note{position:fixed;left:16px;right:16px;bottom:24px;max-width:420px;margin:0 auto;box-sizing:border-box;z-index:2147483000;background:var(--m-bg,#f6f3ee);color:var(--m-fg,#333);border-radius:18px;padding:14px 16px 6px;box-shadow:0 6px 24px rgba(0,0,0,.18);font-size:14.5px;line-height:1.55}
+.shell-note[hidden]{display:none}
+.shell-note p{margin:0 0 4px;overflow-wrap:anywhere}
+.shell-note .btn2{display:block;width:100%;text-align:center;padding:10px;color:var(--m-fg2,inherit);font-size:15px;background:none;border:0;font-family:inherit}
+/* ----- end: the Android shell ----- */

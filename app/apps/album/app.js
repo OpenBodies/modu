@@ -49,8 +49,9 @@ ModuApps.register({
       const first = el.querySelector('#a-album-first'); if (first) first.onclick = () => file.click();
       file.onchange = async () => {
         const files = [...file.files]; file.value = ''; let n = 0;
+        const R = core.records.bound ? core.records.bound() : core.records;   // His album, bound when she picks the photos
         for (const f of files){
-          try { const s = await shrink(f); await core.records.put(TYPE, { src: s.src, w: s.w, h: s.h, name: f.name }, { app: 'album' }); n++; }
+          try { const s = await shrink(f); await R.put(TYPE, { src: s.src, w: s.w, h: s.h, name: f.name }, { app: 'album' }); n++; }
           catch { ctx.toast(T('app.album.bad')); }
         }
         if (n) ctx.toast(T('app.album.added', { n }));

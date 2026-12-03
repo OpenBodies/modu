@@ -1,6 +1,6 @@
 // app/core/contacts.js: contacts: every companion this browser knows, switching between them, first run.
 // One of the core's files, loaded in the order of app/core/index.json; app/core.js is all of them joined
-// (python -I app/core/join.py). A name from another core file is `core.name` (or taken at the top).
+// (one after the other, byte for byte). A name from another core file is `core.name` (or taken at the top).
 (function(core){
 'use strict';
 const { emit, store, env, hostFetch, msgDate, storage, storageError, saveFailure, kvSet, kvGet, VDir, phoneRoot, stageImport, saveImport, resetStore,
@@ -192,13 +192,16 @@ async function addContact(where, name){
 // Switch to another contact. A folder on a computer may need her one click to allow it again.
 async function openContact(id){
   const c = core.contacts.find(x => x.id === id); if (!c) return false;
+  const seq = ++core.openSeq.n; core.openSeq.id = id;   // The open asked for last wins (an earlier one for someone else gives way)
   if (c.id === core.currentId && store.name) return true;
+  if (c.where === 'demo' && core.held(core.currentId)){ await core.holdsDone(core.currentId); if (seq !== core.openSeq.n && core.openSeq.id !== id) return false; }
   stash();
   if (c.where === 'demo'){ if (!c.snap) return false; resetStore(); Object.assign(store, c.snap); core.currentId = c.id; emit('loaded', store); return true; }
   const dir = c.where === 'phone' ? new VDir(c.vpath) : c.dir;
   if (c.where === 'folder' && (await dir.queryPermission({ mode:'readwrite' })) !== 'granted' && (await dir.requestPermission({ mode:'readwrite' })) !== 'granted') return false;
-  try { await loadFromDir(dir); }
+  try { await loadFromDir(dir, { seq, id }); }
   catch(e){
+    if (e && e.code === 'superseded') return false;
     if (c.where !== 'phone' || (e && e.code) !== 'no-companion') throw e;
     c.filesMissing = true; emit('contacts', core.contacts);
     throw Object.assign(new Error(`${c.name}的资料不在这部手机上了，打不开。有备份的话可以从备份恢复；也可以长按把这一行删掉`), { code: 'files-missing', cause: e });

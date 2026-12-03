@@ -47,39 +47,54 @@ function letterRule(name, user){
 // He writes the reply now; it shows when it is due. It is saved even if she has left the app, but only
 // into the folder of the contact it was written for. If the model cannot be reached the reply is held
 // (status 'held', retryAt, tries; `why` keeps the error for developers) and tried again later.
-async function writeReply(reply){
+// Whose letters these are, taken at the start of a flow (before any await): his chat handle and his records
+const bindHis = M => { const to = M.chatOf ? M.chatOf() : null; return { to, R: to ? to.records : M.records, here: () => !to || to.live() }; };
+// b: the companion the letter is for, bound by the caller (else now); his reply's prompt is built under the lease
+async function writeReply(reply, b0 = null){
   const M = core();
   if (!M || writing.has(reply.id)) return;
+  const b = b0 || bindHis(M);
+  if (!b.here()) return;   // she left him before it began: written on his next round
   writing.add(reply.id);
-  const contact = M.currentId;
+  const contact = M.currentId, give = b.to && b.to.hold ? b.to.hold() : () => {};
   try {
-    const all = await M.records.list(TYPE);
+    const all = await b.R.list(TYPE);
     const hers = all.find(r => r.id === reply.replyTo);
     if (!hers) throw new Error('no letter');
     const earlier = all.filter(r => r.at < hers.at && r.text && arrived(r)).slice(-4)
       .map(r => `${r.from === 'him' ? his() : 'She'} (${new Date(r.at).toISOString().slice(0, 10)}):\n${r.text}`).join('\n\n');
     // her own name (聊天设置), else her chat's, else 'She'
     const user = (u => u && u !== 'You' ? u : 'She')(M.userName ? M.userName() : M.store.meta && M.store.meta.user_name);
-    const settings = M.loadSettings();
-    const messages = M.buildContext({ settings, bubbles: false, emotion: false }).messages;
-    messages.push({ role: 'system', content: letterRule(his(), user) + (earlier ? `\n\nYour letters so far (oldest first):\n\n${earlier}` : '') });
-    messages.push({ role: 'user', content: hers.text });
-    const heard = (M.calls && M.calls.note ? M.calls.note('letter', messages, { settings: settings }) : (x => x));   // counted for the cost meter (设置 → 用量)
-    const raw = heard(await M.callModel(settings, messages, { max_tokens: 1200 }));
+    const own = async () => {
+      const settings = M.loadSettings();
+      if (b.to && b.to.same && !b.to.same()){ give(); throw Object.assign(new Error('moved'), { code: 'moved', lease: true }); }
+      const messages = M.buildContext({ settings, bubbles: false, emotion: false }).messages;
+      messages.push({ role: 'system', content: letterRule(his(), user) + (earlier ? `\n\nYour letters so far (oldest first):\n\n${earlier}` : '') });
+      messages.push({ role: 'user', content: hers.text });
+      give();   // built: the lease is given back before the model is asked
+      { const m = b.to && M.requestMoved ? M.requestMoved({ for: b.to }) : null; if (m) throw m; }   // At the sink, before it is counted
+      const heard = (M.calls && M.calls.note ? M.calls.note('letter', messages, { settings: settings }) : (x => x));   // counted for the cost meter (设置 → 用量)
+      return heard(await M.callModel(settings, messages, Object.assign({ max_tokens: 1200 }, b.to ? { for: b.to } : {})));
+    };
+    // the turn door (ask letter): Modu's own writes it (own); a mind outside writes his own letter back, or refuses
+    const a = M.door ? await M.door.ask('letter', { letter: { id: String(hers.id), at: hers.at, text: hers.text }, earlier: all.filter(r => r.at < hers.at && r.text && arrived(r)).slice(-4).map(r => ({ from: r.from === 'him' ? 'him' : 'her', at: r.at, text: r.text })) }, own, b.to ? { for: b.to } : undefined) : { answer: await own() };
+    const raw = a.answer && typeof a.answer === 'object' ? String(a.answer.text || '') : a.answer;
+    if (a.refused || a.unsupported) throw new Error(a.refused ? 'refused' : 'unsupported');
     const text = M.tidyCJK(M.splitEmotion(String(raw || '')).text.trim());
     if (!text) throw new Error('empty');
-    if (M.currentId !== contact) return;
+    if (M.currentId !== contact || !b.here()) return;   // she left him while he wrote: it stays 'writing' and is written again on his next round
     // written after it was due (it was held): it arrives now, and is dated now
     const r = Object.assign({}, reply, { text, status: 'ready', due: Math.max(reply.due || 0, now()) });
     delete r.retryAt; delete r.why; delete r.stopped;
-    await M.records.put(TYPE, r, { app: 'mail' });
-    await book(M, [r]);   // its arrival, on the one clock
+    await b.R.put(TYPE, r, { app: 'mail' });
+    await book(M, [r], '', b.to && b.to.jobs);   // its arrival, on the one clock, in his folder
   } catch(e){
+    if (e && e.code === 'moved') return;   // She opened another before it was asked: nothing asked, no try spent; written on his next round
     const tries = (reply.tries || 0) + 1, h0 = Object.assign({}, reply, { status: 'held', tries, why: String(e && e.message || e).slice(0, 160) });
     if (tries >= TRIES){ h0.stopped = true; delete h0.retryAt; } else { delete h0.stopped; h0.retryAt = now() + retryIn(tries); }
-    if (M.currentId === contact){ const h = await M.records.put(TYPE, h0, { app: 'mail' }).catch(() => null); if (h) await book(M, [h]); }
+    if (M.currentId === contact && b.here()){ const h = await b.R.put(TYPE, h0, { app: 'mail' }).catch(() => null); if (h) await book(M, [h], '', b.to && b.to.jobs); }
   } finally {
-    writing.delete(reply.id);
+    give(); writing.delete(reply.id);
   }
 }
 // One background round, every half minute, when 信箱 opens, and when a letter changes: a reply that was being
@@ -91,15 +106,18 @@ async function tick(){
   round = (async () => {
     const M = core();
     if (!M || !M.records || !M.store || !M.store.name || shelved()) return;
-    let list; try { list = await M.records.list(TYPE); } catch { return; }
+    const b = bindHis(M);
+    let list; try { list = await b.R.list(TYPE); } catch { return; }
+    if (!b.here()) return;   // She left him while his letters were read: his round is the next one he is open for
     if (!Array.isArray(list)) return;   // another core may have no letters to give
     const paused = !!(M.paused && M.paused());   // 暂停: no model call; a letter waits until she is back
     for (const r of list){
       if (paused || r.from !== 'him' || r.text || writing.has(r.id)) continue;
-      if (r.status === 'writing' || (held(r) && !stopped(r) && now() >= (r.retryAt || 0))) writeReply(r);
+      if (r.status === 'writing' || (held(r) && !stopped(r) && now() >= (r.retryAt || 0))) writeReply(r, b);
     }
     for (const r of list) if (r.from === 'him' && arrived(r) && !r.read && !r.notified){
-      await M.records.put(TYPE, Object.assign({}, r, { notified: now() }), { app: 'mail' }).catch(() => {});
+      if (!b.here()) break;
+      await b.R.put(TYPE, Object.assign({}, r, { notified: now() }), { app: 'mail' }).catch(() => {});
       if (watchCtx && watchCtx.notify) watchCtx.notify(watchCtx.T('app.mail.arrived', { name: his() }), { tag: 'modu-mail-' + r.id });
     }
     if (watchCtx && watchCtx.badge) watchCtx.badge(list.filter(r => r.from === 'him' && arrived(r) && !r.read).length);
@@ -111,12 +129,12 @@ async function tick(){
 // folder, booked by id when the letter is written or held, and run by the one clock (app/core/clock.js),
 // which calls tick. (A letter with no job is announced by the round on open, on any record change, or in 信箱.)
 // again: a suffix for the ids, so a letter whose job was put off while 信箱 was held is booked anew at its own time
-async function book(M, list, again = ''){
-  if (!M.jobs) return;
+async function book(M, list, again = '', J = null){   // J: his jobs, else the open companion's
+  const jobs = J || M.jobs; if (!jobs) return;
   for (const r of list){
     if (r.from !== 'him') continue;
-    if (held(r) && !stopped(r) && r.retryAt) await M.jobs.add({ id: `letter-retry-${r.id}-${r.tries || 0}${again}`, owner: 'mail', kind: 'retry', at: r.retryAt }).catch(() => {});
-    else if (r.text && !r.notified && r.due) await M.jobs.add({ id: 'letter-' + r.id + again, owner: 'mail', kind: 'letter', at: r.due }).catch(() => {});
+    if (held(r) && !stopped(r) && r.retryAt) await jobs.add({ id: `letter-retry-${r.id}-${r.tries || 0}${again}`, owner: 'mail', kind: 'retry', at: r.retryAt }).catch(() => {});
+    else if (r.text && !r.notified && r.due) await jobs.add({ id: 'letter-' + r.id + again, owner: 'mail', kind: 'letter', at: r.due }).catch(() => {});
   }
 }
 // while held, a letter job that comes due is put off a day (no write on every beat); when 信箱 is let go its
@@ -201,8 +219,8 @@ ModuApps.register({
       body.querySelectorAll('.a-mail-card[data-id]').forEach(b => b.onclick = () => { view = { kind: 'read', id: b.dataset.id }; render(); });
       bindDraft();
       body.querySelectorAll('.a-mail-retry').forEach(b => b.onclick = async () => {
-        const r = await M.records.get(TYPE, b.dataset.id); if (!r || writing.has(r.id)) return;
-        const p = writeReply(r); render(); await p;
+        const h = bindHis(M), r = await h.R.get(TYPE, b.dataset.id); if (!r || writing.has(r.id) || !h.here()) return;
+        const p = writeReply(r, h); render(); await p;
       });
     }
     async function drawRead(r){
@@ -210,24 +228,26 @@ ModuApps.register({
       body.innerHTML = `<div class="a-mail-sheet"><div class="a-mail-meta"><b>${esc(r.from === 'him' ? T('app.mail.from', { name: from }) : T('app.mail.to', { name: his() }))}</b><small>${esc(when(r.from === 'him' ? r.due : r.at))}</small></div><div class="a-mail-paper">${esc(r.text)}</div></div>`
         + (r.from === 'him' ? `<div class="a-mail-actions"><button class="btn a-mail-answer">${esc(T('app.mail.answer'))}</button></div>` : '');
       const ans = body.querySelector('.a-mail-answer'); if (ans) ans.onclick = () => { view = { kind: 'write' }; render(); };
-      if (r.from === 'him' && !r.read){ r.read = true; await M.records.put(TYPE, r, { app: 'mail' }); }
+      // His folder now, and only a letter that is there (drawn for another companion it is never written into this one)
+      if (r.from === 'him' && !r.read){ const R = M.records.bound ? M.records.bound() : M.records, was = await R.get(TYPE, r.id); if (was && was.at === r.at && was.from === r.from){ r.read = true; await R.put(TYPE, r, { app: 'mail' }); } }
     }
     function drawWrite(){
       body.innerHTML = `<div class="a-mail-sheet"><div class="a-mail-meta"><b>${esc(T('app.mail.to', { name: his() }))}</b><small>${esc(when(now()))}</small></div><textarea class="a-mail-paper" placeholder="${esc(T('app.mail.placeholder'))}"></textarea></div><div class="a-mail-actions"><button class="btn a-mail-send">${esc(T('app.mail.send'))}</button></div>`;
       const ta = body.querySelector('textarea');
       drafts.bind(ta, 'mail.letter');
       body.querySelector('.a-mail-send').onclick = async () => {
+        const h = bindHis(M);   // Her letter and his reply-to-be go into his folder, the one open when she sends
         const text = ta.value.trim();
         if (!text){ ctx.toast(T('app.mail.blank')); ta.focus(); return; }
         const at = now(), state = M.presence();
         view = { kind: 'list' };
-        const mine = await M.records.put(TYPE, { from: 'her', text, at }, { app: 'mail' });
+        const mine = await h.R.put(TYPE, { from: 'her', text, at }, { app: 'mail' });
         drafts.clear('mail.letter');
         // when it will come is decided now and kept in the record, so a reload keeps it
-        const reply = await M.records.put(TYPE, { from: 'him', replyTo: mine.id, text: '', status: 'writing', at: at + 1, due: at + replyDelay(state), state }, { app: 'mail' });
+        const reply = await h.R.put(TYPE, { from: 'him', replyTo: mine.id, text: '', status: 'writing', at: at + 1, due: at + replyDelay(state), state }, { app: 'mail' });
         ctx.toast(T('app.mail.sent'));
         render();
-        writeReply(reply);
+        writeReply(reply, h);
       };
     }
     render(); tick();

@@ -42,10 +42,11 @@ let cur = null;
 // One turn of his about the game: his usual prompt (with the 心声 rule) plus one system line,
 // through the session's s.turn (the core's ModuCore.turn), never into the chat. His usual prompt carries the
 // event log, so he knows the rounds before this one. → his raw text (the game reads its own [出: …] tag).
-async function ask(question){
-  const o = { inner: true, max: 400 };
+// H: his handle, taken at her tap: the request is refused as 'moved' at the core's sink once she has opened another
+async function ask(question, H = null){
+  const o = Object.assign({ inner: true, max: 400 }, H ? { for: H } : {});
   if (cur) return (await cur.turn(question, o)).raw;
-  return (await M().turn(question, o)).raw;
+  return (await M().turn(question, Object.assign({ app: 'game' }, o))).raw;   // app: for the turn door (a card ignores it)
 }
 // [出: 石头] (also 猜拳, hand, rock / scissors / paper, 拳头, 锤子, 包袱). → { text, hand: id or '' }
 const HAND_TAG = /[\[【(（]\s*(?:出|猜拳|hand|play)\s*[:：]\s*([^\]】)）\n]{1,12})\s*[\]】)）]/gi;
@@ -72,10 +73,14 @@ function said(raw){
 }
 // one line into the phone's event log: who played, what happened, for him to read later
 // (s.log: logEvent with the session id)
-function log(what, line, detail){
+// b: the companion the round was played with, bound at its start: away, the line goes into HIS day log
+function log(what, line, detail, b){
   const e = { who: 'both', what, line, detail };
+  if (b && b.to && !b.to.live()) return b.to.gone() ? Promise.resolve(null) : M().logEvent(Object.assign({ app: ID, title: '小游戏' }, e), { to: b.to }).catch(err => console.error(err));
   return (cur ? cur.log(e) : M().logEvent(Object.assign({ app: ID, title: '小游戏' }, e))).catch(err => console.error(err));
 }
+// Whose game it is, taken when she plays (before any await): his chat handle and his records
+const bindHis = () => { const c = M(), to = c.chatOf ? c.chatOf() : null; return { to, R: to ? to.records : c.records, here: () => !to || to.live() }; };
 // what his chat turns see while she plays (s.hold → the activity block)
 function hold(){
   if (!cur || !visit) return;
@@ -93,7 +98,7 @@ const newVisit = () => ({ rps: { her: 0, him: 0, draw: 0 }, truth: 0, last: '' }
 let pending = null;   // Promise<{ hand, inner, said }>
 function askHand(){
   if (pending) return pending;
-  pending = ask(TOLD.rps()).then(raw => {
+  pending = ask(TOLD.rps(), M().chatOf ? M().chatOf() : null).then(raw => {
     const h = readHand(raw), r = said(h.text);
     return { hand: h.hand || HANDS[Math.floor(Math.random() * 3)], picked: h.hand ? 'model' : 'random', inner: r.inner, said: r.text };
   }).catch(() => ({ hand: HANDS[Math.floor(Math.random() * 3)], picked: 'random', inner: '', said: '' }));
@@ -103,17 +108,21 @@ function askHand(){
 // known, before his reaction, so the screen shows the result at once.
 async function play(her, ctx, onReveal){
   if (!HANDS.includes(her)) return null;
+  const b = bindHis();
   const mine = await askHand(); pending = null;
   const who = winner(her, mine.hand);
-  let rec = await M().records.put(TYPE, { game:'rps', her, his: mine.hand, picked: mine.picked, winner: who, inner: mine.inner, said: mine.said, react:'' }, { app: ID });
+  if (b.to && b.to.gone()) return null;
+  let rec = await b.R.put(TYPE, { game:'rps', her, his: mine.hand, picked: mine.picked, winner: who, inner: mine.inner, said: mine.said, react:'' }, { app: ID });
   if (visit) { visit.rps[who]++; visit.last = 'rps'; hold(); }
   if (onReveal) { try { onReveal(rec); } catch(e){ console.error(e); } }
   let react = '';
-  try { react = said(await ask(TOLD.rpsDone(her, mine.hand, who))).text; }
-  catch(e){ if (ctx && ctx.toast) ctx.toast(ctx.T('app.game.toast.noanswer')); }
-  if (react) rec = await M().records.put(TYPE, Object.assign({}, rec, { react }), { app: ID });
-  await log('rps', `猜拳：她出${HAND_ZH[her]}，你出${HAND_ZH[mine.hand]}，${RESULT_ZH[who]}` + (react ? `；你说「${clip(react, 40)}」` : ''), { id: rec.id, her, his: mine.hand, winner: who });
-  askHand();
+  if (b.here()){   // she left him: his reaction is not asked of another companion
+    try { react = said(await ask(TOLD.rpsDone(her, mine.hand, who), b.to)).text; }
+    catch(e){ if (ctx && ctx.toast && b.here()) ctx.toast(ctx.T('app.game.toast.noanswer')); }
+  }
+  if (react && !(b.to && b.to.gone())) rec = await b.R.put(TYPE, Object.assign({}, rec, { react }), { app: ID });
+  await log('rps', `猜拳：她出${HAND_ZH[her]}，你出${HAND_ZH[mine.hand]}，${RESULT_ZH[who]}` + (react ? `；你说「${clip(react, 40)}」` : ''), { id: rec.id, her, his: mine.hand, winner: who }, b);
+  if (b.here()) askHand();
   return rec;
 }
 
@@ -121,33 +130,39 @@ async function play(her, ctx, onReveal){
 // she asks: → the record { q, a, inner } (his answer shows in the game)
 async function truthAsk(q, ctx){
   q = String(q || '').trim(); if (!q) return null;
+  const b = bindHis();
   let r;
-  try { r = said(await ask(TOLD.truthAsk(q))); }
-  catch(e){ if (ctx && ctx.toast) ctx.toast(ctx.T('app.game.toast.noanswer')); return null; }
-  const rec = await M().records.put(TYPE, { game:'truth', by:'her', q, a: r.text, inner: r.inner }, { app: ID });
+  try { r = said(await ask(TOLD.truthAsk(q), b.to)); }
+  catch(e){ if (ctx && ctx.toast && b.here()) ctx.toast(ctx.T('app.game.toast.noanswer')); return null; }
+  if (b.to && b.to.gone()) return null;
+  const rec = await b.R.put(TYPE, { game:'truth', by:'her', q, a: r.text, inner: r.inner }, { app: ID });
   if (visit) { visit.truth++; visit.last = 'truth'; hold(); }
-  await log('truth', `真心话：她问你「${clip(q, 60)}」，你答「${clip(r.text || '（没有回答）', 80)}」`, { id: rec.id, by:'her' });
+  await log('truth', `真心话：她问你「${clip(q, 60)}」，你答「${clip(r.text || '（没有回答）', 80)}」`, { id: rec.id, by:'her' }, b);
   return rec;
 }
 // he asks: → the record { q, inner } (the question shows in the game; she answers with truthAnswer)
 async function truthHim(ctx){
+  const b = bindHis();
   let r;
-  try { r = said(await ask(TOLD.truthHim())); }
-  catch(e){ if (ctx && ctx.toast) ctx.toast(ctx.T('app.game.toast.noanswer')); return null; }
-  const q = r.text; if (!q) return null;
-  return M().records.put(TYPE, { game:'truth', by:'him', q, inner: r.inner }, { app: ID });
+  try { r = said(await ask(TOLD.truthHim(), b.to)); }
+  catch(e){ if (ctx && ctx.toast && b.here()) ctx.toast(ctx.T('app.game.toast.noanswer')); return null; }
+  const q = r.text; if (!q || (b.to && b.to.gone())) return null;
+  return b.R.put(TYPE, { game:'truth', by:'him', q, inner: r.inner }, { app: ID });
 }
 // her answer to his question: → the record with her answer `a` and his line back `react`
 async function truthAnswer(id, a, ctx){
   a = String(a || '').trim(); if (!a) return null;
-  let rec = await M().records.get(TYPE, id); if (!rec || rec.by !== 'him') return null;
-  rec = await M().records.put(TYPE, Object.assign({}, rec, { a }), { app: ID });
+  const b = bindHis();
+  let rec = await b.R.get(TYPE, id); if (!rec || rec.by !== 'him' || (b.to && b.to.gone())) return null;
+  rec = await b.R.put(TYPE, Object.assign({}, rec, { a }), { app: ID });
   if (visit) { visit.truth++; visit.last = 'truth'; hold(); }
   let react = '';
-  try { react = said(await ask(TOLD.truthHer(rec.q, a))).text; }
-  catch(e){ if (ctx && ctx.toast) ctx.toast(ctx.T('app.game.toast.noanswer')); }
-  if (react) rec = await M().records.put(TYPE, Object.assign({}, rec, { react }), { app: ID });
-  await log('truth', `真心话：你问她「${clip(rec.q, 60)}」，她答「${clip(a, 80)}」` + (react ? `；你说「${clip(react, 40)}」` : ''), { id: rec.id, by:'him' });
+  if (b.here()){
+    try { react = said(await ask(TOLD.truthHer(rec.q, a), b.to)).text; }
+    catch(e){ if (ctx && ctx.toast && b.here()) ctx.toast(ctx.T('app.game.toast.noanswer')); }
+  }
+  if (react && !(b.to && b.to.gone())) rec = await b.R.put(TYPE, Object.assign({}, rec, { react }), { app: ID });
+  await log('truth', `真心话：你问她「${clip(rec.q, 60)}」，她答「${clip(a, 80)}」` + (react ? `；你说「${clip(react, 40)}」` : ''), { id: rec.id, by:'him' }, b);
   return rec;
 }
 

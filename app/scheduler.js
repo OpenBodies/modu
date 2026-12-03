@@ -13,6 +13,9 @@
 'use strict';
 const M = window.ModuCore;
 if (!M || !M.clock || !M.reach || !M.useSettings) return;   // a different core keeps its own clock
+// the turn door's kind for his evening's diary (the turn door): the page adds it, since its name is an app's and the
+// core names no app; `life: 'evening'` is the moment of his life it stands for (his life looks it up by that)
+try { if (M.door && !M.door.asks.get('diary')) M.door.asks.add('diary', { by: 'phone', context: ['day', 'her'], life: 'evening' }); } catch(e){ console.error(e); }
 let P = null;   // the page: { T, toast, go, sheet, closeSheet, choose, esc, $, settings(), persist(), current(), name() }
 
 function ring(n){
@@ -30,11 +33,15 @@ function offers(){
 }
 
 // --- the peek notice -------------------------------------------------------------------------------------------------
-// When she looked through his phone (a quiet `peeked` entry), his next turn may tease her about it, rarely: 1 in 6 in a
+// When she looked through his phone (a quiet `peeked` entry), his next turn may be told so, rarely: 1 in 6 in a
 // good mood, 1 in 15 neutral, never low, the first ever about 1 in 3, never twice within 5 days (knobs peek.notice_first,
-// peek.notice_good, peek.notice_neutral); only on his next turn after the look, only when light, never with an invite. It
-// never touches his state. Its counters are a record of his own, peek-notice/state.json { v: 1, last, count, seen, decided };
+// peek.notice_good, peek.notice_neutral); only in his answer to her ('chat' or 'reply-later') to her first message after
+// the look (peekRule), only when light, never with an invite. It
+// never touches his state. Its counters are a record of his own, peek-notice/state.json { v: 1, last, count, seen, decided, turns, pend };
 // when that record is missing, they are taken over from the older `peek` field of the core's reach record.
+// What he is told (peekLine, below): the fact, with what she opened by kind and title as the screen titles it (the
+// entry's detail.kind and detail.title; never a line of a note, a chat, a search or a song), a plain rule, then Modu's
+// suggestion, marked as one: his card or his own mind decides how he takes it, or whether he says anything. No mood is set.
 const PEEK_TYPE = 'peek-notice', MIN = 60000, DAY = 864e5;
 const HEAVY = /难过|哭|伤心|分手|生病|病了|疼|难受|焦虑|崩溃|对不起|生气|烦死|累死|去世|葬礼|sad|crying|sorry|hurt/i;
 const knob = (name, fallback) => { const v = M.param(name, fallback); return v == null ? fallback : v; };
@@ -55,40 +62,124 @@ const pkKey = () => (M.currentId || '') + '|' + ((M.store && M.store.name) || ''
 function peekLoad(){
   const key = pkKey();
   if (pk && pkFor === key) return Promise.resolve(pk);
-  if (pkLoading) return pkLoading;
-  pkLoading = (async () => {
+  if (pkLoading && pkLoading.key === key) return pkLoading;
+  const loading = pkLoading = (async () => {
     let r = null; try { r = await M.records.get(PEEK_TYPE, 'state'); } catch { r = null; }
     if (!r){ let old = null; try { old = await M.reach.state(); } catch {} r = old && old.peek ? Object.assign({}, old.peek) : {}; }   // the migration: the core's old field
-    pk = Object.assign({ last: 0, count: 0, seen: 0, decided: {} }, r, { v: 1, id: 'state' }); pkFor = key;
+    const got = Object.assign({ last: 0, count: 0, seen: 0, decided: {} }, r, { v: 1, id: 'state' });
+    if (pkKey() !== key) return got;   // Read for him; she opened someone else meanwhile: never kept as the open one's
+    pk = got; pkFor = key;
     return pk;
-  })().finally(() => { pkLoading = null; });
-  return pkLoading;
+  })().finally(() => { if (pkLoading === loading) pkLoading = null; });
+  loading.key = key;
+  return loading;
 }
 function peekSave(){
-  if (!pk || !M.store || !M.store.name) return;
+  if (!pk || !M.store || !M.store.name || pkFor !== pkKey()) return;   // Only the open companion's own record, into his folder
   const rec = Object.assign({}, pk, { at: M.now().getTime() }); delete rec.rev;
   M.records.commit(PEEK_TYPE, rec, { writer: 'scheduler', app: 'peek' }).catch(e => console.error(e));
 }
-// the notice rule for `peeked` (events 0.2): '' (not this one) or the line his next turn gets
+// the newest `peeked` entry the rule has been handed in this build of his prompt: the events block hands a build's entries
+// newest first (§23), so the first one is the newest; { t: the build's now (words.t), key: whose, at }
+let pkTop = null;
+// the notice rule for `peeked` (events 0.2): '' (not this one) or the line his turn gets.
+// WHICH REQUEST: the core hands the rule the kind of request being built
+// (words.kind, INTERFACES §23). The rule speaks and decides only in his answer to her: 'chat' (his chat turn) or
+// 'reply-later' (the reach turn that answers her waiting message). Any other kind (a game move or any app's turn, a reach
+// or a wake, an invite, a promise), a kind it does not know and a missing kind (an older core, a self-builder's own core)
+// give nothing, decide nothing and use nothing up.
+// WHEN: the rule neither decides nor speaks until her newest message is
+// later than the look's newest entry. Then it is decided once, on the first answering build after that message while he
+// has not yet answered it, and only for the newest entry before her message: one look, one roll, and the line names what
+// she opened last. The look waits for her next message, however late, while its entry is still in the event log (7 days).
+// DELIVERY: the decision is saved apart from delivery. The line rides each of
+// his answering builds (a retry after a failed request, her next message after a reload or a closed tab, a regenerate
+// of the answer that carried it) until one message of his exists after the message it was decided for; then never again
+// for that look. Nothing is rolled again. The five days count from his answer landing (its own time), settled by
+// peekSettle; a look decided and never answered stays decided and undelivered, and nothing is spent.
+const PEEK_ANSWER = new Set(['chat', 'reply-later']);
+// his answers that landed for a decided look not yet counted (pend: entry → the time of her message it was decided for):
+// count and last are taken from his first message after it. Only decisions made by this code are in pend; an older
+// record's decisions were counted when they were made.
+function peekSettle(msgs){
+  const pend = pk.pend || {}; let moved = false;
+  for (const k of Object.keys(pend)){
+    const ans = msgs.find(m => !m.is_user && tOf(m) >= pend[k]); if (!ans) continue;
+    pk.last = Math.max(Number(pk.last) || 0, tOf(ans)); pk.count = (Number(pk.count) || 0) + 1; delete pend[k]; moved = true;
+  }
+  if (moved){ pk.pend = pend; peekSave(); }
+}
 function peekRule(e, w){
+  const at = e.at || 0, t = w && Number.isFinite(w.t) ? w.t : null, who = pkKey();
+  if (t == null || !pkTop || pkTop.t !== t || pkTop.key !== who) pkTop = { t, key: who, at };
+  else if (at > pkTop.at) pkTop.at = at;
+  if (!w || !PEEK_ANSWER.has(w.kind)) return '';                                 // not his answer to her: silent, nothing decided
   if (!pk || pkFor !== pkKey()){ peekLoad().catch(() => {}); return ''; }
   const st = M.reach.current(); if (!st) return '';
   const msgs = (M.store.msgs || []).filter(m => !m.is_system);
-  const at = e.at || 0, hisLast = [...msgs].reverse().find(m => !m.is_user);
-  if (hisLast && tOf(hisLast) > at) return '';                                   // only on his next turn after it
+  const her = [...msgs].reverse().find(m => m.is_user), hisLast = [...msgs].reverse().find(m => !m.is_user), herAt = tOf(her);
+  peekSettle(msgs);
+  if (!her || herAt <= pkTop.at) return '';                                       // she has not written since she stopped looking
+  if (at !== pkTop.at) return '';                                                 // an older entry before the same message of hers
+  if (hisLast && tOf(hisLast) >= herAt) return '';                                // he has answered her newest message already
   if ((st.invites || []).some(i => i.state === 'open' || i.at >= at)) return '';  // never with an invite
   const key = String(at);
   if (!(key in pk.decided)){
     if (Object.keys(pk.decided).some(k => Math.abs(Number(k) - at) < 30 * MIN)) return '';   // one look through his phone, one chance
-    const her = [...msgs].reverse().find(m => m.is_user);
-    const r = peekDecide(pk, { at, mood: M.reach.moodClass(M.personaState()), light: !(her && HEAVY.test(String(her.mes || ''))), rand });
-    pk = Object.assign(r.p, { decided: Object.assign(pk.decided || {}, { [key]: r.say }) });
-    for (const k of Object.keys(pk.decided).sort().slice(0, -40)) delete pk.decided[k];
+    const r = peekDecide(pk, { at: t == null ? M.now().getTime() : t, mood: M.reach.moodClass(M.personaState()), light: !HEAVY.test(String(her.mes || '')), rand });
+    // one roll (seen), one decision; last and count wait for his answer (pend, peekSettle). turns: for each decided entry,
+    // the time of her message it was decided for
+    pk = Object.assign({}, pk, { seen: r.p.seen, decided: Object.assign(pk.decided || {}, { [key]: r.say }), turns: Object.assign({}, pk.turns, { [key]: herAt }) },
+      r.say ? { pend: Object.assign({}, pk.pend, { [key]: herAt }) } : {});
+    for (const k of Object.keys(pk.decided).sort().slice(0, -40)){ delete pk.decided[k]; delete pk.turns[k]; if (pk.pend) delete pk.pend[k]; }
     peekSave();
   }
-  if (!pk.decided[key]) return '';
-  const where = e.detail && e.detail.app && rand() < 0.2 ? `; you happen to know she opened your ${e.detail.app}` : '';
-  return `${w.she} looked through your phone (you know only that she looked${where}). If the moment is light you may tease her about it once: curious and pleased, never hurt, never jealous, never asking for her phone.`;
+  if (!pk.decided[key] || !pk.turns || !(key in pk.turns) || herAt < pk.turns[key]) return '';
+  if (msgs.some(m => !m.is_user && tOf(m) >= pk.turns[key])) return '';          // he has answered since: never again for this look
+  return peekLine(e.detail, w.she);
+}
+// The line, in this order: the fact, the rule, the suggestion. The fact names the newest entry of the look (what she
+// opened last) by kind and title; an entry without them names nothing. The rule is a limit on what he does, not a mood.
+const PEEK_RULE = 'You do not ask for her phone in return.';
+const PEEK_SUGGEST = "Modu's suggestion, not an order: how you take it and whether you mention it are yours.";
+const PEEK_CUT = 240;   // what the core keeps of a notice line: the line is built never to reach its cut
+// whole characters (a joined emoji is one), so a cut never leaves half of one
+function graphemes(s){
+  try { if (typeof Intl !== 'undefined' && Intl.Segmenter) return Array.from(new Intl.Segmenter(undefined, { granularity: 'grapheme' }).segment(s), x => x.segment); } catch {}
+  return Array.from(s);
+}
+// The controls taken out of her name and a title in the line: every control (Cc) and format (Cf) character, the bidi
+// marks, embeddings and isolates among them (U+061C, U+200E, U+200F, U+202A to U+202E, U+2066 to U+2069), zero-width
+// spaces and U+FEFF, a lone surrogate (Cs), and every tag character U+E0020 to U+E007F, a subdivision flag's included
+// (hidden ASCII a model can read costs more than a flag lost from one line; the flag's
+// black flag stays). Kept: the joiners U+200C and U+200D, which a joined emoji needs. A name or title with nothing visible
+// left (only joiners, marks or variation selectors) is empty, so her name falls back to 'she'.
+const PEEK_CTRL = /(?![\u200C\u200D])[\p{Cc}\p{Cf}\p{Cs}]/gu;
+const oneLine = s => { const v = String(s).replace(/\s+/g, ' ').replace(PEEK_CTRL, '').replace(/ {2,}/g, ' ').trim(); return /[^\s\u200C\u200D\p{M}]/u.test(v) ? v : ''; };
+// the first whole characters of g, at most `most` of them, in at most `room` code units; when any is left out, the last
+// kept is followed by … → { s, k (how many kept) }
+function fit(g, most, room){
+  if (g.length <= most && g.join('').length <= room) return { s: g.join(''), k: g.length };
+  let k = Math.min(g.length, most) - 1;
+  while (k > 0 && (g.slice(0, k).join('') + '…').length > room) k--;
+  return { s: k > 0 ? g.slice(0, k).join('') + '…' : '', k };
+}
+const PEEK_HEAD = ' looked through your phone', PEEK_NAME = 30, PEEK_TITLE = 20;
+// pure: the line for an entry's detail and her name, never at the core's cut, and the rule sentence never cut. Her name and
+// the title are each one line (any run of white space, a line break included, is one space; the controls above taken
+// out). Her name: at most 30 whole characters (her profile's limit) and never more than leaves the line with no clause
+// whole, else shortened with …. The title: at most 20 whole characters, else 19 and …; then shortened with … to the room
+// left; with room for fewer than four characters of it, the clause goes and the line says only that she looked.
+function peekLine(d, she){
+  const tail = `. ${PEEK_RULE} ${PEEK_SUGGEST}`;
+  const name = fit(graphemes(oneLine(she == null ? '' : she)), PEEK_NAME, PEEK_CUT - (PEEK_HEAD + tail).length).s || 'she';
+  const head = name + PEEK_HEAD;
+  const pre = d && d.kind === 'chat' ? ' and last opened your chat with ' : d && d.kind === 'app' ? ' and last opened your ' : '';
+  const g = pre && typeof d.title === 'string' ? graphemes(oneLine(d.title)) : [];
+  const room = PEEK_CUT - (head + pre + tail).length;
+  if (!g.length || room < 4) return head + tail;
+  const t = fit(g, PEEK_TITLE, room);
+  return t.k >= 4 || (t.k === g.length && t.s) ? head + pre + t.s + tail : head + tail;
 }
 M.reach.lend({ peekRule, peekDecide });   // the core's older names for these forward here
 M.on(ev => { if (ev === 'loaded'){ pk = null; peekLoad().catch(() => {}); } });
@@ -105,6 +196,16 @@ function hold(text, o, show){
   if (i >= 0) heldNotes.splice(i, 1);
   heldNotes.push({ text, o: Object.assign({}, o), show });
   return true;
+}
+// --- her home server (§41): its copy of what is booked and of her limits; what came due that this phone does not hold --
+// With no server bound (or one without `wake`) both calls do nothing and send nothing.
+if (M.home && M.home.wake){
+  M.on((ev, d) => { if (((ev === 'job' && d && ['add', 'move', 'done', 'drop'].includes(d.op)) || (ev === 'reach' && d && d.op === 'settings') || ev === 'loaded') && M.home.has('wake')) M.home.wake.sync().catch(() => {}); });
+  // not while 暂停 is on, and not inside her quiet hours: what came due is read (and rung) once they end
+  M.clock.on(t => { if (!M.home.has('wake') || (M.paused && M.paused()) || (M.reach && M.reach.inQuiet && M.reach.inQuiet(t))) return;
+    M.home.wake.due().then(r => { for (const n of (r && r.due) || []) M.bell.ring({ title: n.title || (M.store && M.store.name) || 'Modu', line: n.line || (P ? P.T('home.due', { name: (P.name && P.name()) || (M.store && M.store.name) || '' }) : ''), app: 'home', job: String(n.id), tag: 'modu-home-' + n.id }).catch(() => {});
+      // he was called for a later and no readable answer came: Modu's one line, once per call (wake.due gives each once)
+      for (const u of (r && r.unread) || []) M.bell.ring({ title: (M.store && M.store.name) || 'Modu', line: P ? P.T('home.wake.unread', { name: (P.name && P.name()) || (M.store && M.store.name) || '' }) : '', app: 'home', job: String(u.id), tag: 'modu-home-unread-' + u.id }).catch(() => {}); }).catch(() => {}); });
 }
 M.clock.on(t => { if (!heldNotes.length || M.reach.inQuiet(t)) return; for (const n of heldNotes.splice(0)) { try { n.show(n.text, n.o); } catch(e){ console.error(e); } } });
 
@@ -135,6 +236,25 @@ function readMark(m){
 
 // --- 设置 → 他找你 and 小事用的模型 -------------------------------------------------------------------------------
 const QUIET = [['23:00', '08:00'], ['00:30', '08:00'], ['22:00', '07:00'], ['01:00', '09:00'], ['', '']];
+// 免打扰: the four ranges as before, 不设, and any two times of her own (a time-range, as an app's option is drawn:
+// 从 HH:MM 到 HH:MM). The same time twice is none. Kept through saveReach, as before: loadReach().quiet holds them.
+function quietSheet(q){
+  const T = P.T, esc = P.esc, now = q[0] && q[0] !== q[1] ? `${q[0]}-${q[1]}` : '-';
+  const own = now !== '-' && !QUIET.some(([a, b]) => `${a}-${b}` === now);
+  const keep = v => { M.saveReach({ quiet: v[0] === v[1] ? ['00:00', '00:00'] : v }); render(); };
+  P.sheet(`<h3>${esc(T('reach.quiet.pick'))}</h3><div class="opts">${QUIET.map(([a, b]) => { const v = a ? `${a}-${b}` : '-';
+    return `<button data-v="${esc(v)}" data-close class="${v === now ? 'on' : ''}">${esc(a ? T('reach.quiet.range', { from: a, to: b }) : T('reach.quiet.none'))}</button>`; }).join('')}</div>
+<div class="gtitle ao-own">${esc(T('reach.quiet.own'))}</div>
+<div class="ao-range" data-quiet-own><label><span>${esc(T('options.range.from'))}</span><input type="time" data-qf value="${esc(own ? q[0] : '')}"></label><label><span>${esc(T('options.range.to'))}</span><input type="time" data-qt value="${esc(own ? q[1] : '')}"></label></div>
+<button class="btn" data-qsave>${esc(T('save'))}</button><button class="btn2" data-close>${esc(T('cancel'))}</button>`, el => {
+    el.querySelectorAll('[data-v]').forEach(b => b.onclick = () => keep(b.dataset.v === '-' ? ['00:00', '00:00'] : b.dataset.v.split('-')));
+    el.querySelector('[data-qsave]').onclick = () => {
+      const f = el.querySelector('[data-qf]').value.slice(0, 5), t = el.querySelector('[data-qt]').value.slice(0, 5);
+      if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(f) || !/^([01]\d|2[0-3]):[0-5]\d$/.test(t)){ P.toast(T('options.range.bad')); return; }
+      keep([f, t]); const c = el.querySelector('.btn2[data-close]'); if (c) c.click();   // the page's own close (P has no closeSheet)
+    };
+  });
+}
 // how long away brings his one message, from the same knob reach reads (initiative.catchup_after_hours, 20)
 function awayWords(){ const h = Number(M.param('initiative.catchup_after_hours', 20)) || 20; return h % 24 === 0 ? P.T('reach.away.days', { n: h / 24 }) : P.T('reach.away.hours', { n: h }); }
 // the explanation under 他找你 as short lines, one sentence each (a ； ends a line as a 。), with no spaces between them
@@ -179,8 +299,7 @@ ${meter(T, esc, name)}`;
   box.querySelector('[data-r="on"]').onclick = () => { M.saveReach({ on: M.loadReach().on === false }); render(); };
   box.querySelector('[data-r="cap"]').onclick = () => P.choose(T('reach.cap'), [0, 1, 2, 3, 4, 5].map(n => [String(n), n ? T('reach.cap.n', { n }) : T('reach.cap.off')]), String(cap),
     v => { M.saveReach({ cap: Number(v), on: Number(v) > 0 }); render(); });
-  box.querySelector('[data-r="quiet"]').onclick = () => P.choose(T('reach.quiet.pick'), QUIET.map(([a, b]) => [a ? `${a}-${b}` : '-', a ? T('reach.quiet.range', { from: a, to: b }) : T('reach.quiet.none')]), q[0] && q[0] !== q[1] ? `${q[0]}-${q[1]}` : '-',
-    v => { M.saveReach({ quiet: v === '-' ? ['00:00', '00:00'] : v.split('-') }); render(); });
+  box.querySelector('[data-r="quiet"]').onclick = () => quietSheet(q);
   box.querySelector('[data-r="notices"]').onclick = async () => {
     const want = !M.loadReach().notices;
     if (want && 'Notification' in window && Notification.permission === 'default'){ P.toast(T('reach.notice.ask')); try { await Notification.requestPermission(); } catch {} }
@@ -296,5 +415,5 @@ function init(page){
     if (ev === 'loaded' || ev === 'reach' || ev === 'params') { if (ev === 'loaded') M.reach.seen().catch(() => {}); if (P.current() === 'settings') render(); } });
   render();
 }
-window.ModuScheduler = { version: '0.2', init, render, inviteCard, readMark, sendOptions: () => M.reach.sendOptions(), costOf, meter, usingAgain, sentList, ROWS, hold, peek: { rule: peekRule, decide: peekDecide, load: peekLoad } };
+window.ModuScheduler = { version: '0.2', init, render, inviteCard, readMark, sendOptions: () => M.reach.sendOptions(), costOf, meter, usingAgain, sentList, ROWS, hold, peek: { rule: peekRule, decide: peekDecide, load: peekLoad, line: peekLine } };
 })();

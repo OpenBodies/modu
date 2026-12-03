@@ -1,6 +1,6 @@
 // app/core/memory-job.js: the memory job (整理): read the chat in parts and ask the model for memories.
 // One of the core's files, loaded in the order of app/core/index.json; app/core.js is all of them joined
-// (python -I app/core/join.py). A name from another core file is `core.name` (or taken at the top).
+// (one after the other, byte for byte). A name from another core file is `core.name` (or taken at the top).
 (function(core){
 'use strict';
 const { emit, store, msgDate, isoDay, tidyCJK, slug, saveMemoryItem, pronouns, LANG_NAME, chatLanguage,
@@ -21,7 +21,7 @@ let memJob = null;
 function memoryJob(){ return memJob && memJob.who === core.currentId ? { running: true, done: memJob.done, total: memJob.total, found: memJob.found } : null; }
 function deriveMemory(settings, opts={}){
   if (memJob && memJob.who === core.currentId) return memJob.promise;
-  const job = memJob = { who: core.currentId, done: 0, total: 1, found: 0 };
+  const job = memJob = { who: core.currentId, gen: core.storeGen, H: core.companionOf ? core.companionOf() : null, done: 0, total: 1, found: 0 };   // H: his handle
   job.promise = deriveParts(settings, opts, job).finally(() => {
     if (memJob === job) memJob = null;
     emit('memoryjob', { running: false, done: job.done, total: job.total, found: job.found });
@@ -30,9 +30,16 @@ function deriveMemory(settings, opts={}){
 }
 // her lines carry her name (or "User": never "You", which the model reads as itself), his carry his
 const herLabel = () => { const u = core.userName(); return u && u !== 'You' ? u : 'User'; };   // her own name, from 聊天设置 too
-const chatLines = msgs => { const her = herLabel(); return msgs.map(m => `[${isoDay(msgDate(m))}] ${m.is_user ? her : store.name}: ${m.mes}`); };
+// a message from somewhere other than texting carries its where in the line the model reads (logs.js), e.g. `[<day> scene]`;
+// a chat with no marks reads exactly as before
+const chatLines = (msgs, marks) => { const her = herLabel(); return msgs.map(m => { const w = marks && marks.get(m); return `[${isoDay(msgDate(m))}${w ? ' ' + w : ''}] ${m.is_user ? her : store.name}: ${m.mes}`; }); };
+// her table (memory.treat, logs.js) read at consolidation: the messages his memory may read, their marks, the model's note
+const sift = ms => core.logs ? core.logs.forMemory(ms) : Promise.resolve({ msgs: ms, marks: new Map(), note: '' });
+const noted = (opts, L) => L && L.note ? Object.assign({}, opts, { whereNote: L.note }) : opts;
 async function deriveParts(settings, opts, job){
-  const msgs = store.msgs.filter(m => !core.chatCardKind(m)), lines = chatLines(msgs);
+  const every = store.msgs.filter(m => !core.chatCardKind(m)), L = await sift(every), msgs = L.msgs, lines = chatLines(msgs, L.marks);
+  if (!msgs.length && every.length){ await readThrough(every); return Object.assign([], { none: true }); }   // nothing her table keeps
+  opts = noted(opts, L);
   // parts of the chat, oldest first; one part for a chat of up to MEMORY_PART characters
   const parts = []; let cur = '';
   for (const l of lines){
@@ -45,9 +52,11 @@ async function deriveParts(settings, opts, job){
   job.total = use.length; emit('memoryjob', memoryJob());
   const all = [];
   for (let i = 0; i < use.length; i++){
-    if (core.currentId !== job.who) break;   // she opened someone else: his memories are never written into another's folder
-    const items = await deriveOne(settings, opts, use[i], msgs, i === use.length - 1, use.length > 1);
-    if (core.currentId !== job.who) break;
+    if (core.storeGen !== job.gen) break;   // she opened someone else: his memories are never written into another's folder
+    let items;   // Refused at the sink ('moved') once she has opened another: his memory waits for his next 整理
+    try { items = await deriveOne(settings, Object.assign({}, opts, { for: job.H }), use[i], msgs, i === use.length - 1, use.length > 1); }
+    catch(e){ if (e && e.code === 'moved' && e.lease) break; throw e; }
+    if (core.storeGen !== job.gen) break;
     await keepItems(items);
     if (!items.read && !items.none) all.unread = true;   // the page says so, never 没有新条目 (a paid answer that could not be read)
     all.push(...items); job.done = i + 1; job.found = all.length;
@@ -55,12 +64,13 @@ async function deriveParts(settings, opts, job){
     emit('memoryjob', memoryJob());
   }
   if (!all.length) emit('memory', store.memory);   // the list is drawn again when it is over
-  if (core.currentId === job.who && job.done === use.length) await readThrough(msgs);   // the day's run starts after what 整理 read
-  if (core.memoryOwn && core.currentId === job.who){ try { await core.memoryOwn.consistency(); } catch(e){ console.error(e); } }   // the facts pass, at summary time
+  if (core.storeGen === job.gen && job.done === use.length) await readThrough(every);   // the day's run starts after what 整理 read
+  if (core.memoryOwn && core.storeGen === job.gen){ try { await core.memoryOwn.consistency(); } catch(e){ console.error(e); } }   // the facts pass, at summary time
   return all;
 }
 async function keepItems(items){
-  for (const it of items){ it.file = `${it.date}-${it.kind}-${slug(it.text)}.md`; await saveMemoryItem(it); store.memory.push(it); }
+  const who = core.storeGen;   // into his folder only: the load he was written for
+  for (const it of items){ if (core.storeGen !== who) break; it.file = `${it.date}-${it.kind}-${slug(it.text)}.md`; await saveMemoryItem(it); if (core.storeGen !== who) break; store.memory.push(it); }
   if (core.memoryOwn) for (const f of items.said || []) await core.memoryOwn.noteSaid(f.key, f.text, 'chat', 'chat.jsonl');
 }
 
@@ -73,8 +83,8 @@ async function keepItems(items){
 // queued and again before her turns (memorySource.own.prepare, which an open's refresh runs too), never twice at once. Her own (outside) memory:
 // nothing is queued, Modu writes nothing.
 const IQ = 'memory-queue', IQID = 'import', IMPORT_CHARS = 24000, IMPORT_TRIES = 3, HOUR = 3600000;
-const outside = () => !!(core.memorySource && core.memorySource.outside);
-async function importQueued(){ try { const r = await core.records.get(IQ, IQID); return r && r.msgs ? r : null; } catch { return null; } }
+const outside = () => !!(core.memorySource && core.memorySource.outside) || !!(core.door && core.door.outside());   // an outside mind: his memory is his
+async function importQueued(R = core.records){ try { const r = await R.get(IQ, IQID); return r && r.msgs ? r : null; } catch { return null; } }
 // queueImportMemory(n): the import just saved brought n messages (some of them hers) → queued, and tried now
 async function queueImportMemory(n){
   if (!store.name || !(Number(n) > 0) || outside()) return false;
@@ -85,32 +95,34 @@ async function queueImportMemory(n){
 let importing = null;
 function importMemory(){ if (!importing) importing = importOnce().finally(() => { importing = null; }); return importing; }
 async function importOnce(){
-  const q = await importQueued(); if (!q) return null;
-  if (outside()){ try { await core.records.remove(IQ, IQID); } catch {} return null; }
+  const who = core.currentId, gen = core.storeGen, R = core.records.bound(), H = core.companionOf ? core.companionOf() : null;   // The load he is in, his folder for its records, his handle for the request: taken before the first await
+  const q = await importQueued(R); if (!q || (H && !H.same())) return null;   // she opened another while his queue was read: his import waits for his next open
+  if (outside()){ try { await R.remove(IQ, IQID); } catch {} return null; }
   if ((core.paused && core.paused()) || (q.retry_at && core.now().getTime() < q.retry_at)) return null;
-  const who = core.currentId;
-  if (memJob && memJob.who === who){ await memJob.promise.catch(() => {}); if (core.currentId === who) await core.records.remove(IQ, IQID).catch(() => {}); return null; }   // 整理 read it all
-  const job = memJob = { who, done: 0, total: 1, found: 0 };
+  if (memJob && memJob.who === who){ await memJob.promise.catch(() => {}); if (core.storeGen === gen) await R.remove(IQ, IQID).catch(() => {}); return null; }   // 整理 read it all
+  const job = memJob = { who, gen, done: 0, total: 1, found: 0 };
   let items = null, paused = false;
   job.promise = (async () => {
     emit('memoryjob', memoryJob());
-    const msgs = store.msgs.filter(m => !core.chatCardKind(m)), lines = chatLines(msgs);
+    const every = store.msgs.filter(m => !core.chatCardKind(m)), L = await sift(every), msgs = L.msgs, lines = chatLines(msgs, L.marks);
     let hist = '', cut = false;
     for (let i = lines.length - 1; i >= 0; i--){ const l = lines[i].slice(0, IMPORT_CHARS); if (hist && hist.length + l.length + 1 > IMPORT_CHARS){ cut = true; break; } hist = l + (hist ? '\n' + hist : ''); }
-    try { items = await deriveOne(null, { side: true, partNote: cut ? ' This is the newest part of a long chat that was just brought in; its older part is not shown.' : '' }, hist, msgs, true, false); }
-    catch(e){ if (e && e.code === 'paused') paused = true; else console.error(e); items = null; }
-    if (core.currentId !== who) return [];
+    if (!msgs.length && every.length){ await R.remove(IQ, IQID).catch(() => {}); await readThrough(every, R); return []; }   // nothing her table keeps
+    try { items = await deriveOne(null, noted({ side: true, for: H, partNote: cut ? ' This is the newest part of a long chat that was just brought in; its older part is not shown.' : '' }, L), hist, msgs, true, false); }
+    catch(e){ if (e && (e.code === 'paused' || (e.code === 'moved' && e.lease))) paused = true; else console.error(e); items = null; }
+    if (core.storeGen !== gen) return [];
     if (items && items.read){
       await keepItems(items); job.done = 1; job.found = items.length;
-      await core.records.remove(IQ, IQID).catch(() => {});
-      await readThrough(msgs);
+      if (core.storeGen !== gen) return [];   // cut short: the job waits and reads again (an item file of the same words is the same file)
+      await R.remove(IQ, IQID).catch(() => {});
+      await readThrough(every, R);
       emit('memory', store.memory);
       if (core.memoryOwn){ try { await core.memoryOwn.consistency(); } catch(e){ console.error(e); } }
       return items;
     }
     if (!paused){ const fails = (Number(q.fails) || 0) + 1;   // failed or not JSON: wait, then try again; the last try leaves it
-      if (fails >= IMPORT_TRIES){ await core.records.remove(IQ, IQID).catch(() => {}); await readThrough(msgs); }
-      else await core.records.commit(IQ, Object.assign({}, q, { rev: undefined, fails, retry_at: core.now().getTime() + Math.min(24, Math.pow(2, fails - 1)) * HOUR }), { writer: 'core', app: 'memory' }).catch(() => {}); }
+      if (fails >= IMPORT_TRIES){ await R.remove(IQ, IQID).catch(() => {}); await readThrough(every, R); }
+      else await R.commit(IQ, Object.assign({}, q, { rev: undefined, fails, retry_at: core.now().getTime() + Math.min(24, Math.pow(2, fails - 1)) * HOUR }), { writer: 'core', app: 'memory' }).catch(() => {}); }
     return null;
   })().finally(() => {
     if (memJob === job) memJob = null;
@@ -132,40 +144,44 @@ async function importOnce(){
 // is bought again until new chat comes). First seen: it starts from today. The knob memory.daily (default on) turns it off.
 // A companion switched mid-call: the answer is dropped (his folder is no longer the open one) and the next turn reads it again.
 const CQID = 'chat', DAY_TRIES = 3;
-async function readThrough(msgs){
+async function readThrough(msgs, R = core.records.bound()){   // His folder, bound when it is called
   const last = Math.max(0, ...msgs.map(m => { const d = msgDate(m); return d ? d.getTime() : 0; }));
   if (!last) return;
-  let q = null; try { q = await core.records.get(IQ, CQID); } catch {}
+  let q = null; try { q = await R.get(IQ, CQID); } catch {}
   if (q && Number(q.through) >= last) return;
-  await core.records.commit(IQ, { id: CQID, v: 1, through: last, fails: 0, retry_at: 0, at: core.now().getTime() }, { writer: 'core', app: 'memory' }).catch(() => {});
+  await R.commit(IQ, { id: CQID, v: 1, through: last, fails: 0, retry_at: 0, at: core.now().getTime() }, { writer: 'core', app: 'memory' }).catch(() => {});
 }
 let daily = null;
 function dayMemory(){ if (!daily) daily = dayOnce().finally(() => { daily = null; }); return daily; }
 async function dayOnce(){
-  if (!store.name || outside() || (memJob && memJob.who === core.currentId) || importing || await importQueued()) return null;
+  const who = core.currentId, gen = core.storeGen, R = core.records.bound(), H = core.companionOf ? core.companionOf() : null;   // His handle and folder, taken before the first await
+  if (!store.name || outside() || (memJob && memJob.who === core.currentId) || importing || await importQueued(R)) return null;
+  if (H && !H.same()) return null;   // she opened another meanwhile: his day's memory waits for his next open
   const on = core.param ? core.param('memory.daily', true) : true; if (on === false || on === 'off' || on === 0) return null;
-  const who = core.currentId, d = core.now(), today = new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
-  let q = null; try { q = await core.records.get(IQ, CQID); } catch {}
-  const put = x => core.records.commit(IQ, Object.assign({ id: CQID, v: 1, through: today, fails: 0, retry_at: 0 }, q ? { through: q.through } : {}, x, { at: d.getTime() }), { writer: 'core', app: 'memory' });
+  const d = core.now(), today = new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();   // the clock read where the base reads it
+  let q = null; try { q = await R.get(IQ, CQID); } catch {}
+  if (H && !H.same()) return null;   // What follows reads the open chat (store.msgs): only while he is still the one open
+  const put = x => R.commit(IQ, Object.assign({ id: CQID, v: 1, through: today, fails: 0, retry_at: 0 }, q ? { through: q.through } : {}, x, { at: d.getTime() }), { writer: 'core', app: 'memory' });
   if (!q || !isFinite(Number(q.through))){ await put({ through: today }); return null; }   // first seen: from today on
   if ((core.paused && core.paused()) || (q.retry_at && d.getTime() < q.retry_at)) return null;
   const at = m => { const x = msgDate(m); return x ? x.getTime() : 0; };
   if (!store.msgs.some(m => m.is_user && at(m) >= today)) return null;   // only once she is here today (never on the clock at night)
-  const msgs = store.msgs.filter(m => !core.chatCardKind(m) && at(m) > Number(q.through) && at(m) < today);
+  const L = await sift(store.msgs.filter(m => !core.chatCardKind(m) && at(m) > Number(q.through) && at(m) < today)), msgs = L.msgs;   // her table: a not-kept source is not read
   if (!msgs.some(m => m.is_user)){ if (Number(q.through) < today) await put({ through: today }); return null; }   // she said nothing: nothing to keep
-  const job = memJob = { who, done: 0, total: 1, found: 0 };
+  const job = memJob = { who, gen, done: 0, total: 1, found: 0 };
   let items = null, paused = false;
   job.promise = (async () => {
     emit('memoryjob', memoryJob());
-    const lines = chatLines(msgs);
+    const lines = chatLines(msgs, L.marks);
     let hist = '', cut = false;
     for (let i = lines.length - 1; i >= 0; i--){ const l = lines[i].slice(0, MEMORY_PART); if (hist && hist.length + l.length + 1 > MEMORY_PART){ cut = true; break; } hist = l + (hist ? '\n' + hist : ''); }
     const note = ` This is the chat of the last day${cut ? ' (its newest part)' : ''}, since memories were last written; the earlier chat was read before. Facts only: no summary this time. If nothing here is worth keeping, answer with the one line {"kind":"none"}.`;
-    try { items = await deriveOne(null, { side: true, chat: false, factsOnly: true, partNote: note }, hist, msgs, true, false); }
-    catch(e){ if (e && e.code === 'paused') paused = true; else console.error(e); items = null; }
-    if (core.currentId !== who) return [];
+    try { items = await deriveOne(null, noted({ side: true, chat: false, factsOnly: true, for: H, partNote: note }, L), hist, msgs, true, false); }
+    catch(e){ if (e && (e.code === 'paused' || (e.code === 'moved' && e.lease))) paused = true; else console.error(e); items = null; }
+    if (core.storeGen !== gen) return [];
     if (items && (items.read || items.none)){   // read, or a plain "nothing to keep": the day is done
       await keepItems(items); job.done = 1; job.found = items.length;
+      if (core.storeGen !== gen) return [];   // cut short: the day is read again next time (the same words are the same file)
       await put({ through: today, fails: 0, retry_at: 0 }).catch(() => {});
       emit('memory', store.memory);
       return items;
@@ -198,12 +214,14 @@ async function deriveOne(settings, opts, hist, msgs, lastPart, parted){
   const prompt = [
     { role:'system', content: await core.prompt('memory', { char: store.name, pronoun_en: pron.en, lang, voice: voiceWords, pron: pron.en.split('/')[0], self: pron.en === 'she/her' ? 'herself' : pron.en === 'he/him' ? 'himself' : 'themself', banned, her,
       i_form: foreign && !opts.language ? '"I …"' : '"我…"', you_form: foreign && !opts.language ? '"you …"' : '"你…"', moving: moving.length ? ` (use one of these when it fits: ${moving.join(', ')})` : '', part }) },
-    { role:'user', content:(known ? `Already known:\n${known}\n\n` : '') + `Chat so far:\n${hist}` }
+    { role:'user', content:(known ? `Already known:\n${known}\n\n` : '') + (opts.whereNote ? opts.whereNote + '\n\n' : '') + `Chat so far:\n${hist}` }
   ];
   // 整理 is her own tap (noted for 用量); the import's job goes through the one door for calls she did not make
   let text;
-  if (opts.side) text = String(await core.sideCall('memory', prompt, { chat: opts.chat !== false, max: MEMORY_MAX, room: MEMORY_ROOM, whole: true }) || '');
-  else { const heard = core.calls ? core.calls.note('memory', prompt, { settings }) : (x => x);   // counted for the cost meter (设置 → 用量)
+  const sink = opts.for ? { for: opts.for } : {};   // His handle: refused at the sink once he is no longer the one open
+  if (opts.side) text = String(await core.sideCall('memory', prompt, Object.assign({ chat: opts.chat !== false, max: MEMORY_MAX, room: MEMORY_ROOM, whole: true }, sink)) || '');
+  else { const moved = core.requestMoved ? core.requestMoved(sink) : null; if (moved) throw moved;
+    const heard = core.calls ? core.calls.note('memory', prompt, { settings }) : (x => x);   // counted for the cost meter (设置 → 用量)
     text = heard(await callModel(settings, prompt, { max_tokens: MEMORY_MAX, room: MEMORY_ROOM, whole: true, own: true })); }   // 整理 is her own tap
   const dates = msgs.map(msgDate).filter(Boolean);
   const first = isoDay(dates.length ? new Date(Math.min(...dates)) : new Date()), last = isoDay(dates.length ? new Date(Math.max(...dates)) : new Date());

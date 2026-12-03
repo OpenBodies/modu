@@ -1,6 +1,6 @@
 // app/core/settings.js: settings: defaults, opt-in persistence (the key is kept only if she says so).
 // One of the core's files, loaded in the order of app/core/index.json; app/core.js is all of them joined
-// (python -I app/core/join.py). A name from another core file is `core.name` (or taken at the top).
+// (one after the other, byte for byte). A name from another core file is `core.name` (or taken at the top).
 (function(core){
 'use strict';
 const { env, CONTEXT_BUDGET } = core;
@@ -9,7 +9,7 @@ const { env, CONTEXT_BUDGET } = core;
 const SETTINGS_KEY = 'modu-settings';
 // The local model server (a model proxy on her own PC), by where the page is
 // opened: on the PC itself, 127.0.0.1:8787; shared privately over Tailscale (a *.ts.net name, or an
-// address by number), port 8443 of the same address (app/README.md, "On her phone over Tailscale"); on a
+// address by number), port 8443 of the same address; on a
 // real hostname with one front door for page and model, /v1 on
 // the page's own origin. The server wants its per-run token (settings.token).
 function localModelAddress(loc){

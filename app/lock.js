@@ -6,7 +6,7 @@
 // window.ModuLock: on(), isDefault(), check(code), set(code), reset(), setOn(bool), unlocked(), markUnlocked(), markLocked().
 (function(){
 'use strict';
-const KEY = 'modu-lock', VISIT = 'modu-unlocked', DEFAULT = '261105', LEN = 6;  // the first code: its one place (words.txt shows it as {code})
+const KEY = 'modu-lock', VISIT = 'modu-unlocked', DEFAULT = '261207', LEN = 6;  // the first code: its one place (words.txt shows it as {code})
 
 // SHA-256 in plain JS (the same everywhere: crypto.subtle is missing on a plain-http LAN address)
 function sha256(str){

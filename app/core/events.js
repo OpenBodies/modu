@@ -1,6 +1,6 @@
 // app/core/events.js: the event log: what happened in the phone's apps, one call for every app; the `events` block reads it.
 // One of the core's files, loaded in the order of app/core/index.json; app/core.js is all of them joined
-// (python -I app/core/join.py). A name from another core file is `core.name` (or taken at the top).
+// (one after the other, byte for byte). A name from another core file is `core.name` (or taken at the top).
 (function(core){
 'use strict';
 const { emit, store, clone, clip, isoDay, gapWords, now, RECORD_TYPE, records, lifeKey, refreshLife } = core;
@@ -28,7 +28,8 @@ async function readLog(){
   if (key === lifeKey()) core.eventLog = { key, items };
 }
 // → Promise<entry>: the entry as kept. Throws (with words for her) on a bad app id or an empty line.
-function logEvent(e = {}){
+// o.to: a bound companion (ModuCore.chatOf(), taken before an await): the line goes into HIS day log
+function logEvent(e = {}, o = {}){
   if (!e || typeof e !== 'object') return Promise.reject(new Error('记录必须是一个对象'));
   const app = String(e.app || '');
   if (!RECORD_TYPE.test(app)) return Promise.reject(new Error(`应用「${app}」无法记录`));
@@ -40,11 +41,15 @@ function logEvent(e = {}){
   if (e.session) entry.session = clip(String(e.session), 40);
   if (e.quiet === true) entry.quiet = true;
   if (e.detail !== undefined){ try { const s = JSON.stringify(e.detail); if (s && s.length <= 4000) entry.detail = JSON.parse(s); } catch {} }
+  // the companion is bound when the line is logged: the queued write reads and writes HIS day log, whoever is open
+  // when it runs; once he is removed from her contacts it is not written and the promise rejects with code 'moved'
+  const to = o && o.to && o.to.records ? o.to : null;
+  const R = to ? to.records : records.bound(), key = to ? (to.id || '') + '|' + (to.name || '') : lifeKey();
   const job = async () => {
-    const id = logId(at), day = (await records.get(LOG_TYPE, id)) || { id, items:[] };
+    const id = logId(at), day = (await R.get(LOG_TYPE, id)) || { id, items:[] };
     const items = (Array.isArray(day.items) ? day.items : []).concat(entry).sort((a, b) => (a.at || 0) - (b.at || 0)).slice(-LOG_PER_DAY);
-    await records.put(LOG_TYPE, { id, date: isoDay(new Date(at)), at: items[items.length - 1].at, items }, { app:'log' });
-    if (core.eventLog.key === lifeKey() && !core.eventLog.items.some(x => x.id === entry.id)) core.eventLog = { key: core.eventLog.key, items: core.eventLog.items.concat(entry).sort((a, b) => (a.at || 0) - (b.at || 0)) };
+    await R.put(LOG_TYPE, { id, date: isoDay(new Date(at)), at: items[items.length - 1].at, items }, { app:'log' });
+    if (core.eventLog.key === key && key === lifeKey() && !core.eventLog.items.some(x => x.id === entry.id)) core.eventLog = { key: core.eventLog.key, items: core.eventLog.items.concat(entry).sort((a, b) => (a.at || 0) - (b.at || 0)) };
     emit('logged', clone(entry));
     return clone(entry);
   };
@@ -53,7 +58,9 @@ function logEvent(e = {}){
 // → Promise<entry[]> of the last `days` days (default 7, at most 60), oldest first; `app` keeps one app's only,
 // `session` one session's only.
 async function eventList(opts = {}){
+  const key = lifeKey();   // His log, asked for now; she opened someone else while it was read: none of the other's is given
   await refreshLife();
+  if (lifeKey() !== key) return [];
   const days = Math.max(1, Math.min(60, Number(opts.days) || LOG_DAYS)), t = now().getTime();
   let items = core.eventLog.items;
   if (days > LOG_DAYS){ items = []; for (let i = days - 1; i >= 0; i--){ let r = null; try { r = await records.get(LOG_TYPE, logId(t - i * 864e5)); } catch {} if (r && Array.isArray(r.items)) items.push(...r.items); } }
@@ -63,7 +70,7 @@ async function eventList(opts = {}){
 // --- Notice rules: the seam where it is decided whether, and how, an entry reaches his prompt --------------
 // noticeRules.add(what, rule): for every entry whose `what` is this kind, rule(entry, words) gives the line the
 // events block shows instead of entry.line ('' or null: he is not told this one). words: { t (now, ms), she,
-// ago(ms) }. With no rule, an entry shows its own line, and a quiet entry (quiet: true) shows nothing. The
+// ago(ms), kind (the request being built, as its caller stated it, else undefined: INTERFACES §23) }. With no rule, an entry shows its own line, and a quiet entry (quiet: true) shows nothing. The
 // core ships with NO rules: this is the hook where a page decides, for
 // example, whether he notices that she looked through his phone (the kind 'peeked':
 // rarely, depending on his mood). The core never names an app or a kind here.
@@ -77,21 +84,21 @@ const noticeRules = {
   remove(what){ notice.delete(what); return [...notice.keys()]; },
   list(){ return [...notice.keys()]; },
 };
-function noticeLine(e, t, She){
+function noticeLine(e, t, She, kind){
   const rule = notice.get(e.what);
   if (!rule) return e.quiet ? '' : e.line;
-  try { const l = rule(clone(e), { t, she: She, ago: ms => gapWords(Math.max(0, ms)) }); return l ? clip(String(l).replace(/\s+/g, ' ').trim(), 240) : ''; }
+  try { const l = rule(clone(e), { t, she: She, kind, ago: ms => gapWords(Math.max(0, ms)) }); return l ? clip(String(l).replace(/\s+/g, ' ').trim(), 240) : ''; }
   catch(err){ console.error(err); return ''; }
 }
 // → the lines of the events block, newest first, each with its time in words; the oldest dropped to fit
-function eventLines(user, budget){
+function eventLines(user, budget, kind){
   if (core.eventLog.key !== lifeKey()) return [];
   const t = now().getTime(), named = user && user !== 'You', She = named ? user : 'she';
   const by = { her: She, him: 'you', both: `you and ${named ? user : 'her'}` };
   const out = []; let n = 0;
   for (const e of core.eventLog.items.slice().reverse()){
     if ((e.at || 0) > t) continue;
-    const line = noticeLine(e, t, She); if (!line) continue;
+    const line = noticeLine(e, t, She, kind); if (!line) continue;
     const s = `- ${gapWords(Math.max(0, t - (e.at || 0)))}, ${e.title || e.app}, ${by[e.who] || She}: ${line}`;
     if (n + s.length + 1 > budget) break;
     out.push(s); n += s.length + 1;

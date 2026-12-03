@@ -2,7 +2,7 @@
   "format": "modu-lorebook/1",
   "v": 2,
   "name": "Modu default",
-  "note": "Modu's own default 世界书, SillyTavern World Info shape. Gates Modu reads live in extensions.modu.when (hours, weekdays 0=Sunday, date MM-DD or her_birthday / met_anniversary (the same date in a later year, never the first day), lunar MM-DD or eve, solar_term); SillyTavern ignores them. Used only as the default layer. Lane D must honour extensions.modu.when: the gated entries are constant, so an engine that ignores when must not load this file.",
+  "note": "Modu's own default 世界书, SillyTavern World Info shape. Gates Modu reads live in extensions.modu.when (hours, weekdays 0=Sunday, date MM-DD or her_birthday / met_anniversary (the same date in a later year, never the first day), lunar MM-DD or eve, solar_term); SillyTavern ignores them. Used only as the default layer. An engine that loads this file must honour extensions.modu.when: the gated entries are constant, so an engine that ignores when must not load this file.",
   "entries": {
     "0": {
       "uid": 0,

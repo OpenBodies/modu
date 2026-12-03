@@ -1,6 +1,6 @@
 // app/core/memory-engine.js: Modu's own memory engine, the default behind the memory source: fading, threads, BM25 recall, age-out, tidy, facts he has said, meaning search.
 // One of the core's files, loaded in the order of app/core/index.json; app/core.js is all of them joined
-// (python -I app/core/join.py). A name from another core file is `core.name` (or taken at the top).
+// (one after the other, byte for byte). A name from another core file is `core.name` (or taken at the top).
 (function(core){
 'use strict';
 const { emit, store, clone, clip, now, isoDay, records, slug, saveMemoryItem, memorySource, hostFetch, callModel, prompt,
@@ -229,11 +229,12 @@ const memoryKeys = () => cardFacts().moving.filter(f => f.owner.kind === 'memory
 async function noteSaid(key, value, from = 'chat', source = ''){
   key = String(key || '').trim(); value = String(value || '').trim(); if (!key || !value || !store.name) return null;
   if (from !== 'app' && ownedKeys().has(key)) return null;   // its counter or state owns it: only the owner moves it
-  const id = factId(key), old = await records.get(FACTS, id);
+  const R = records.bound();   // Read and written in his folder, the one open when it was said
+  const id = factId(key), old = await R.get(FACTS, id);
   if (old && old.value === value && !old.overtaken) return old;
   const t = now().getTime(), rec = { id, key, value, said_at: t, from, at: t };
   if (source) rec.source = source;
-  const r = await records.commit(FACTS, rec, { writer: 'core', app: FACTS });
+  const r = await R.commit(FACTS, rec, { writer: 'core', app: FACTS });
   return r.ok ? r.record : null;
 }
 
@@ -261,16 +262,19 @@ function vars(extra){
     lang: said === 'en' || said === 'other' ? LANG_NAME[said] : (core.defaults && core.defaults.memoryLanguage) || 'the language the chat is mostly written in' }, extra);
 }
 let sideCalls = 0;   // side calls this engine made in this realm (for the cost meter and the tests)
-async function side(name, v, max = 900){
+// H: his handle, taken where the loop starts: the request is refused as 'moved' at the sink once she has opened another
+async function side(name, v, max = 900, H = null){
   const s = settingsNow(); if (paused(s)) return null;
+  if (core.door && core.door.outside()) return null;   // an outside mind: Modu's memory upkeep is off, his memory is his
   const text = await prompt(name, vars(v)); if (!text) return null;
   sideCalls++;
   const messages = [{ role: 'system', content: text }];
   // the one counted door for calls that are not her chat (sideCall: side model, cost meter, refused while 暂停);
   // a core without it calls as before
   if (typeof core.sideCall === 'function'){
-    try { return json(await core.sideCall(name, messages, { max })); } catch(e){ if (e && e.code === 'paused'){ sideCalls--; return null; } throw e; }
+    try { return json(await core.sideCall(name, messages, Object.assign({ max }, H ? { for: H } : {}))); } catch(e){ if (e && (e.code === 'paused' || (e.code === 'moved' && e.lease))){ sideCalls--; return null; } throw e; }
   }
+  if (H && core.requestMoved && core.requestMoved({ for: H })){ sideCalls--; return null; }
   return json(await callModel(sideSettings(s), messages, { max_tokens: max }));
 }
 
@@ -288,10 +292,18 @@ function newItem(o){
   it.file = `${it.date}-${it.kind}-${slug(it.text)}-${(now().getTime() + seq++).toString(36).slice(-5)}.md`;
   return it;
 }
-async function addItems(list){
-  const out = [];
-  for (const o of list){ if (!o || !String(o.text || '').trim()) continue; const it = newItem(o); await saveMemoryItem(it); store.memory.push(it); out.push(it); }
-  if (out.length){ store.memory.sort((a, b) => (a.date + a.file).localeCompare(b.date + b.file)); emit('memory', store.memory); if (!tidyAt) await bookTidy(); }
+// A loop that writes his memory notes whose it is when it starts (who = cur(): which load of the store it began on,
+// core.storeGen, memory.js; not currentId, which changes only after the next companion's store is in) and calls these before every
+// write. Each is false, and writes nothing, once she has opened someone else; otherwise the write call takes store.dir in
+// the same tick as the check (saveMemoryItem and dropItem read it before their first await), so it lands in his folder.
+const cur = () => core.storeGen, mine = who => who === core.storeGen;
+const saveFor = (who, it, o) => mine(who) ? saveMemoryItem(it, o).then(() => true) : Promise.resolve(false);
+const dropFor = (who, it) => mine(who) ? dropItem(it).then(() => true) : Promise.resolve(false);
+// o.once: an item whose date and words are already there is not written again (the age-out, asked again after it was cut)
+async function addItems(list, who = cur(), o = {}){
+  const out = [];   // his items go into his folder only: she opened someone else, the rest are not written
+  for (const x of list){ if (!x || !String(x.text || '').trim()) continue; const it = newItem(x); if (o.once && store.memory.some(m => m.date === it.date && m.text === it.text)) continue; if (!(await saveFor(who, it)) || !mine(who)) break; store.memory.push(it); out.push(it); }
+  if (out.length && mine(who)){ store.memory.sort((a, b) => (a.date + a.file).localeCompare(b.date + b.file)); emit('memory', store.memory); if (!tidyAt) await bookTidy(); }
   return out;
 }
 async function dropItem(it){
@@ -305,28 +317,29 @@ const byFile = f => store.memory.find(m => m.file === f);
 // a day. A memory that does not fade (every format 0.3 file) is never rewritten by talking.
 async function reinforce(msgs){
   const fading = store.memory.filter(m => !lasting(m) && ours(m)); if (!fading.length) return 0;
-  const keys = telling(store.memory), said = msgs.map(x => new Set(pieces(x.text))), d = todayIso();
+  const who = cur(), all = store.memory, keys = telling(all), said = msgs.map(x => new Set(pieces(x.text))), d = todayIso();
   let n = 0;
   for (const m of fading){
-    const key = keys[store.memory.indexOf(m)]; if (!key || key.length < 2 || m.last_seen === d) continue;
+    const key = keys[all.indexOf(m)]; if (!key || key.length < 2 || m.last_seen === d) continue;
     if (!said.some(s => key.filter(x => s.has(x)).length >= 2)) continue;
-    m.last_seen = d; m.reinforced = (Number(m.reinforced) || 0) + 1; await saveMemoryItem(m); n++;
+    if (!mine(who)) break;   // The rest are brought back the next time they are mentioned
+    m.last_seen = d; m.reinforced = (Number(m.reinforced) || 0) + 1; await saveFor(who, m); n++;
   }
-  if (n) emit('memory', store.memory);
+  if (n && mine(who)) emit('memory', store.memory);
   return n;
 }
 // day: the days that left his window wait in a record and go out together in ONE age-out call, at most 4 items for
 // all of them (a long absence costs what a few days do).
 const QTYPE = 'memory-queue', QID = 'days';
-async function queued(){ try { const q = await records.get(QTYPE, QID); return q && Array.isArray(q.days) ? q : { id: QID, days: [] }; } catch { return { id: QID, days: [] }; } }
+async function queued(R = records){ try { const q = await R.get(QTYPE, QID); return q && Array.isArray(q.days) ? q : { id: QID, days: [] }; } catch { return { id: QID, days: [] }; } }
 // the queue record keeps its back-off: fails (in a row) and retry_at (ms). A failed or unreadable answer waits an hour,
 // then 2, 4 … up to a day: never a call on every turn
 const HOUR = 3600000;
 let qlock = Promise.resolve();   // every change to the queue, one after another (a day told while a call runs is never lost)
 function withQueue(fn){ const r = qlock.then(fn, fn); qlock = r.catch(() => {}); return r; }
-async function putQueue(days, extra){
-  if (!days.length && !(extra && extra.fails)){ try { await records.remove(QTYPE, QID); } catch {} return; }
-  await records.commit(QTYPE, Object.assign({ id: QID, days, at: now().getTime() }, extra || {}), { writer: 'core', app: 'memory' });
+async function putQueue(days, extra, R = records){
+  if (!days.length && !(extra && extra.fails)){ try { await R.remove(QTYPE, QID); } catch {} return; }
+  await R.commit(QTYPE, Object.assign({ id: QID, days, at: now().getTime() }, extra || {}), { writer: 'core', app: 'memory' });
 }
 let lastDayTell = 0;
 function queueDays(list){ return withQueue(() => queueDaysNow(list)); }
@@ -412,10 +425,12 @@ function absenceText(from, to, days, told){
   if (told && from) return `${md(from).zh}你说要出门，走了${zhNum(days)}天，${md(to).zh}回来了。`;
   return from ? `${md(from).zh}之后你${zhNum(days)}天没来找我，${md(to).zh}才回来。` : `你${zhNum(days)}天没来找我。`;
 }
-// an older absence item ("你有6天没来（2026-10-24 到 2026-10-30）") is written again in his voice, on open
+// an older absence item ("你有6天没来") is written again in his voice, on open
 async function reword(){
   if (!store.writable) return 0;
-  let n = await redate();
+  const who = cur();   // His files only; cut short, the next open does the rest (see each loop)
+  let n = await redate(who);
+  if (!mine(who)) return n;
   // an older item of his (written before items were dated) that still says 明天 / 今天 …: written again, the word read as a date.
   // Once per companion: after a pass that rewrote something, the record memory-queue/dated { v: 1 } says it is done (new items
   // are dated when written). A companion with nothing to rewrite gets no record (opening him writes nothing); the look is cheap
@@ -423,18 +438,20 @@ async function reword(){
   if (!(dated && Number(dated.v) >= 1) && core.datedWords){
     let k = 0;
     for (const m of store.memory) if (ours(m) && m.voice === 'his' && /前天|昨天|昨晚|今天|今早|今晚|明天|明早|明晚|后天/.test(m.text || '') && core.datedWords(m.text, m.date) !== m.text){
-      try { await saveMemoryItem(m); k++; } catch(e){ console.error(e); }
+      if (!mine(who)) break;   // the record below is not written, so the next open rewrites the rest
+      try { if (await saveFor(who, m)) k++; } catch(e){ console.error(e); }
     }
-    if (k) try { await records.commit(QTYPE, { id: 'dated', v: 1, at: now().getTime() }, { writer: 'core', app: 'memory' }); } catch(e){ console.error(e); }
+    if (k && mine(who)) try { await records.commit(QTYPE, { id: 'dated', v: 1, at: now().getTime() }, { writer: 'core', app: 'memory' }); } catch(e){ console.error(e); }
     n += k;
   }
   for (const m of store.memory) if (m.kind === 'absence' && /written by Modu/.test(m.source || '') && /^(你有\d+天没来|You were away for \d+ days)/.test(m.text || '')){
     const from = m.date && m.date !== m.to ? m.date : '', to = m.to || m.date;
     const days = from ? core.calendarDays(dayMs(from), dayMs(to)) : Number((/\d+/.exec(m.text) || [0])[0]);
     if (!(days > 0)) continue;
-    m.text = absenceText(from, to, days); try { await saveMemoryItem(m); n++; } catch(e){ console.error(e); }
+    if (!mine(who)) break;   // an old-worded absence item is found by its words again on the next open
+    m.text = absenceText(from, to, days); try { if (await saveFor(who, m)) n++; } catch(e){ console.error(e); }
   }
-  if (n) emit('memory', store.memory);
+  if (n && mine(who)) emit('memory', store.memory);
   return n;
 }
 // The age-out: every waiting day in one call, with the tidy (merge, fade) inside it, then the facts pass.
@@ -442,53 +459,70 @@ async function reword(){
 let aging = null;
 function flush(){ if (!aging) aging = ageOut().finally(() => { aging = null; }); return aging; }
 async function ageOut(){
-  const q = await queued(); if (!q.days.length || paused() || (q.retry_at && now().getTime() < q.retry_at)) return null;
+  const R = records.bound(), all = store.memory, tok = cur(), H = core.companionOf ? core.companionOf() : null;   // his folder, his list, his load and his handle, whoever is open later
+  const q = await queued(R); if (!q.days.length || paused() || (q.retry_at && now().getTime() < q.retry_at)) return null;
   const who = core.currentId, t = now().getTime(), items = store.memory.filter(m => !faded(m, t) || openThread(m)).slice(-60);
+  // her table (memory.treat, logs.js): a day whose turns all came from a source she does not keep gives no chat line.
+  // Read only when a day has turns from somewhere other than texting
+  const marked = core.logs && q.days.some(d => d.record && d.record.turns && Object.keys(d.record.turns).some(w => w !== 'chat'));
+  const table = marked ? await core.logs.treat.get() : null;
+  const recOf = d => table && d.record && !core.logs.keepsDay(d.record.turns, table) ? Object.assign({}, d.record, { her: [].concat(d.record.her || []).filter(h => h && h.app !== 'chat') }) : d.record;
   const v = { date: q.days.length === 1 ? q.days[0].day : `${q.days[0].day} – ${q.days[q.days.length - 1].day} (${q.days.length} days, together)`,
-    day_record: q.days.map(d => dayText(d.day, d.record)).join('\n\n'),
+    day_record: q.days.map(d => dayText(d.day, recOf(d))).join('\n\n'),
     // the days of a time away she had told him about (a trip): never "she did not come to me"
     away_note: (() => { const told = q.days.map(d => d.day).filter(d => awayTold(d)); return told.length ? `On ${told.join(', ')} she was away on a trip she had told ${store.name} about before she left. Those days she was away for a reason: never write that she did not come to ${store.name}, did not look for ${store.name} or left ${store.name} alone, and give them no bad feeling of their own.` : ''; })(),
     memory_items: items.map(m => `${m.file}: ${m.text}${openThread(m) ? '（open: ' + m.threads.join('; ') + '）' : ''}`).join('\n') || '(none)' };
-  let out = null, tried = false; try { tried = !paused(); out = await side('ageout', v); } catch(err){ console.error(err); out = null; }
-  if (core.currentId !== who) return null;
+  let out = null, tried = false; try { tried = !paused(); out = await side('ageout', v, 900, H); } catch(err){ console.error(err); out = null; }
+  if (!mine(tok)) return null;   // One token for the whole run, never currentId (it may lag the store)
   const sent = new Set(q.days.map(d => d.day));
   if (!out){
     if (tried && !paused()){   // failed or not JSON: back off, keep every day (and any told meanwhile)
-      await withQueue(async () => { const q2 = await queued(), fails = (Number(q2.fails) || 0) + 1;
-        await putQueue(q2.days, { fails, retry_at: now().getTime() + Math.min(24, Math.pow(2, fails - 1)) * HOUR }); });
+      await withQueue(async () => { const q2 = await queued(R), fails = (Number(q2.fails) || 0) + 1;
+        await putQueue(q2.days, { fails, retry_at: now().getTime() + Math.min(24, Math.pow(2, fails - 1)) * HOUR }, R); });
     }
     return null;
   }
   const day = q.days[q.days.length - 1].day, src = `day/${q.days.map(d => d.day).join(', ')} (aged out, derived by the model)`;
   const got = [].concat(out.items || []).filter(o => o && o.text).slice(0, 4);
   // each item is dated by the day it is from (its "day", or a date it starts with), not all by the last day of the batch
+  if (!mine(tok)) return null;
   const made = await addItems(got.map(o => { const w = itemDay(o, q.days.map(d => d.day));
     // an item for a day of a time away she had explained keeps no "没来找我", and no bad feeling for it
     const told = awayTold(w.day), text = told ? keepTold(w.text) : w.text, val = told && Number(o.valence) < 0 ? 0 : o.valence;
     return { kind: 'moment', date: w.day, text: core.tidyCJK ? core.tidyCJK(text) : text,
-      importance: o.importance, valence: val, arousal: o.arousal, threads: o.threads, source: src }; }));
-  for (const o of got) for (const f of [].concat(o.closes || [])){ const m = byFile(f); if (m && ours(m) && !m.closed){ m.closed = day; await saveMemoryItem(m); } }
-  let merged = 0, fadedN = 0;
+      importance: o.importance, valence: val, arousal: o.arousal, threads: o.threads, source: src }; }), tok, { once: true });
+  // Every write below stops once she has opened someone else (cut, closes, merges and fades of this batch are left
+  // undone in his folder; a merge writes the kept item with its new text first and drops the copies after, so cut between
+  // them nothing is lost, the copies stay beside it and the tidy finds them). byFile reads his own list (all), never hers now
+  const byMine = f => all.find(m => m.file === f);
+  let merged = 0, fadedN = 0, cut = !mine(tok);
+  for (const o of got) for (const f of [].concat(o.closes || [])){ if (cut) break; const m = byMine(f); if (m && ours(m) && !m.closed){ m.closed = day; cut = !(await saveFor(tok, m)); } }
   for (const g of [].concat(out.merge || [])){
-    const keep = g && byFile(g.keep); if (!keep || !ours(keep)) continue;
-    for (const f of [].concat(g.drop || [])){
-      const m = byFile(f); if (!m || m === keep || !ours(m)) continue;
+    if (cut) break;
+    const keep = g && byMine(g.keep); if (!keep || !ours(keep)) continue;
+    const drops = [].concat(g.drop || []).map(byMine).filter(m => m && m !== keep && ours(m));
+    for (const m of drops){
       const imp = Math.max(importance(keep) || 0, importance(m) || 0); if (imp) keep.importance = imp;
       if (m.reinforced) keep.reinforced = (Number(keep.reinforced) || 0) + Number(m.reinforced);
-      await dropItem(m); merged++;
     }
     if (g.text && String(g.text).trim()) keep.text = String(g.text).trim();
-    await saveMemoryItem(keep);
+    if (!(await saveFor(tok, keep))){ cut = true; break; }
+    for (const m of drops){ if (!(await dropFor(tok, m))){ cut = true; break; } merged++; }
   }
-  for (const f of [].concat(out.fade || [])){ const m = byFile(f); if (m && ours(m) && !m.faded){ m.faded = day; await saveMemoryItem(m); fadedN++; } }
-  merged += await tidyLocal();
-  await withQueue(async () => { const q2 = await queued(); await putQueue(q2.days.filter(d => !sent.has(d.day)), { fails: 0, retry_at: 0 }); });   // only the days this call took
+  for (const f of [].concat(out.fade || [])){ if (cut) break; const m = byMine(f); if (m && ours(m) && !m.faded){ m.faded = day; if (await saveFor(tok, m)) fadedN++; else cut = true; } }
+  if (!cut && mine(tok)) merged += await tidyLocal();
+  // M1: cut short (she opened someone else), the days stay in his queue and the batch is asked again on his next open or
+  // wake: its items already written are not written twice (once), closes and fades are the same again. Done: the days this
+  // call took leave his queue, through his own folder (R, bound when the age-out began)
+  if (cut || !mine(tok)) return null;
+  await withQueue(async () => { const q2 = await queued(R); await putQueue(q2.days.filter(d => !sent.has(d.day)), { fails: 0, retry_at: 0 }, R); }).catch(e => console.error(e));   // only the days this call took
+  if (!mine(tok)) return null;
   emit('memory', store.memory);
   await consistency();
   return { items: made, merged, faded: fadedN, days: q.days.map(d => d.day) };
 }
 // which of the aged-out days an item is from → { day, text }: its "day" when that is one of them, else a date its text
-// starts with ("10-30 早上…", "2026-10-30 …", "10月30日…": that prefix is dropped, the date shows under it), else the last day
+// starts with, else the last day
 const LEAD_DAY = /^\s*(?:(\d{4})[-/.年])?(\d{1,2})(?:[-/.月])(\d{1,2})日?\s*[,，:：]?\s*/;
 function itemDay(o, days){
   const text = String(o.text || '').trim(), last = days[days.length - 1];
@@ -501,15 +535,16 @@ function itemDay(o, days){
 }
 // an older aged-out item, dated by the last day of its batch though its text names another of those
 // days, is dated again (on open); its words stay as they are
-async function redate(){
+async function redate(who = cur()){
   let n = 0;
-  for (const m of store.memory){
+  for (const m of store.memory.slice()){
+    if (!mine(who)) break;   // An item still dated wrong is found again on the next open
     const src = /^day\/([\d, -]+) \(aged out/.exec(m.source || ''); if (!src) continue;
     const days = src[1].split(/,\s*/).filter(d => /^\d{4}-\d{2}-\d{2}$/.test(d)); if (days.length < 2) continue;
     const w = itemDay({ text: m.text }, days); if (w.day === m.date || w.text === String(m.text || '').trim()) continue;
-    m.date = w.day; try { await saveMemoryItem(m); n++; } catch(e){ console.error(e); }
+    m.date = w.day; try { if (await saveFor(who, m)) n++; } catch(e){ console.error(e); }
   }
-  if (n) store.memory.sort((a, b) => (a.date + a.file).localeCompare(b.date + b.file));
+  if (n && mine(who)) store.memory.sort((a, b) => (a.date + a.file).localeCompare(b.date + b.file));
   return n;
 }
 function dayText(day, rec){
@@ -524,6 +559,7 @@ function dayText(day, rec){
 }
 // Tidy with no call: the same thing written twice (nearly every pair shared) becomes one, the older kept. Never hers.
 async function tidyLocal(){
+  const who = cur();
   const list = store.memory.filter(m => ours(m) && m.kind !== 'summary'), sets = list.map(m => new Set(pieces(m.text).filter(x => !single(x))));
   let n = 0; const gone = new Set();
   for (let i = 0; i < list.length; i++) for (let j = i + 1; j < list.length; j++){
@@ -531,11 +567,15 @@ async function tidyLocal(){
     let both = 0; for (const x of sets[i]) if (sets[j].has(x)) both++;
     if (both / (sets[i].size + sets[j].size - both) < 0.85) continue;
     const keep = list[i], m = list[j];
+    // The copy goes first, then the kept one is written with its counts. Cut between the two (she opened someone
+    // else), the copy is gone and the kept one keeps its old counts: nothing twice, nothing counted twice, a little lost
+    if (!(await dropFor(who, m))) break;
+    gone.add(j); n++;
     const imp = Math.max(importance(keep) || 0, importance(m) || 0); if (imp) keep.importance = imp;
     if (m.reinforced) keep.reinforced = (Number(keep.reinforced) || 0) + Number(m.reinforced);
-    await saveMemoryItem(keep); await dropItem(m); gone.add(j); n++;
+    if (!(await saveFor(who, keep))) break;
   }
-  if (n) emit('memory', store.memory);
+  if (n && mine(who)) emit('memory', store.memory);
   return n;
 }
 // The tidy while he sleeps: a job (owner 'memory', kind 'memory-tidy') at his bedtime. The scheduler runs it through
@@ -579,6 +619,7 @@ async function run(job){
 
 // --- The facts pass (consistency, at summary time: after an age-out or 整理) ----------------------------------
 async function consistency(){
+  const who = cur(), R = records.bound(), H = core.companionOf ? core.companionOf() : null;   // His facts only; cut short, the pass record is not written and the next pass runs again
   await readFacts();
   const { fixed, moving } = cardFacts(), said = facts.said.filter(f => !f.overtaken);
   if (!said.length || paused()) return null;
@@ -591,17 +632,19 @@ async function consistency(){
       card_facts: fixed.map(f => '- ' + f).join('\n') || '(none)',
       moving_facts: moving.filter(f => f.owner.kind === 'memory').map(f => `- ${f.key}: ${f.start}${f.note ? '（' + f.note + '）' : ''}`).join('\n') || '(none)',
       said_facts: said.map(f => `- ${f.key}: ${f.value}`).join('\n'),
-      memory_items: store.memory.filter(m => !faded(m)).slice(-40).map(m => '- ' + m.text).join('\n') || '(none)' }, 700);
+      memory_items: store.memory.filter(m => !faded(m)).slice(-40).map(m => '- ' + m.text).join('\n') || '(none)' }, 700, H);
   } catch(e){ console.error(e); out = null; }
-  if (!out) return null;
+  if (!out || !mine(who)) return null;
   checkedAt = last;
-  for (const c of [].concat(out.current || [])) if (c && c.fact && c.value != null && String(c.value).trim()) await noteSaid(c.fact, c.value, c.from === 'said' ? 'chat' : 'memory', 'consistency pass');
-  const mark = async (f, extra) => records.commit(FACTS, Object.assign({}, f, { rev: undefined }, extra), { writer: 'core', app: FACTS });
-  for (const s of [].concat(out.slips || [])){ const f = s && s.said && (said.find(x => x.value === s.said) || said.find(x => x.value.includes(s.said))); if (f) await mark(f, { slip: { breaks: String(s.breaks || ''), keep: String(s.keep || '') } }); }
-  for (const d of [].concat(out.drop_said || [])){ const f = d && said.find(x => x.value === d); if (f) await mark(f, { overtaken: now().getTime() }); }
+  for (const c of [].concat(out.current || [])) if (c && c.fact && c.value != null && String(c.value).trim()){ if (!mine(who)) return null; await noteSaid(c.fact, c.value, c.from === 'said' ? 'chat' : 'memory', 'consistency pass'); }
+  const mark = async (f, extra) => R.commit(FACTS, Object.assign({}, f, { rev: undefined }, extra), { writer: 'core', app: FACTS });
+  for (const s of [].concat(out.slips || [])){ if (!mine(who)) return null; const f = s && s.said && (said.find(x => x.value === s.said) || said.find(x => x.value.includes(s.said))); if (f) await mark(f, { slip: { breaks: String(s.breaks || ''), keep: String(s.keep || '') } }); }
+  for (const d of [].concat(out.drop_said || [])){ if (!mine(who)) return null; const f = d && said.find(x => x.value === d); if (f) await mark(f, { overtaken: now().getTime() }); }
+  if (!mine(who)) return null;
   await readFacts();
+  if (!mine(who)) return null;
   checkedAt = Math.max(checkedAt, ...facts.said.map(f => f.said_at || 0));
-  try { await records.commit(QTYPE, { id: 'pass', checked_at: checkedAt, at: now().getTime() }, { writer: 'core', app: 'memory' }); } catch(e){ console.error(e); }
+  try { await R.commit(QTYPE, { id: 'pass', checked_at: checkedAt, at: now().getTime() }, { writer: 'core', app: 'memory' }); } catch(e){ console.error(e); }
   return out;
 }
 
@@ -620,7 +663,9 @@ function meaningUsed(){
   if (core.calls && typeof core.calls.days === 'function'){ const d = core.calls.days(31).find(x => x.day === day); return d ? Number((d.by || {}).meaning) || 0 : 0; }
   return meaningToday.day === day ? meaningToday.n : 0;
 }
-async function embed(m, input){
+// H: his handle: the request that carries his items or her lines is never sent once she has opened another
+async function embed(m, input, H = null){
+  if (H && core.requestMoved && core.requestMoved({ for: H })) throw Object.assign(new Error('moved'), { code: 'cap' });
   if (meaningUsed() >= Math.max(0, Number(P('meaning_per_day', 60)) || 0)) throw Object.assign(new Error('meaning cap'), { code: 'cap' });
   const day = core.isoDay(now()); meaningToday = { day, n: (meaningToday.day === day ? meaningToday.n : 0) + 1 };
   const heard = core.calls ? core.calls.note('meaning', [{ role: 'user', content: input.join('\n') }], { settings: { endpoint: m.endpoint, model: m.model } }) : (x => x);
@@ -635,23 +680,25 @@ const unit = v => { const n = Math.sqrt(v.reduce((a, x) => a + x * x, 0)) || 1; 
 function meaningOf(m, q){ const v = meaning.vecs && meaning.vecs[m.file]; if (!v || v.length !== q.length) return 0; let s = 0; for (let i = 0; i < v.length; i++) s += v[i] * q[i]; return s; }
 async function prepareMeaning(){
   const m = meaningSettings(); meaning.qvec = null;
-  if (!m || paused() || !store.name) return;
-  const id = factId(m.model);
+  if (!m || paused() || !store.name || (core.door && core.door.outside())) return;
+  const id = factId(m.model), who = cur(), R = records.bound(), H = core.companionOf ? core.companionOf() : null;
   try {
-    if (!meaning.vecs || meaning.model !== m.model){ const r = await records.get(VEC, id); meaning.vecs = (r && r.vecs) || {}; meaning.model = m.model; }
+    if (!meaning.vecs || meaning.model !== m.model){ const r = await R.get(VEC, id); if (!mine(who)) return; meaning.vecs = (r && r.vecs) || {}; meaning.model = m.model; }
     const missing = store.memory.filter(x => !meaning.vecs[x.file]).slice(0, 16);   // at most 16 new items a turn, in one call
     if (missing.length){
-      const got = await embed(m, missing.map(x => x.text)); sideCalls++;
+      const got = await embed(m, missing.map(x => x.text), H); sideCalls++;
+      if (!mine(who)) return;   // Her other companion's vectors are not his
       missing.forEach((x, i) => { if (got[i]) meaning.vecs[x.file] = unit(got[i]); });
-      await records.commit(VEC, { id, model: m.model, vecs: meaning.vecs, at: now().getTime() }, { writer: 'core', app: 'memory' });
+      await R.commit(VEC, { id, model: m.model, vecs: meaning.vecs, at: now().getTime() }, { writer: 'core', app: 'memory' });
     }
     const her = store.msgs.filter(x => x.is_user).slice(-4).map(x => x.mes).join('\n');
-    if (her){ const [q] = await embed(m, [her]); sideCalls++; meaning.qvec = q ? unit(q) : null; }
+    if (her){ const [q] = await embed(m, [her], H); sideCalls++; meaning.qvec = q ? unit(q) : null; }
   } catch(e){ if (!e || e.code !== 'cap') console.error(e); meaning.qvec = null; }
 }
 async function forgetVectors(){
   meaning.vecs = null; meaning.qvec = null;
-  for (const r of await records.list(VEC).catch(() => [])) await records.remove(VEC, r.id);
+  const R = records.bound();   // His vectors, from his folder only
+  for (const r of await R.list(VEC).catch(() => [])) await R.remove(VEC, r.id);
 }
 
 // --- Before each turn (the memory source's readRecall, which refreshLife waits for) ------------------------------
@@ -680,7 +727,8 @@ function recall(o = {}){
 // memory format 0.4 on open: older Modu files are written again as real YAML, nothing lost (memoryNeedsMigration)
 async function migrate(){
   if (!store.writable || !core.memoryNeedsMigration) return 0;
-  let n = 0; for (const m of store.memory.slice()) if (core.memoryNeedsMigration(m)){ try { await saveMemoryItem(m, { format: true }); n++; } catch(e){ console.error(e); } }
+  const who = cur();   // An item not yet migrated still needs it, and is migrated on the next open
+  let n = 0; for (const m of store.memory.slice()) if (core.memoryNeedsMigration(m)){ if (!mine(who)) break; try { if (await saveFor(who, m, { format: true })) n++; } catch(e){ console.error(e); } }
   return n;
 }
 core.listeners.add((ev, d) => {

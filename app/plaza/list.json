@@ -1,0 +1,277 @@
+{
+ "format": "modu-plaza/0.1",
+ "source": {
+  "id": "modu",
+  "name": {
+   "zh": "Modu 广场",
+   "en": "Modu Plaza"
+  },
+  "by": "Modu",
+  "terms": "这里只放 Modu 自己做的东西。",
+  "report": ""
+ },
+ "updated": "2026-11-29T04:04:18Z",
+ "items": [
+  {
+   "format": "modu-item/0.1",
+   "id": "modu.look.blossom",
+   "kind": "look",
+   "version": "1.0.1",
+   "title": {
+    "zh": "春樱",
+    "en": "Blossom"
+   },
+   "words": {
+    "zh": "三月的粉，花瓣落在桌面上；夜里是夜樱。"
+   },
+   "author": "Modu",
+   "terms": "可自用、可二改；不可商用",
+   "min_modu": "0.5.4",
+   "requires": [
+    "look/0.4"
+   ],
+   "needs": [],
+   "wants": [],
+   "rating": "all",
+   "tags": [
+    "粉",
+    "春",
+    "软"
+   ],
+   "notes": {
+    "zh": "第二版：样子没变，只换了使用条款。"
+   },
+   "x": {},
+   "fingerprint": "sha256:1f65c06397f4e02bfeb23265cbabb2571a234f4775f55496985eca00504a3a47",
+   "size": 32450,
+   "package_url": "items/modu.look.blossom-1.0.1.modu.json",
+   "preview_url": "previews/modu.look.blossom.png",
+   "added": "2026-11-20",
+   "changed": "2026-11-21"
+  },
+  {
+   "format": "modu-item/0.1",
+   "id": "modu.look.denim",
+   "kind": "look",
+   "version": "1.0.1",
+   "title": {
+    "zh": "丹宁",
+    "en": "Denim"
+   },
+   "words": {
+    "zh": "牛仔布：靛蓝的斜纹，棕黄的缝线，图标是一只只口袋。"
+   },
+   "author": "Modu",
+   "terms": "可自用、可二改；不可商用",
+   "min_modu": "0.5.4",
+   "requires": [
+    "look/0.4"
+   ],
+   "needs": [],
+   "wants": [],
+   "rating": "all",
+   "tags": [
+    "蓝",
+    "布",
+    "缝线"
+   ],
+   "notes": {
+    "zh": "第二版：样子没变，只换了使用条款。"
+   },
+   "x": {},
+   "fingerprint": "sha256:a93c54bfebb6567c591fbe81a87578a2037a0d60e3c5aa0929a3a3c0f13a2353",
+   "size": 5386,
+   "package_url": "items/modu.look.denim-1.0.1.modu.json",
+   "preview_url": "previews/modu.look.denim.png",
+   "added": "2026-11-20",
+   "changed": "2026-11-21"
+  },
+  {
+   "format": "modu-item/0.1",
+   "id": "modu.look.galaxy",
+   "kind": "look",
+   "version": "1.0.1",
+   "title": {
+    "zh": "银河",
+    "en": "Galaxy"
+   },
+   "words": {
+    "zh": "白天是淡紫色的清晨，夜里是靛紫的星空；你的气泡是一点星光的金色。"
+   },
+   "author": "Modu",
+   "terms": "可自用、可二改；不可商用",
+   "min_modu": "0.5.4",
+   "requires": [
+    "look/0.4"
+   ],
+   "needs": [],
+   "wants": [],
+   "rating": "all",
+   "tags": [
+    "紫",
+    "星空",
+    "雅致"
+   ],
+   "notes": {
+    "zh": "第二版：样子没变，只换了使用条款。"
+   },
+   "x": {},
+   "fingerprint": "sha256:66c75876bb66ffa25bee7ff17f9845df5a2e868aa771db158820ce9300aca9b0",
+   "size": 13491,
+   "package_url": "items/modu.look.galaxy-1.0.1.modu.json",
+   "preview_url": "previews/modu.look.galaxy.png",
+   "added": "2026-11-20",
+   "changed": "2026-11-21"
+  },
+  {
+   "format": "modu-item/0.1",
+   "id": "modu.look.glass",
+   "kind": "look",
+   "version": "1.0.1",
+   "title": {
+    "zh": "琉璃",
+    "en": "Glass"
+   },
+   "words": {
+    "zh": "彩色的玻璃：极光一样的壁纸，上面是半透明的磨砂片，边上一道亮线。"
+   },
+   "author": "Modu",
+   "terms": "可自用、可二改；不可商用",
+   "min_modu": "0.5.4",
+   "requires": [
+    "look/0.4"
+   ],
+   "needs": [],
+   "wants": [],
+   "rating": "all",
+   "tags": [
+    "玻璃",
+    "彩色",
+    "通透"
+   ],
+   "notes": {
+    "zh": "第二版：样子没变，只换了使用条款。"
+   },
+   "x": {},
+   "fingerprint": "sha256:11f1c7ede00690b028621b8fe9492e8982f8d0c88cbf7855dddb321e17061019",
+   "size": 5097,
+   "package_url": "items/modu.look.glass-1.0.1.modu.json",
+   "preview_url": "previews/modu.look.glass.png",
+   "added": "2026-11-20",
+   "changed": "2026-11-21"
+  },
+  {
+   "format": "modu-item/0.1",
+   "id": "modu.look.neon",
+   "kind": "look",
+   "version": "1.0.1",
+   "title": {
+    "zh": "霓虹",
+    "en": "Neon"
+   },
+   "words": {
+    "zh": "下雨的夜街：近黑的底，洋红和青色的灯管。"
+   },
+   "author": "Modu",
+   "terms": "可自用、可二改；不可商用",
+   "min_modu": "0.5.4",
+   "requires": [
+    "look/0.4"
+   ],
+   "needs": [],
+   "wants": [],
+   "rating": "all",
+   "tags": [
+    "深色",
+    "霓虹",
+    "利落"
+   ],
+   "notes": {
+    "zh": "第二版：样子没变，只换了使用条款。"
+   },
+   "x": {},
+   "fingerprint": "sha256:875ab64e6358ed97bd1c37a9c051c9cb0b39678052d4c567def6a0bb98b108d8",
+   "size": 3918,
+   "package_url": "items/modu.look.neon-1.0.1.modu.json",
+   "preview_url": "previews/modu.look.neon.png",
+   "added": "2026-11-20",
+   "changed": "2026-11-21"
+  },
+  {
+   "format": "modu-item/0.1",
+   "id": "modu.look.notes",
+   "kind": "look",
+   "version": "1.0.2",
+   "title": {
+    "zh": "便利贴",
+    "en": "Sticky Notes"
+   },
+   "words": {
+    "zh": "冰箱门上的便利贴：你一张黄的，他一张蓝的；设置、记忆和弹出的单子也是一张张贴上去的便条。"
+   },
+   "author": "Modu",
+   "terms": "可自用、可二改；不可商用",
+   "min_modu": "0.5.4",
+   "requires": [
+    "look/0.4"
+   ],
+   "needs": [],
+   "wants": [],
+   "rating": "all",
+   "tags": [
+    "纸",
+    "彩色",
+    "陪伴"
+   ],
+   "notes": {
+    "zh": "第三版：里面的页面也是便利贴了（设置、记忆、弹出的单子、提示），颜色淡了一点；夜里每张便条上的字都看得清。"
+   },
+   "x": {},
+   "fingerprint": "sha256:961bbb817bfb5a6d875ac6b6592bb094689d179e40b145420fd8b6fbee186d24",
+   "size": 10261,
+   "package_url": "items/modu.look.notes-1.0.2.modu.json",
+   "preview_url": "previews/modu.look.notes.png",
+   "added": "2026-11-20",
+   "changed": "2026-11-28"
+  },
+  {
+   "format": "modu-item/0.1",
+   "id": "modu.look.type",
+   "kind": "look",
+   "version": "1.0.1",
+   "title": {
+    "zh": "铅字",
+    "en": "Letterpress"
+   },
+   "words": {
+    "zh": "报纸和铅字：黑字、纸白、细线分栏，没有一个圆角。"
+   },
+   "author": "Modu",
+   "terms": "可自用、可二改；不可商用",
+   "min_modu": "0.5.4",
+   "requires": [
+    "look/0.4"
+   ],
+   "needs": [],
+   "wants": [],
+   "rating": "all",
+   "tags": [
+    "黑白",
+    "素",
+    "衬线"
+   ],
+   "notes": {
+    "zh": "第二版：样子没变，只换了使用条款。"
+   },
+   "x": {},
+   "fingerprint": "sha256:6b2455a417bdb0d08693f3ea6059cb5d70e41ff64f1660ecd6b006bb73aa57fe",
+   "size": 4579,
+   "package_url": "items/modu.look.type-1.0.1.modu.json",
+   "preview_url": "previews/modu.look.type.png",
+   "added": "2026-11-20",
+   "changed": "2026-11-21"
+  }
+ ],
+ "next": null,
+ "api": {}
+}

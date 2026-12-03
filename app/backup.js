@@ -278,11 +278,16 @@ async function peek(src, core = window.ModuCore){
   return { name: safeName(name), same };
 }
 
-// Hand the file to her as a download (phones put it in 下载 / 文件).
+// Hand the file to her as a download (phones put it in 下载 / 文件). A host with a save sheet of its own sets it once with
+// setSaver(fn), fn(blob, filename) → Promise (the Android shell, INTERFACES §42: a WebView has no download bar); then
+// save goes there and returns its promise, which never rejects.
+let saver = null;
+function setSaver(fn){ saver = typeof fn === 'function' ? fn : null; return !!saver; }
 function save(blob, filename){
+  if (saver) return Promise.resolve().then(() => saver(blob, filename)).catch(e => { console.error(e); return { saved: false }; });
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = filename;
   document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000);
 }
 
-window.ModuBackup = { version:'0.2', zip, unzip, crc32, allowed, exportCompanion, importCompanion, peek, save };
+window.ModuBackup = { version:'0.2', zip, unzip, crc32, allowed, exportCompanion, importCompanion, peek, save, setSaver, get hostSave(){ return !!saver; } };
 })();

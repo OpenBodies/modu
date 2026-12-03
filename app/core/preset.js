@@ -1,6 +1,6 @@
 // app/core/preset.js: presets: her SillyTavern preset read as text blocks in her order, and Modu's own defaults (app/defaults/: preset, 世界书, regex) that fill a layer the card does not bring.
 // One of the core's files, loaded in the order of app/core/index.json; app/core.js is all of them joined
-// (python -I app/core/join.py). A name from another core file is `core.name` (or taken at the top).
+// (one after the other, byte for byte). A name from another core file is `core.name` (or taken at the top).
 (function(core){
 'use strict';
 const { store, hostFetch, listeners, clone } = core;

@@ -1,6 +1,6 @@
 // app/core/life-block.js: the `life` context block: a fresh copy of what he posted, wrote and has on his phone.
 // One of the core's files, loaded in the order of app/core/index.json; app/core.js is all of them joined
-// (python -I app/core/join.py). A name from another core file is `core.name` (or taken at the top).
+// (one after the other, byte for byte). A name from another core file is `core.name` (or taken at the top).
 (function(core){
 'use strict';
 const { listeners, store, clip, aheadWords, gapWords, now, RECORD_TYPE, records } = core;

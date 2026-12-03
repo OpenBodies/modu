@@ -1,6 +1,6 @@
 // app/core/card-state.js: card state: extra state a card brings (a hidden score, a level), kept in his folder and moved only by state.nudge.
 // One of the core's files, loaded in the order of app/core/index.json; app/core.js is all of them joined
-// (python -I app/core/join.py). A name from another core file is `core.name` (or taken at the top).
+// (one after the other, byte for byte). A name from another core file is `core.name` (or taken at the top).
 (function(core){
 'use strict';
 const { emit, store, clone, isoDay, now, records, listeners, msgDate } = core;
@@ -259,20 +259,21 @@ function declared(){ return stateDecls(store.card, core.paramsFile ? core.params
 // record is written then, so min_days counts from it (days of a chat imported from elsewhere do not count).
 // Settling (decay, gates that min_days now opens, a due drip) is written back, so it advances on a quiet card too.
 const sameRec = (a, b) => a && b && a.value === b.value && JSON.stringify(a.unlocked) === JSON.stringify(b.unlocked) && JSON.stringify(a.queued || []) === JSON.stringify(b.queued || []) && (a.dripAt || 0) === (b.dripAt || 0);
-async function settleKey(k, d, t){
-  let r = null; try { r = await records.get(STATE_TYPE, stateId(k)); } catch {}
+async function settleKey(k, d, t, R = records){
+  let r = null; try { r = await R.get(STATE_TYPE, stateId(k)); } catch {}
   const s = stateSettle(d, r || stateStart(d, t), t);
   if (!r || !sameRec(r, s)){
     s.rev = (r ? Number(r.rev) || 0 : 0) + 1;
-    const w = await records.commit(STATE_TYPE, Object.assign(s, { id: stateId(k), key: k, at: r ? (r.at || t) : t }), { writer: 'core', app: 'state' });
+    const w = await R.commit(STATE_TYPE, Object.assign(s, { id: stateId(k), key: k, at: r ? (r.at || t) : t }), { writer: 'core', app: 'state' });
     return w.ok ? w.record : (w.record || s);
   }
   return r;
 }
 async function readState(t){
-  const ds = declared(), view = {}, ms = t == null ? now().getTime() : +t;
-  for (const k of Object.keys(ds)){ let r; try { r = await settleKey(k, ds[k], ms); } catch(e){ console.error(e); r = stateStart(ds[k], ms); } view[k] = { value: r.value, unlocked: ids(r.unlocked), hidden: ds[k].hidden }; }
-  core.stateView = view;
+  // His keys, his folder and his load, taken now: a read that ends after she opened someone else writes only his records
+  const ds = declared(), view = {}, ms = t == null ? now().getTime() : +t, R = records.bound ? records.bound() : records, gen = core.storeGen;
+  for (const k of Object.keys(ds)){ if (gen !== core.storeGen) break; let r; try { r = await settleKey(k, ds[k], ms, R); } catch(e){ console.error(e); r = stateStart(ds[k], ms); } view[k] = { value: r.value, unlocked: ids(r.unlocked), hidden: ds[k].hidden }; }
+  if (gen === core.storeGen) core.stateView = view;
   return clone(view);
 }
 function refreshState(t){ const go = () => readState(t); stateRead = stateRead.then(go, go); return stateRead; }
@@ -334,13 +335,15 @@ const state = {
   // and nothing is written. o: { writer ('model' for a reply tag, an app's id, 'her'), turn (one change per turn) }
   async nudge(key, delta, why, o = {}){
     const ds = declared(); key = keyIn(ds, key) || String(key); const d = ds[key]; if (!d) return { ok: false, value: null, applied: 0, reason: 'undeclared' };
+    const R = records.bound ? records.bound() : records, gen = core.storeGen;   // His record, bound at the call
     await stateRead.catch(() => {});   // the start record (written on load) first, so the two never race
-    const t = now().getTime(); let r = null; try { r = await records.get(STATE_TYPE, stateId(key)); } catch {}
+    if (gen !== core.storeGen) return { ok: false, value: null, applied: 0, reason: 'moved' };
+    const t = now().getTime(); let r = null; try { r = await R.get(STATE_TYPE, stateId(key)); } catch {}
     const res = stateApply(d, r || stateStart(d, t), delta, why, Object.assign({}, o, { at: t }));
     const opened = !r || !sameRec(r, res.rec) || res.carried;
     if (res.applied || opened){
       if (!res.applied) res.rec.rev = (Number(r.rev) || 0) + 1;
-      const w = await records.commit(STATE_TYPE, Object.assign(res.rec, { id: stateId(key), key, at: t }), { writer: res.applied ? res.rec.writer : 'core', app: 'state' });
+      const w = await R.commit(STATE_TYPE, Object.assign(res.rec, { id: stateId(key), key, at: t }), { writer: res.applied ? res.rec.writer : 'core', app: 'state' });
       if (!w.ok) return { ok: false, value: w.record ? w.record.value : res.rec.value, applied: 0, reason: 'clash' };
     }
     await refreshState();

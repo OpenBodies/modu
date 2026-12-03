@@ -16,6 +16,9 @@
 (function(){
 'use strict';
 const TYPE = 'moments';
+// His records bound now (a read and its write in one folder, his, whoever is open when they land); still his on screen
+const his = () => { const c = window.ModuCore; return c.records.bound ? c.records.bound() : c.records; };
+const stillOn = R => !R || R.companion == null || (window.ModuCore.currentId || '') === R.companion;
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' }[c]));
 const pad = n => String(n).padStart(2, '0');
 const sameDay = (a, b) => a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
@@ -55,7 +58,8 @@ const LIFE = {
   // his answers to her, planned by life.js (react) into the record's `later`, delivered here once due
   answers: {
     async get(id){ const r = await M().records.get(TYPE, id); return r ? { at: r.at, later: r.later || [], answered: (r.comments || []).filter(c => c.by === 'him').length, record: r } : null; },
-    async plan(id, later){ const r = await M().records.get(TYPE, id); return r ? M().records.put(TYPE, Object.assign({}, r, { later }), { app: 'moments' }) : null; },
+    // Read and written in one folder, his (records.bound(), taken before the await)
+    async plan(id, later){ const R = his(); const r = await R.get(TYPE, id); return r ? R.put(TYPE, Object.assign({}, r, { later }), { app: 'moments' }) : null; },
     async list(){ return (await all()).filter(r => (r.later || []).length).map(r => ({ id: r.id, at: r.at, later: r.later })); },
     async give(id, item, help){
       let rec = await M().records.get(TYPE, id); if (!rec) return;
@@ -66,9 +70,11 @@ const LIFE = {
       else if (first.what === 'comment' || first.what === 'reply'){
         const seen = (rec.comments || []).filter(c => (c.at || 0) <= first.at);
         const thread = seen.map(c => `${c.by === 'her' ? '她' : '你'}: ${c.text}`).join('\n');
+        // the third argument is what the turn door's ask comment carries for a mind outside (the post, the thread)
+        const door = { post: { id: String(rec.id), by: first.what === 'comment' ? 'her' : 'him', text: rec.text }, thread: seen.map(c => ({ who: c.by === 'her' ? 'her' : 'him', text: c.text })) };
         const r = first.what === 'comment'
-          ? await help.ask(COMMENT_RULE, `${help.clock(first.at)}\n\nHer post: ${rec.text}${thread ? `\n\nThe comments so far:\n${thread}` : ''}`)
-          : await help.ask(REPLY_RULE, `${help.clock(first.at)}\n\nYour post: ${rec.text}\n\nThe comments so far:\n${thread}`);
+          ? await help.ask(COMMENT_RULE, `${help.clock(first.at)}\n\nHer post: ${rec.text}${thread ? `\n\nThe comments so far:\n${thread}` : ''}`, door)
+          : await help.ask(REPLY_RULE, `${help.clock(first.at)}\n\nYour post: ${rec.text}\n\nThe comments so far:\n${thread}`, door);
         if (!help.still()) return;
         const fresh = (await M().records.get(TYPE, id)) || rec;
         rec = Object.assign({}, fresh, { later: (fresh.later || []).filter(l => l.at !== first.at) });
@@ -138,30 +144,31 @@ ModuApps.register({
       const list = el.querySelector('.list'); if (list && top) list.scrollTop = top;
       el.querySelector('#a-moments-write').onclick = () => compose({ title: T('app.moments.write'), placeholder: T('app.moments.mine'), button: T('app.moments.publish'), draft: 'moments.post' }, async text => {
         // her own post: saved and shown at once; he sees it later, on his own time
-        const at = nowMs(), rec = { id: at.toString(36) + Math.random().toString(36).slice(2, 6), by:'her', text, liked:false, comments:[], at };
+        const at = nowMs(), rec = { id: at.toString(36) + Math.random().toString(36).slice(2, 6), by:'her', text, liked:false, comments:[], at }, R = his();   // His copy, bound now
         posts = [rec].concat(posts); draw();
         await mine().put(TYPE, { id: rec.id, at, by:'her', text }, { app:'moments' });   // hers, whoever is open
         if (!name()) return;                                                                // no one to see it yet
-        const saved = await core.records.put(TYPE, rec, { app:'moments' });                  // his copy: he saw it
-        if (life()) await life().react(saved.id, 'post', 'moments');
+        const saved = await R.put(TYPE, rec, { app:'moments' });                             // his copy: he saw it
+        if (life() && stillOn(R)) await life().react(saved.id, 'post', 'moments');
       });
       el.querySelectorAll('[data-like]').forEach(b => b.onclick = async () => {
         const p = posts.find(x => x.id === b.dataset.like); if (!p) return;
         p.liked = !p.liked; draw();
-        const cur = (await core.records.get(TYPE, p.id)) || p;
-        await core.records.put(TYPE, Object.assign({}, cur, { liked: p.liked }), { app:'moments' });
+        const R = his();   // His folder, bound at the tap
+        const cur = (await R.get(TYPE, p.id)) || p;
+        await R.put(TYPE, Object.assign({}, cur, { liked: p.liked }), { app:'moments' });
       });
       el.querySelectorAll('[data-comment]').forEach(b => b.onclick = () => {
         const p = posts.find(x => x.id === b.dataset.comment); if (!p) return;
         compose({ title: T('app.moments.comment'), placeholder: T('app.moments.placeholder'), button: T('app.moments.send'), rows: 3, draft: 'moments.comment.' + p.id }, async text => {
           // her comment: shown the moment she sends it; his answer, if any, comes later on its own
-          const c = { by:'her', text, at: nowMs() };
+          const c = { by:'her', text, at: nowMs() }, R = his();   // His folder, bound when she sends
           p.comments = (p.comments || []).concat(c); draw();
           // on her own post that he has no copy of (another companion was open when she posted): his copy starts now
-          const cur = (await core.records.get(TYPE, p.id)) || (p.by === 'her' ? { id: p.id, at: p.at, by:'her', text: p.text, liked:false, comments:[] } : p);
+          const cur = (await R.get(TYPE, p.id)) || (p.by === 'her' ? { id: p.id, at: p.at, by:'her', text: p.text, liked:false, comments:[] } : p);
           const has = (cur.comments || []).some(x => x.by === 'her' && x.at === c.at && x.text === text);
-          const saved = await core.records.put(TYPE, Object.assign({}, cur, { comments: has ? cur.comments : (cur.comments || []).concat(c) }), { app:'moments' });
-          if (life()) await life().react(saved.id, p.by === 'her' ? 'post' : 'comment', 'moments');
+          const saved = await R.put(TYPE, Object.assign({}, cur, { comments: has ? cur.comments : (cur.comments || []).concat(c) }), { app:'moments' });
+          if (life() && stillOn(R)) await life().react(saved.id, p.by === 'her' ? 'post' : 'comment', 'moments');
         });
       });
     }

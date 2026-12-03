@@ -303,13 +303,16 @@ async function like(on){
 }
 
 // ---- his 歌单 (his folder, `songlist`): the songs he ♥ ----
-async function hisHas(title, artist){ try { return (await M().records.list(HIS)).some(r => r.title === title && (r.artist || '') === (artist || '')); } catch { return false; } }
-async function hisLike(s){
+async function hisHas(title, artist, R = M().records){ try { return (await R.list(HIS)).some(r => r.title === title && (r.artist || '') === (artist || '')); } catch { return false; } }
+async function hisLike(s, to = null){   // to: the handle taken when the room opened: his list, never the one open when his answer lands
   if (!s || s.hisLiked) return null;
+  if (to && to.gone()) return null;   // removed meanwhile: no folder of his comes back
+  const R = to ? to.records : M().records.bound ? M().records.bound() : M().records;   // His song list
   s.hisLiked = true;
-  if (await hisHas(s.title, s.artist)) { changed(); return null; }
-  const rec = await M().records.put(HIS, { title: s.title, artist: s.artist || '', album: s.album || '', with: userName() }, { app: ID });
-  log('like', `你喜欢${about(s)}，放进了你的歌单`, { id: rec.id, by:'him' }, 'him');
+  if (await hisHas(s.title, s.artist, R)) { changed(); return null; }
+  if (to && to.gone()) return null;
+  const rec = await R.put(HIS, { title: s.title, artist: s.artist || '', album: s.album || '', with: userName() }, { app: ID });
+  if (!to || to.live()) log('like', `你喜欢${about(s)}，放进了你的歌单`, { id: rec.id, by:'him' }, 'him');
   changed();
   return rec;
 }
@@ -319,11 +322,12 @@ async function hisLike(s){
 const moved = new Set();
 async function moveOld(){
   const who = M().currentId || M().store.name; if (!who || moved.has(who)) return 0; moved.add(who);
+  const R = M().records.bound ? M().records.bound() : M().records;   // His folder, bound now: read and removed there
   let n = 0;
-  for (const r of await M().records.list(OLD)){
+  for (const r of await R.list(OLD)){
     try {
       if (!(await mine().get(MINE, r.id))) await mine().put(MINE, Object.assign({}, r, { last: r.at, plays: 1, liked: false }), { app: ID });
-      if (await mine().get(MINE, r.id)) { await M().records.remove(OLD, r.id); n++; }
+      if (await mine().get(MINE, r.id)) { await R.remove(OLD, r.id); n++; }
     } catch(e){ console.error(e); }
   }
   return n;
@@ -388,11 +392,11 @@ function ask(told, s, own){
   const job = r.chain.then(async () => {
     if (!r.s.open) return null;
     let got = null;
-    try { got = await r.s.turn(told(), { max: 300, tags: ['喜欢'] }); }
-    catch(e){ if (!own && r.ctx) r.ctx.toast(r.ctx.T('app.music.toast.noanswer')); return null; }
+    try { got = await r.s.turn(told(), Object.assign({ max: 300, tags: ['喜欢'] }, r.to ? { for: r.to } : {})); }   // for: the room's companion
+    catch(e){ if (!own && r.ctx && !(e && e.code === 'moved') && (!r.to || r.to.live())) r.ctx.toast(r.ctx.T('app.music.toast.noanswer')); return null; }   // moved: she left him; no toast
     const said = spoken(got);
     if (r === room && said) strip('him', said);
-    if (s && likes(got)) await hisLike(s);
+    if (s && likes(got)) await hisLike(s, r.to);
     return said;
   }).finally(() => { r.pending--; if (r === room) changed(); });
   r.chain = job.catch(() => null);
@@ -440,19 +444,21 @@ function state(){
 // ---- the chat's ＋: she shares the song playing; she is in the chat already ----
 async function share(ctx){
   const s = song(); if (!s) return null;
+  const to = M().chatOf ? M().chatOf() : null, opt = to ? { announce:true, to } : { announce:true };   // His chat, bound at her tap
   if (!s.id) await heard(s);
-  await M().appendToChat({ name: userName(), is_user:true, is_name:true, send_date: nowMs(), mes: ctx.T('app.music.chat', { title: s.title }), extra:{ modu_card:{ app: ID, type: MINE, id: s.id } } }, { announce:true });
+  await M().appendToChat({ name: userName(), is_user:true, is_name:true, send_date: nowMs(), mes: ctx.T('app.music.chat', { title: s.title }), extra:{ modu_card:{ app: ID, type: MINE, id: s.id } } }, opt);
+  if (to && !to.live()) return null;   // she left him before his turn was asked: her card is in his chat, his answer is not asked
   const core = M();
   try {
     // a message in the chat: his answer is a chat message too: the core's turn, then into the chat as his
-    const r = core.parseReply((await core.turn(`（小手机里发生的事）她在聊天里把正在放的歌${about(s)}分享给你，想和你一起听。像平时发消息一样回她一两句。`, { max: 300 })).raw);
+    const r = core.parseReply((await core.turn(`（小手机里发生的事）她在聊天里把正在放的歌${about(s)}分享给你，想和你一起听。像平时发消息一样回她一两句。`, Object.assign({ max: 300, app: ID }, to ? { for: to } : {}))).raw);
     const said = core.tidyCJK(r.text || '');
-    if (said && !r.noReply){
-      const his = { name: core.store.name, is_user:false, is_name:true, send_date: nowMs(), mes: said, extra:{ modu_emotion: r.emotion, modu_emotion_from: r.labelled ? 'model' : 'none' } };
+    if (said && !r.noReply && !(to && to.gone())){
+      const his = { name: to ? to.name : core.store.name, is_user:false, is_name:true, send_date: nowMs(), mes: said, extra:{ modu_emotion: r.emotion, modu_emotion_from: r.labelled ? 'model' : 'none' } };
       if (r.inner) his.extra.modu_inner = core.tidyCJK(r.inner);
-      await core.appendToChat(his, { announce:true });
+      await core.appendToChat(his, opt);
     }
-  } catch(e){ ctx.toast(ctx.T('app.music.toast.noanswer')); }
+  } catch(e){ if (!to || to.live()) ctx.toast(ctx.T('app.music.toast.noanswer')); }
 }
 
 // ---- the chat card: her song card; older cards point at records now on her phone (same ids) ----
@@ -567,7 +573,7 @@ ModuApps.register({
     const T = ctx.T;
     withId = (ctx.contact && ctx.contact.id) || M().currentId || ''; withName = (ctx.contact && ctx.contact.name) || M().store.name;
     const s = ctx.session.begin({ title: T('app.music') });
-    const r = room = { s, ctx, n: playing() ? 1 : 0, ms: 0, tick: 0, strip: [], chain: Promise.resolve(), pending: 0, prev: '' };
+    const r = room = { s, ctx, to: M().chatOf ? M().chatOf() : null, n: playing() ? 1 : 0, ms: 0, tick: 0, strip: [], chain: Promise.resolve(), pending: 0, prev: '' };
     lastHold = null; hold();
     // his ♥ is his: the queue may come from a room with someone else
     for (const q of queue) hisHas(q.title, q.artist).then(v => { if (q.hisLiked !== v) { q.hisLiked = v; changed(); } });

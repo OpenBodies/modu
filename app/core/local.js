@@ -1,6 +1,6 @@
 // app/core/local.js: what this device keeps for the core: a small key-value store and the in-browser folder (phone storage).
 // One of the core's files, loaded in the order of app/core/index.json; app/core.js is all of them joined
-// (python -I app/core/join.py). A name from another core file is `core.name` (or taken at the top).
+// (one after the other, byte for byte). A name from another core file is `core.name` (or taken at the top).
 (function(core){
 'use strict';
 const { env } = core;
@@ -26,14 +26,27 @@ async function readKept(dir, n){
 // browser closes it (another tab upgrading, Safari dropping it after the tab was in the background). A transaction
 // that aborts (storage full: the put succeeds, then the commit aborts) rejects; it never hangs. steady(), below, tries
 // such a call again on a fresh connection.
-let dbOpen = null;
+// Nothing here waits for ever (some in-app browsers, 卓易通's Chrome among the suspects, leave an open or a commit
+// Waiting is honest: nothing here gives up on a transaction (once a commit has begun nobody can tell whether it lands, so
+// a clock there could only guess). What may end a wait is the save's first step, storageReady(): before anything of his is
+// written, one small read must answer within SAVE_WAIT. If it does not (an open no answer comes for, or one another tab
+// blocks), the save stops with nothing written, which is then true; that open is let go (the next save opens afresh), and
+// a late answer to it serves whoever was already waiting and is not kept. A blocked open itself is never given up here:
+// it waits while the other tab lets go.
+const SAVE_WAIT = 10000;
+let dbOpen = null, openBlocked = false;
 function idb(){
-  return dbOpen = dbOpen || new Promise((res, rej) => {
+  if (dbOpen) return dbOpen;
+  openBlocked = false;
+  const p = new Promise((res, rej) => {
     const r = indexedDB.open('modu', 2);
     r.onupgradeneeded = () => { const db = r.result; if (!db.objectStoreNames.contains('kv')) db.createObjectStore('kv'); if (!db.objectStoreNames.contains('vfs')) db.createObjectStore('vfs'); };
-    r.onsuccess = () => { const db = r.result; db.onclose = () => { dbOpen = null; }; db.onversionchange = () => { dbOpen = null; db.close(); }; res(db); };
-    r.onerror = () => { dbOpen = null; rej(r.error); };
+    r.onsuccess = () => { const db = r.result; openBlocked = false; const mine = () => dbOpen === p; db.onclose = () => { if (mine()) dbOpen = null; }; db.onversionchange = () => { if (mine()) dbOpen = null; db.close(); }; res(db); };
+    r.onerror = () => { if (dbOpen === p) dbOpen = null; rej(r.error); };
+    r.onblocked = () => { openBlocked = true; };
   });
+  p.pending = true; p.then(() => { p.pending = false; }, () => { p.pending = false; });
+  return dbOpen = p;
 }
 function tx(name, mode, fn, again){ return idb().then(db => new Promise((res, rej) => {
   let t; try { t = db.transaction(name, mode); }
@@ -43,6 +56,21 @@ function tx(name, mode, fn, again){ return idb().then(db => new Promise((res, re
   t.onerror = e => rej((e && e.target && e.target.error) || t.error);
   t.onabort = () => rej(t.error || new DOMException('the write was cut off', 'AbortError'));
 })); }
+// Before a save writes anything: does the storage answer at all? One small read within ms (SAVE_WAIT). → resolves, or
+// rejects with storageError's 'storage-lost' ('no-answer', or 'blocked' when another tab holds the database), nothing
+// written. Only the save asks this; a page's own reads (her list at start) wait as long as the browser takes.
+async function storageReady(ms = SAVE_WAIT){
+  let timer = null;
+  const late = new Promise(r => { timer = setTimeout(() => r('late'), ms); });
+  const read = (async () => { await storage().get('kv', '.modu-ready'); return 'ok'; })().catch(e => e);
+  const r = await Promise.race([read, late]); clearTimeout(timer);
+  if (r === 'ok') return;
+  if (r !== 'late') throw storageError(r, 'write');
+  const blocked = openBlocked;
+  if (dbOpen && dbOpen.pending) dbOpen = null;   // let that open go: the next save opens afresh
+  const e = blocked ? Object.assign(new Error('another tab holds the storage open'), { name: 'BlockedError' }) : new DOMException('the storage gave no answer in ' + ms + ' ms', 'TimeoutError');
+  throw storageError(e, 'write');
+}
 // The device's storage is one small interface, so a host with no IndexedDB can pass its own
 // (setEnv({ storage })): get / put / del / keys on a table ('kv' or 'vfs'), each a Promise. The default is
 // IndexedDB when the runtime has it, else memory (kept for as long as the core runs). Optional:
@@ -98,12 +126,21 @@ function storageError(e, step){
   if (!e) return e;
   const mark = x => { if (step && !x.step){ try { x.step = step; } catch {} } return x; };
   if (e.code === 'storage-full' || e.code === 'storage-lost' || e.code === 'storage-read') return mark(e);
-  const full = isFull(e), lost = !full && CUT_OFF.includes(e.name);
+  const full = isFull(e), blocked = !full && e.name === 'BlockedError', late = !full && e.name === 'TimeoutError', lost = !full && (blocked || late || CUT_OFF.includes(e.name));
   if (!full && !lost) return mark(e);
-  const out = new Error(full ? '手机的存储空间不够了，没有存上。清理一些空间后再试一次' : '没有存上（这次保存被打断了），请再试一次');
-  out.code = full ? 'storage-full' : 'storage-lost'; out.cause = e;
+  // what happened and what to do, claiming no more than is known: 'no-answer' and 'blocked' come only from storageReady,
+  // before anything was written. err.reason says which ('full', 'cut-off', 'no-answer', 'blocked'), for a page's own words
+  const reason = full ? 'full' : blocked ? 'blocked' : late ? 'no-answer' : 'cut-off';
+  const out = new Error(SAVE_WORDS[reason]);
+  out.code = full ? 'storage-full' : 'storage-lost'; out.reason = reason; out.cause = e;
   return mark(out);
 }
+const SAVE_WORDS = {
+  full: '手机的存储空间不够了，没有存上。清理一些空间后再试一次',
+  'cut-off': '没有存上（这次保存被打断了）。请再试一次；还是不行，请在 设置 › 问题报告 里发给我们。这部手机上已有的联系人都还在',
+  'no-answer': '没有存上：手机的存储一直没有回应，这次还什么都没有写。请等一会儿再试一次；还是不行，请在 设置 › 问题报告 里发给我们。这部手机上已有的联系人都还在',
+  blocked: '没有存上：另一个打开着的小手机页面挡住了保存，这次还什么都没有写。请关掉其他小手机页面，再试一次',
+};
 // What is there and would not read (never "no such companion"): her files stay, and the words say to try again
 function readError(e){
   if (!e || e.code === 'storage-read') return e;
@@ -211,5 +248,5 @@ class VDir {
 const phoneRoot = () => new VDir('modu');
 const canPickFolder = () => !!globalThis.showDirectoryPicker;
 
-Object.assign(core, { writeFile, readText, readBlob, readKept, storage, kvSet, kvGet, storageError, readError, saveFailure, storageCheck, VDir, phoneRoot, canPickFolder });
+Object.assign(core, { storageReady, writeFile, readText, readBlob, readKept, storage, kvSet, kvGet, storageError, readError, saveFailure, storageCheck, VDir, phoneRoot, canPickFolder });
 })(globalThis[Symbol.for('modu.core')]);

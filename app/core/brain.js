@@ -1,6 +1,6 @@
 // app/core/brain.js: the brain link: an OpenAI-style call to the model she chose, the connection and card checks.
 // One of the core's files, loaded in the order of app/core/index.json; app/core.js is all of them joined
-// (python -I app/core/join.py). A name from another core file is `core.name` (or taken at the top).
+// (one after the other, byte for byte). A name from another core file is `core.name` (or taken at the top).
 (function(core){
 'use strict';
 const { store, hostFetch, assemble } = core;
@@ -36,13 +36,16 @@ function serviceOf(endpoint){
   return s ? s.id : 'own';
 }
 // A service's "no" in plain words. An Error with .code (one of model / long / key / denied / credit / policy /
-// address / nolist / busy / server / net / thought / filtered / empty / noaddress / other: the page's words are words.txt
+// address / nolist / busy / server / net / thought / filtered / empty / noaddress / notmodel / other: the page's words are words.txt
 // model.err.<code>), .status (the HTTP number, or 0) and .detail (what the service said, whole, for 复制原文; never her key).
 // Its message stays a plain Chinese sentence, for a host with no words file and for the developer's line under a chat.
 const ERR_TEXT = { model:'模型名可能不对', long:'要发的内容太长，这个模型装不下', key:'API key 不对', denied:'模型服务拒绝了这个请求',
   credit:'模型服务那边没有余额了，或者 key 的额度用完了', policy:'OpenRouter 的隐私设置不让用这个模型', address:'地址不对', nolist:'这个服务没有给出模型列表', busy:'太频繁了，模型服务在限流', server:'模型服务那边出了问题',
   net:'连不上模型服务', thought:'模型只想了没说话', filtered:'模型服务把这次回复拦下了', empty:'模型服务的回复里没有文字',
-  noaddress:'还没有设置模型', other:'模型服务回了一个错误' };
+  noaddress:'还没有设置模型', other:'模型服务回了一个错误',
+  // the address answers, but not as a model service: a 404 or 405 that is not about a model, or a web page (a
+  // static site answers its own /v1 so). Before, this was 'address' (地址不对), which sent her looking for a typo
+  notmodel:'这个地址有回应，但不是模型服务' };
 function modelError(code, status, detail){
   const e = new Error(ERR_TEXT[code] || ERR_TEXT.other); e.code = ERR_TEXT[code] ? code : 'other'; e.status = status || 0; e.detail = String(detail || '').slice(0, 4000);
   return e;
@@ -63,7 +66,7 @@ function codeOf(status, body, list){
   if (status === 413) return 'long';
   if (status === 400 || status === 422) return long ? 'long' : key ? 'key' : credit ? 'credit' : status === 400 || /model/i.test(b) ? 'model' : 'other';
   if (status === 404 && /data policy|privacy/i.test(b)) return 'policy';
-  if (status === 404 || status === 405) return list ? 'nolist' : /model|endpoints? found/i.test(b) && !/<html/i.test(b) ? 'model' : 'address';
+  if (status === 404 || status === 405) return list ? 'nolist' : /model|endpoints? found/i.test(b) && !/<html/i.test(b) ? 'model' : 'notmodel';
   if (status >= 500) return 'server';
   return 'other';
 }
@@ -105,7 +108,17 @@ function scrub(detail, settings){
 // One exception, for a job that reads a whole answer from a DeepSeek model: DeepSeek V4 and V4.1 think by default, at high effort,
 // and no room we give is sure to be enough, so the job says reasoning_effort: 'none' (the one field DeepSeek's API and OpenRouter
 // both take for "no thinking"). A service that refuses it (400, 422) is asked again without it.
+// Every call that fails with a code is also told as the core event 'modelerror' { code, status, own, at } (no detail, no
+// key): the page tells her what happened and what to do next while her own message is waiting (her chat turn), and a
+// report can count them. A listener that throws does not stop the call's own error.
 async function callModel(settings, messages, extra={}){
+  try { return await askModel(settings, messages, extra); }
+  catch(e){
+    if (e && e.code) { try { core.emit('modelerror', { code: e.code, status: e.status || 0, own: !!extra.own, at: Date.now() }); } catch {} }
+    throw e;
+  }
+}
+async function askModel(settings, messages, extra){
   const endpoint = String(settings.endpoint || '').trim().replace(/\/+$/, ''), model = String(settings.model || '').trim();   // as saved
   if (!endpoint) throw modelError('noaddress');
   let noThinking = !!extra.whole && /deepseek/i.test(model);
@@ -116,7 +129,7 @@ async function callModel(settings, messages, extra={}){
     if (noThinking && (r.status === 400 || r.status === 422)) { noThinking = false; return ask(max); }
     const body = scrub(await r.text().catch(() => ''), settings);
     if (!r.ok) throw modelError(codeOf(r.status, body), r.status, `HTTP ${r.status} ${body}`);
-    let j; try { j = JSON.parse(body); } catch { throw modelError('address', r.status, `HTTP ${r.status} ${body}`); }   // a web page, not a model service
+    let j; try { j = JSON.parse(body); } catch { throw modelError('notmodel', r.status, `HTTP ${r.status} ${body}`); }   // a web page, not a model service
     if (j && j.error && !(j.choices && j.choices.length)) { const st = Number(j.error.code) || 0; throw modelError(st ? codeOf(st, body) : 'other', st, `HTTP ${r.status} ${body}`); }
     return Object.assign(replyText(j), { body });
   };
@@ -146,7 +159,7 @@ async function listModels(settings){
   catch(e){ throw modelError('net', 0, scrub((e && e.message) || e, settings)); }
   const body = scrub(await r.text().catch(() => ''), settings);
   if (!r.ok) throw modelError(codeOf(r.status, body, true), r.status, `HTTP ${r.status} ${body}`);
-  let j; try { j = JSON.parse(body); } catch { throw modelError('address', r.status, `HTTP ${r.status} ${body}`); }
+  let j; try { j = JSON.parse(body); } catch { throw modelError('notmodel', r.status, `HTTP ${r.status} ${body}`); }
   const list = Array.isArray(j) ? j : Array.isArray(j && j.data) ? j.data : Array.isArray(j && j.models) ? j.models : null;
   if (!list) throw modelError('nolist', r.status, `HTTP ${r.status} ${body}`);
   const per = v => { const n = Number(v); return v !== '' && v != null && Number.isFinite(n) && n >= 0 ? Math.round(n * 1e9) / 1e3 : null; };   // per token → per million

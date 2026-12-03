@@ -1,0 +1,7 @@
+{
+  "name": "modu-home",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Her own home server for Modu (home 0.1): a Cloudflare Worker, or Node on her own PC. No dependencies.",
+  "type": "module"
+}

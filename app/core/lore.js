@@ -1,6 +1,6 @@
 // app/core/lore.js: 世界书 (lorebook) entries: read both card shapes, match keys against the chat, and the timing set (chance, groups, sticky / cooldown / delay, recursion).
 // One of the core's files, loaded in the order of app/core/index.json; app/core.js is all of them joined
-// (python -I app/core/join.py). A name from another core file is `core.name` (or taken at the top).
+// (one after the other, byte for byte). A name from another core file is `core.name` (or taken at the top).
 (function(core){
 'use strict';
 
@@ -187,5 +187,13 @@ function solarTerm(t){
   return '';
 }
 
-Object.assign(core, { loreEntries, cardLore, loreActive, loreSelect, loreHash, lunarDate, solarTerm });
+// the 世界书 Modu reads for the open companion, for a reader (档案): [{ from: 'card' | 'hers' | 'folder', name, entries: [{ title, keys, content }] }]
+function loreBooks(){
+  const c = core.store.card || {}, inCard = [].concat((c.extensions && c.extensions.modu && c.extensions.modu.lore) || []).filter(b => b && typeof b === 'object');
+  const names = new Set(inCard.map(b => String(b.name || ''))), beside = core.folderData && Array.isArray(core.folderData.lore) ? core.folderData.lore.filter(b => b && !names.has(String(b.name || ''))) : [];
+  const read = (from, b) => ({ from, name: String(b.name || ''), entries: loreEntries(b).map(e => ({ title: e.comment, keys: e.keys.slice(), content: e.content })) });
+  return [].concat(c.character_book ? [read('card', c.character_book)] : [], inCard.map(b => read('hers', b)), beside.map(b => read('folder', b))).filter(b => b.entries.length);
+}
+
+Object.assign(core, { loreEntries, cardLore, loreActive, loreSelect, loreHash, lunarDate, solarTerm, loreBooks });
 })(globalThis[Symbol.for('modu.core')]);

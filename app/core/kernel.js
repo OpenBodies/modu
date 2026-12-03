@@ -1,6 +1,6 @@
 // app/core/kernel.js: the event bus every part talks through (on / emit), the product defaults, small text helpers.
 // One of the core's files, loaded in the order of app/core/index.json; app/core.js is all of them joined
-// (python -I app/core/join.py). A name from another core file is `core.name` (or taken at the top).
+// (one after the other, byte for byte). A name from another core file is `core.name` (or taken at the top).
 //
 // ModuCore, the core of Modu 小手机: all of the logic, so a UI can sit on top without holding any.
 // Plain script, no build step: it defines window.ModuCore. Nothing here touches the DOM except the

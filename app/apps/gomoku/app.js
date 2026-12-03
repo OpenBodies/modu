@@ -79,11 +79,13 @@ const RESULT = { her: '她赢了', him: '你赢了', draw: '和棋', resign: '�
 
 // ---- this visit: the session open now and the games in it ----
 let cur = null, visit = null;   // visit: { her, him, draw, games, live: the game on the board }
-async function turn(told, o){ return cur ? await cur.turn(told, o) : await M().turn(told, o); }
+async function turn(told, o){ return cur ? await cur.turn(told, o) : await M().turn(told, Object.assign({ app: ID }, o)); }   // app: for the turn door
 // one line into the event log (s.log: logEvent with the session id)
 // (s: the session the game was played in, so a line written as she leaves still carries its id)
-function log(what, line, detail, s = cur){
+// b: the companion the game was with, bound when it ended: away, the line goes into HIS day log
+function log(what, line, detail, s = cur, b = null){
   const e = { who: 'both', what, line, detail };
+  if (b && b.to && !b.to.live()) return b.to.gone() ? Promise.resolve(null) : M().logEvent(Object.assign({ app: ID, title: '五子棋' }, e), { to: b.to }).catch(err => console.error(err));
   return (s ? s.log(e) : M().logEvent(Object.assign({ app: ID, title: '五子棋' }, e))).catch(err => console.error(err));
 }
 function hold(){
@@ -98,8 +100,8 @@ function words(t){
 function newGame(n){ return { id: newId(), n, first: n % 2 ? 'her' : 'him', moves: [], picked: [], said: [], winner: '' }; }
 const hisColor = g => g.first === 'him' ? BLACK : WHITE;
 const whoseTurn = g => (g.moves.length % 2 ? WHITE : BLACK) === hisColor(g) ? 'him' : 'her';
-function save(g){
-  return M().records.put(TYPE, { id: g.id, kind: 'game', session: cur ? cur.id : '', n: g.n, first: g.first, moves: g.moves, picked: g.picked, said: g.said, winner: g.winner }, { app: ID }).catch(e => console.error(e));
+function save(g, R = M().records){
+  return R.put(TYPE, { id: g.id, kind: 'game', session: cur ? cur.id : '', n: g.n, first: g.first, moves: g.moves, picked: g.picked, said: g.said, winner: g.winner }, { app: ID }).catch(e => console.error(e));
 }
 
 // his move: → { move, picked: 'model' | 'auto', text, inner }
@@ -108,7 +110,7 @@ async function hisMove(g, ctx){
   const last = g.moves.length ? pointName({ r: g.moves[g.moves.length - 1][0], c: g.moves[g.moves.length - 1][1] }) : '';
   let move = null, text = '', inner = '';
   try {
-    const r = await turn(TOLD.move(b, his, last, cands.map(pointName).join('、')), { inner: true, max: 300, tags: ['落子'] });
+    const r = await turn(TOLD.move(b, his, last, cands.map(pointName).join('、')), { inner: true, max: 300, tags: ['落子'], for: M().chatOf ? M().chatOf() : null });   // for: his handle, taken here before the turn's await
     const p = parseMove(r.tags && r.tags['落子']);
     if (p && at(b, p.r, p.c) === EMPTY) move = p;
     if (!r.noReply) text = words(r.text);
@@ -117,18 +119,20 @@ async function hisMove(g, ctx){
   return { move: move || cands[0], picked: move ? 'model' : 'auto', text, inner };
 }
 // the game is over: tally it, ask him for one line (unless his own winning move already said one), log it
+// Whose game it is, taken when it ends (before any await): his chat handle and his records
+const bindHis = () => { const c = M(), to = c.chatOf ? c.chatOf() : null; return { to, R: to ? to.records : c.records, here: () => !to || to.live() }; };
 async function finish(g, winner, ctx){
-  const s = cur;
+  const s = cur, b = bindHis();
   g.winner = winner;
   if (visit && visit.live === g){ visit[winner === 'resign' ? 'him' : winner]++; visit.games++; }
   let react = '';
-  if (winner !== 'him'){
-    try { const r = await turn(TOLD.end(RESULT[winner], g.moves.length), { inner: true, max: 200 }); if (!r.noReply) react = words(r.text); if (react) g.said.push({ at: g.moves.length, text: react, inner: r.inner || '' }); }
-    catch(e){ if (ctx && ctx.toast) ctx.toast(ctx.T('app.gomoku.toast.noanswer')); }
+  if (winner !== 'him' && b.here()){
+    try { const r = await turn(TOLD.end(RESULT[winner], g.moves.length), { inner: true, max: 200, for: b.to }); if (!r.noReply) react = words(r.text); if (react) g.said.push({ at: g.moves.length, text: react, inner: r.inner || '' }); }
+    catch(e){ if (ctx && ctx.toast && b.here()) ctx.toast(ctx.T('app.gomoku.toast.noanswer')); }
   }
-  await save(g);
+  if (!(b.to && b.to.gone())) await save(g, b.R);
   const said = react || (g.said.length && g.said[g.said.length - 1].at === g.moves.length ? g.said[g.said.length - 1].text : '');
-  await log('game', `五子棋第${g.n}局：${g.first === 'her' ? '她执黑先下' : '你执黑先下'}，${g.moves.length}手，${RESULT[winner]}` + (said ? `；你说「${clip(said, 40)}」` : ''), { id: g.id, winner, moves: g.moves.length }, s);
+  await log('game', `五子棋第${g.n}局：${g.first === 'her' ? '她执黑先下' : '你执黑先下'}，${g.moves.length}手，${RESULT[winner]}` + (said ? `；你说「${clip(said, 40)}」` : ''), { id: g.id, winner, moves: g.moves.length }, s, b);
   return react;
 }
 

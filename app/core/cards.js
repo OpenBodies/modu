@@ -1,6 +1,6 @@
 // app/core/cards.js: cards: what came beside the card in its folder, calibration into params.json, chapters from alternate greetings, the card as it came back out, the parts never used here, his pronoun read from the card, and the facts "current state".
 // One of the core's files, loaded in the order of app/core/index.json; app/core.js is all of them joined
-// (python -I app/core/join.py). A name from another core file is `core.name` (or taken at the top).
+// (one after the other, byte for byte). A name from another core file is `core.name` (or taken at the top).
 (function(core){
 'use strict';
 const { emit, store, clone, clip, now, readText, readBlob, writeFile, listeners, records, params, PARAMS_FORMAT, pronouns, appendToChat } = core;

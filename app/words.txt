@@ -510,10 +510,14 @@ settings.key.foot = API key 只存在这台设备上，只发给你选的模型�
 # the model service by name; under it, one line on where to get a key (model.how.<id>)
 model.service = 服务
 model.svc.pick = 选模型服务
+# walk: shown in a healthy first turn, in the sheet, before his reply
 model.svc.openrouter = OpenRouter
+# walk: shown in a healthy first turn, in the sheet, before his reply
 model.svc.deepseek = DeepSeek
+# walk: shown in a healthy first turn, in the sheet, before his reply
 model.svc.siliconflow = 硅基流动 SiliconFlow
 model.svc.own = 自己填
+# walk: shown in a healthy first turn, in the sheet, before his reply
 model.how.openrouter = 在 openrouter.ai 登录，到 Keys 页新建一个 key。用付费模型要先在 Credits 页充值
 model.how.deepseek = 在 platform.deepseek.com 登录，到 API keys 页新建一个 key。要先充值才能用
 model.how.siliconflow = 在 cloud.siliconflow.cn 登录，到 API 密钥页新建一个 key
@@ -585,7 +589,7 @@ settings.import.same.again = 再导入一个
 settings.import.err.zip-broken = 备份文件坏了（可能没有下载完整），请重新导出一份
 settings.import.err.no-companion = 这个文件里没有角色
 settings.import.err.storage-full = 手机的存储空间不够了，没有存上。清理一些空间后再试一次
-settings.import.err.storage-lost = 没有存上，请再试一次
+settings.import.err.storage-lost = 没有存上（这次保存被打断了）。请再试一次；还是不行，请在 设置 › 问题报告 里发给我们。这部手机上已有的联系人都还在
 settings.import.err.unfinished = 这个备份没有导完，请再试一次
 settings.import.err.other = 这个文件打不开，可能不是小手机的备份
 # said once after she moves her own companion in, when the phone may clear him ({name} his name)
@@ -1554,4 +1558,526 @@ app.peek.empty.mail = 还没有信
 app.peek.shop.own = 我买的
 app.peek.food.own = 我点的
 # the chat's top bar while a reply of his is coming in
+# walk: shown in a healthy first turn, in the chat header, while his reply comes
 chat.typing = 对方正在输入…
+
+# Blocks for work in progress: new names go only inside their own block below, and no line is renamed, moved or
+# deleted. Where a line sits has no meaning; each heading is renamed for its feature once the work is in.
+
+# ===== the door: an outside mind =====
+# his mind lives outside Modu (his own brain); {name} = his name
+door.unsupported = {name}那边还不会这个，聊天照常。
+door.refused.day = {name}今天不想排日程。
+door.refused = {name}说不了：{why}
+door.version = {name}那边和小手机说不上话（版本对不上），先不发消息给他。
+door.memory = {name}的记忆在他自己那里，小手机不替他记。
+# ----- end: the door -----
+
+# ===== model setup: no model yet, and what went wrong =====
+# her first message with no model yet: one sheet asks for one in plain words ({name} = his name). Nothing is sent
+# until a model answers; what she typed stays in the box and goes once it does.
+# walk: shown in a healthy first turn, in the sheet, before his reply
+first.model.title = 还差一步：给{name}接上一个模型
+# walk: shown in a healthy first turn, in the sheet, before his reply
+first.model.text = {name}要靠一个 AI 模型才能回你的消息。Modu 自己不带模型：请选一个模型服务，再填上你在那个服务拿到的 API key。
+# walk: shown in a healthy first turn, in the sheet, before his reply
+first.model.svc = 1. 选一个模型服务
+# walk: shown in a healthy first turn, in the sheet, before his reply
+first.model.key = 2. 填上 API key
+# walk: shown in a healthy first turn, in the sheet, before his reply
+first.model.key.ph = 在这里粘贴 API key
+# walk: shown in a healthy first turn, in the sheet, before his reply
+first.model.model = 3. 选一个模型
+# walk: shown in a healthy first turn, in the sheet, before his reply
+first.model.pick = 拉取模型列表
+# walk: shown in a healthy first turn, in the sheet, before his reply
+first.model.model.ph = 或者直接填模型名
+# walk: shown in a healthy first turn, in the sheet, before his reply
+first.model.go = 连接，然后发送
+first.model.go.nomsg = 连接
+# walk: shown in a healthy first turn, in the sheet, before his reply
+first.model.working = 正在连接…
+# walk: shown in a healthy first turn, in the toast, before his reply
+first.model.ok = 已连上，可以聊天了
+# walk: shown in a healthy first turn, in the sheet, before his reply
+first.model.more = 自己填地址，或者用别的服务：去设置
+# walk: shown in a healthy first turn, in the sheet, before his reply
+first.model.later = 以后再说
+# walk: shown in a healthy first turn, in the sheet, before his reply
+first.model.need.svc = 请先选一个模型服务
+first.model.need.key = 请先填上 API key
+first.model.need.model = 请选一个模型，或者填上模型名
+# walk: shown in a healthy first turn, in the sheet, before his reply
+first.model.remember = 在这台设备上记住
+# walk: shown in a healthy first turn, in the sheet, before his reply
+first.model.remember.on = 开着：模型和 API key 存在这台设备上，下次打开不用再填
+first.model.remember.off = 关着：模型和 key 不存，下次打开要重新选、重新粘贴 key
+first.model.nolocal = 之前存的模型设置在这个网站用不了（这个网站没有自带模型）。请在下面选一个模型服务，填上 key，就能接着聊：
+first.model.asking = 正在看看这个网站有没有自带模型…
+# 设置 → 模型 with no model chosen yet
+model.svc.none = 还没选
+model.how.none = 先选一个模型服务，它的地址会自己填好
+# the address answers, but not as a model service (a 404, or a web page)
+model.err.notmodel = 这个地址有回应，但它不是模型服务（回来的是网页或 404）。请选一个模型服务，或者改成服务给你的地址
+# her message did not reach him: what happened (model.err.<code>), then what to do next
+chat.fail.title = {name}没收到这条消息
+chat.fail.next.setup = 请去设置里改好，再发一条，{name}会连同这条一起收到。
+chat.fail.next.net = 请检查网络（Wi-Fi 或流量）有没有连上，连上以后再发一条，{name}会连同这条一起收到。网络没问题的话，可能是模型服务没有开着，或者它不让这个网页连它：请去设置里点「测试连接」看看。
+chat.fail.next.later = 请稍后再发一条，{name}会连同这条一起收到。
+chat.fail.next.again = 请再发一条试试，或者在设置里换一个模型。
+chat.fail.setup = 去设置模型
+chat.fail.ok = 知道了
+
+# ----- end: model setup -----
+
+# ===== import: openings, what came in, a save that stalls =====
+import.items.go = 导入
+import.items.n = {n} 个文件
+import.items.done = 「{file}」导入好了
+import.items.failed = 「{file}」没有导入进去，请再试一次
+import.do.unknown = 。小手机能导入：角色卡（png、json）、酒馆的聊天记录（jsonl）、人设（txt、docx、json）和记忆（md、txt）。请换一个这样的文件再选
+import.do.empty = 。请换一个有内容的文件再选
+import.do.no.chat = 。请选酒馆导出的聊天记录（.jsonl）
+import.do.broken.json = 。请重新下载或导出一次再选
+import.do.not.png = 。请选原来的角色卡文件
+import.do.big = 。请换一个小一点的文件，或在电脑上搬家
+import.why.docx = 「{file}」是 Word 文件，但这里读不出里面的文字（可能加了密码）。请在 Word 或 WPS 里把文字另存为 .txt，再选那个 .txt
+import.why.docx.big = 「{file}」里的文字太多了，不像一份人设，这里没有读完。请只把人设那部分另存为 .txt，再选那个 .txt
+import.saving.slow = 还在存：这部手机的存储很慢。等着的话，存好了他会自己出现；也可以先离开这一页，或关掉、刷新页面：不会留下半个他，下次打开时没存完的会自己收拾掉，存好了的他会在聊天里，没在的话请重新搬一次
+import.kind.late = 「{file}」也可能是另一种文件（比如美化包），但认它的部分没有及时回答，这次按平常的文件读了。如果不对，请再选一次这个文件
+import.card.from.persona = 来自 你的人设文件「{file}」
+import.as.persona = 「{file}」其实是他的人设
+import.as.memory = 「{file}」其实是我们的记忆
+import.used = 用上了：{parts}
+import.part.description = 设定
+import.part.personality = 性格
+import.part.scenario = 场景
+import.part.mes.example = 对话示例
+import.part.system.prompt = 系统提示
+import.part.post.history.instructions = 补充指令
+import.part.first.mes = 开场白
+import.part.lore = 卡里的世界书 {n} 条
+import.used.nopersona = 这张卡没有写他的设定和性格：他会不知道自己是谁。请换一张写了设定的卡，或用「新建一个」写几句
+import.openings.line = 开场白 {n} 个：从第 {k} 个开始，其他的原样留在卡里
+import.open.ask = 这张卡有 {n} 个开场白，选一个开始
+import.open.foot = 没选的开场白都原样留在卡里，导出时一起带走
+import.open.n = {n}.
+import.open.you = 你
+# ----- end: import -----
+
+# ===== 美化包: export, install, the trial =====
+# 美化 › 我的外观: a saved look out as one file (导出美化包), a file back in (导入美化包), and undo
+beauty.pack.export = 导出美化包
+beauty.pack.export.hint = 把这个外观存成一个文件，可以发给朋友，也可以以后自己装回来。壁纸和自定义 CSS 都在里面。
+beauty.pack.export.title = 名字（最多 12 个字）
+beauty.pack.export.author = 作者
+beauty.pack.export.terms = 使用条款
+beauty.pack.export.terms.default = 可自用，可改了自己用；不可倒卖，不可放进付费群。
+beauty.pack.export.go = 导出
+beauty.pack.export.done = 已导出「{file}」
+beauty.pack.export.ready = 「{file}」准备好了，存到「文件」里就行
+beauty.pack.export.fail = 导出没成功：
+beauty.pack.reading = 正在读这个文件…
+beauty.pack.item = 美化包「{name}」
+beauty.pack.ask = 装上这个美化包？
+beauty.pack.by = 作者：{author}
+beauty.pack.terms = 条款：{terms}
+beauty.pack.notours = 不是 Modu 出的
+beauty.pack.mature = 做的人标了：不是所有人都适合看。
+beauty.pack.change = 装上会换掉你现在的皮肤、夜间、气泡、字体、壁纸和自定义 CSS。现在的外观会先存成「安装前」，随时能换回来。
+beauty.pack.install = 安装
+beauty.pack.no = 不装
+beauty.pack.before = 安装前
+beauty.pack.done = 已换上「{name}」
+beauty.pack.done.cut = 已换上「{name}」。自定义 CSS 里有 {n} 处会改到手机外面，已经去掉
+beauty.pack.undo = 撤销
+beauty.pack.undone = 已换回安装前的外观
+beauty.pack.undone.kept = 已撤销。你后来改过外观，所以现在的外观没有动
+beauty.pack.undone.auto = 没有点「保留」，已换回安装前的外观
+beauty.pack.undone.auto.kept = {n} 秒里没有点「保留」，所以换回来了。「{name}」还在「我的外观」里，想用的时候点它就能换上。
+beauty.pack.trial = 已换上「{name}」。看得清、点得到就点「保留」；不点的话 {n} 秒后自动换回安装前。
+beauty.pack.keep = 保留
+beauty.pack.kept = 已保留「{name}」
+beauty.pack.notnow = 没有装这个美化包
+beauty.pack.store = 没能存下来，外观已经换回原来的了。手机的存储空间可能满了
+beauty.pack.room.title = 我的外观满了
+beauty.pack.room = 我的外观最多存 {max} 个。装上这个美化包会挤掉最早的：{names}。
+beauty.pack.room.go = 仍然安装
+beauty.pack.remove = 移除美化包
+beauty.pack.removed = 已移除，换回了安装前的外观
+beauty.pack.removed.kept = 已移除。你后来改过外观，现在的外观没有动
+beauty.pack.full = 空间满了，装不下。可以先在「我的外观」里删掉几个，或者换一张小一点的壁纸
+beauty.pack.bad = 这个文件装不了
+beauty.pack.bad.more = 还有 {n} 个问题
+beauty.pack.bad.notpack = 这个文件不是美化包。人物卡和聊天记录请在「搬家」里导入
+beauty.pack.bad.shape = 这不是一个美化包文件，或者文件坏了
+beauty.pack.bad.format = 这个美化包需要新版 Modu
+beauty.pack.bad.requires = 这个美化包需要新版 Modu
+beauty.pack.bad.min-modu = 这个美化包需要新版 Modu
+beauty.pack.bad.kind = 这不是美化包
+beauty.pack.bad.kind-later = 这个版本还用不了这种文件
+beauty.pack.bad.fingerprint = 文件内容和它写的指纹对不上，可能在路上被改坏了
+beauty.pack.bad.fingerprint-prefix = 这个文件的指纹这个版本认不出
+beauty.pack.bad.size = 文件内容的大小和它写的对不上，可能在路上被改坏了
+beauty.pack.bad.too-big = 文件太大了，美化包最多 3 MB
+beauty.pack.bad.label-too-big = 文件的说明部分太大了
+beauty.pack.bad.id = 文件里的编号格式不对
+beauty.pack.bad.id-ours = 它说自己是 Modu 出的，可 Modu 的清单里没有它
+beauty.pack.bad.id-reserved = 这个编号不能用
+beauty.pack.bad.needs = 美化包不能要权限，这个文件要了
+beauty.pack.bad.wants = 美化包不能要权限，这个文件要了
+beauty.pack.bad.with-him = 美化包里不能有这一项
+beauty.pack.bad.state = 这个美化包已经下架，或者还没上架
+beauty.pack.bad.picture = 里面的壁纸不是一张图片
+beauty.pack.bad.address = 里面有网址或代码，美化包不能带
+beauty.pack.bad.css-too-long = 里面的自定义 CSS 太长了
+beauty.pack.bad.package = 文件里的内容格式不对
+beauty.pack.bad.version = 文件的版本号格式不对
+beauty.pack.bad.title = 文件缺少名字
+beauty.pack.bad.words = 文件的介绍格式不对
+beauty.pack.bad.notes = 文件的更新说明格式不对
+beauty.pack.bad.author = 文件缺少作者
+beauty.pack.bad.terms = 文件缺少使用条款
+beauty.pack.bad.key = 文件里有不允许出现的名字
+beauty.pack.bad.other = 这个文件读不出来
+
+# ----- end: 美化包 -----
+
+# ===== home on small screens, the lock tap =====
+
+# ----- end: home on small screens, the lock tap -----
+
+# ===== 问题报告 =====
+# 问题报告 (app/screens/report.js): what a tester sends us when something goes wrong; the report itself is the core's (report.js)
+report.title = 问题报告
+report.row = 问题报告
+report.lead = 小手机出了问题，就把这份报告发给我们。里面只有你用的上网 App、版本、存储的情况、最近的报错和你的测试码；没有聊天、角色卡、密钥和模型地址。
+report.code = 测试码
+report.code.none = 没有
+report.code.ask = 填一次测试码，我们就知道这份报告是谁的。测试码是我们发给你的，比如 T01。不要填 QQ 号或昵称。
+report.code.place = 比如 T01
+report.code.save = 保存测试码
+report.code.skip = 我没有测试码
+report.code.bad = 测试码是字母加数字，比如 T01
+report.code.saved = 测试码记好了
+report.check = 自检
+report.check.sub = 看看这个上网 App 能不能跑小手机、能不能存东西
+report.check.none = 还没做过：点这里做一次，做完会放进报告
+report.check.at = {at} 做过 · {no} 项不行
+report.making = 正在整理……
+report.fail = 这份报告没整理出来，请再点一下；还不行就去「自检」，把那一页的文字复制给我们
+report.copy = 复制报告
+report.send = 发送报告
+report.copied = 复制好了，发到群里给我们
+report.hold = 请长按上面的文字复制
+report.sent = 发出去了，谢谢
+report.send.fail = 没发出去：再点一下按钮会复制报告，请发到群里给我们
+report.noinbox = 现在还没有收件箱：点一下会复制报告，再发到群里给我们。
+report.none = 这个小手机的核心没有问题报告这一块。可以先做一次自检，把结果复制给我们。
+
+# ----- end: 问题报告 -----
+
+# ===== the chat screen: the door's words =====
+# his mind (outside) refused her turn and gave no reason: a grey line in the chat, the phone's words, never his bubble
+chat.door.refused = {name}这次没有接这句话。
+# his reply held only a card's own machinery (a status panel, a variable update): nothing of it can be shown as his words
+chat.raw.empty = {name}这条回复里没有能显示的话。
+# ----- end: the chat screen -----
+
+# ===== logs and memory: where a turn came from, the queue while he is away =====
+memory.wait.title = 在等{name}回来
+memory.wait.turns = 连不上{name}的记忆：这段时间的 {n} 轮聊天先存在手机里，连上了就按顺序交给{name}。在那之前不记新的记忆。
+memory.wait.other = 连不上{name}的记忆：有 {n} 件事先存在手机里，连上了就按顺序交给{name}。
+# ----- end: logs and memory -----
+# ===== the 广场 tile: the list, sources, the 新 dot =====
+# 广场 (app/apps/theme/, the reserved tile `theme`): the list of each source, one tap to add a 美化包, the 新 dot
+plaza.title = 广场
+plaza.none = 这个小手机的核心没有广场这一块
+plaza.reading = 正在读清单……
+plaza.offline = 现在连不上，这是上次读到的清单。连上网后再打开一次就是新的
+plaza.offline.none = 现在连不上，还没有读到过这里的清单。请连上网后再打开一次
+plaza.format = 这份清单需要新版 Modu，下面是上次读到的
+plaza.empty = 这里还没有东西
+plaza.dropped = 有 {n} 项读不出来，没有列出
+plaza.over = 还有 {n} 项没有放进来：每个来源最多留 {max} 项
+plaza.more = 这份清单太长，后面的页没有读
+plaza.slow = 这个来源 15 秒没有回应，先放着。请稍后再打开一次广场
+plaza.new = 新
+plaza.add = 添加
+plaza.added = 已添加
+plaza.update = 更新
+plaza.later = 这个版本还用不了
+plaza.removed = 已下架
+plaza.removed.go = 去美化里移除
+plaza.notours = 不是 Modu 出的
+plaza.getting = 正在取……
+plaza.same.note = 你已经有一个同名的，来自别处
+plaza.same = 你已经有一个同名的「{name}」，来自别处。装这个会换掉它，要换吗？
+plaza.same.go = 换成这个
+plaza.safe = 现在是安全模式，不能添加。装上的美化包可以去「美化 › 我的外观」里移除
+plaza.bad.line = 这个文件和清单上写的不一样，没有装。请稍后再试，或者告诉我们
+plaza.bad.big = 这个文件太大了，没有装
+plaza.bad.notitem = 这个地址上不是美化包文件，没有装
+plaza.bad.net = 没取到，请检查网络后再试
+plaza.bad.slow = 这个文件 15 秒没有取到，请稍后再试
+plaza.bad.nolook = 这个小手机现在装不了美化包，请刷新页面后再试
+plaza.search = 搜索
+plaza.search.place = 搜一搜
+plaza.search.none = 没有搜到
+plaza.search.note = 你在这里搜的字会发给「{name}」的网站
+plaza.source.add = 添加来源
+plaza.source.place = 清单的网址，https:// 开头
+plaza.source.go = 添加
+plaza.source.hint = 别人的广场清单也能读：填它的网址。对方的网站要允许别的网站读它。小手机只从那里读清单和美化包；你在它的搜索框里打的字会发过去，别的不会。它的清单只在你打开广场时读。
+plaza.source.done = 来源添加好了
+plaza.source.bad.address = 请填一个 https:// 开头的网址（只有这台电脑自己的 localhost 可以用 http://）
+plaza.source.bad.have = 这个来源已经有了
+plaza.source.bad.ours = 这就是 Modu 自己的清单，已经在了
+plaza.source.bad.pretend = 这份清单说自己是 Modu 的，没有添加
+plaza.source.bad.format = 这份清单需要新版 Modu，没有添加
+plaza.source.bad.list = 这个地址上不是广场清单，请检查网址
+plaza.source.bad.reach = 读不到这个地址。请检查网址；对方的网站要允许别的网站读它（Access-Control-Allow-Origin）
+plaza.source.remove = 移除来源
+plaza.source.remove.ask = 移除来源「{name}」？从它装上的东西会留着。
+plaza.source.removed = 来源移除了，装上的东西还在
+
+# ----- end: the 广场 tile -----
+
+# ===== app options =====
+# 设置 → 应用: each app's own options (app/screens/app-options.js, ModuApps.options)
+options.title = 应用
+options.group.contact = 和{name}
+options.group.phone = 这台手机
+options.told.yes = 改了会告诉{name}
+options.told.no = {name}不会知道
+options.on = 开
+options.off = 关
+options.range = {from} 到 {to}
+options.range.none = 不设
+options.range.from = 从
+options.range.to = 到
+options.range.bad = 两个时间都要选好
+options.bad = 这个设不了，换一个试试
+# the line he is told when she changes an option that says so (his log, what: option)
+options.told.line = 她在设置里把{app}的「{title}」改成了「{value}」
+# 免打扰: any two times of her own
+reach.quiet.own = 自己定时间
+
+# ----- end: app options -----
+
+# ===== app: archive, 档案: his card and 世界书 on view, her persona note =====
+# the app's name: one line, so it can change in one place (not yet confirmed)
+app.archive = 档案
+app.archive.nothing = 这里还没有角色。搬一个角色进来，就能在这里看他的角色卡和世界书。
+app.archive.notes = 作者的话
+app.archive.who = {name}是谁
+app.archive.who.none = 这张卡没有写他的设定。
+app.archive.part.description = 设定
+app.archive.part.personality = 性格
+app.archive.part.scenario = 场景
+app.archive.part.system = 系统提示
+app.archive.part.post = 补充指令
+app.archive.openings = 开场白（{n} 个）
+app.archive.opening = 开场白 {n}
+app.archive.opening.now = 正在用
+app.archive.opening.morning = 早上的开场白
+app.archive.opening.noon = 中午的开场白
+app.archive.opening.afternoon = 下午的开场白
+app.archive.opening.evening = 傍晚的开场白
+app.archive.opening.night = 夜里的开场白
+app.archive.lore = 世界书（{n} 条）
+app.archive.lore.warn = 世界书里可能有故事后面的惊喜。这里只列出每一条的标题和关键词，点一条才会看到它的内容。
+app.archive.lore.from.card = 卡里的世界书「{name}」
+app.archive.lore.from.hers = 你另外带来的世界书「{name}」
+app.archive.lore.from.folder = 随卡带来的世界书文件「{name}」
+app.archive.lore.noname = 未命名
+app.archive.lore.untitled = （没有标题）
+app.archive.lore.none = 这张卡没有世界书。
+app.archive.more = 随他一起来的
+app.archive.more.script = 酒馆助手脚本 {n} 个（这里不运行）
+app.archive.more.mvu = 变量脚本 {n} 处（这里不运行）
+app.archive.more.html = 网页前端 {n} 处（这里不显示）
+app.archive.more.link = 外部链接 {n} 个（这里不打开）
+app.archive.more.preset = 随卡带来的预设 1 份
+app.archive.more.regex = 随卡带来的文字替换规则 {n} 条
+app.archive.more.contacts = 随卡带来的联系人
+app.archive.me = 我的人设
+app.archive.me.empty = 写几句你自己：你是谁、希望他怎么看你。
+app.archive.me.ph = 比如：我叫小林，在读研究生，喜欢猫，怕黑……
+app.archive.me.all = 给所有角色
+app.archive.me.him = 只给{name}
+app.archive.me.save = 保存
+app.archive.me.saved = 已保存
+app.archive.me.failed = 没有存上，请再试一次
+app.archive.me.nothing = 没有要保存的内容
+app.archive.me.later = 这段人设先存在你的手机上。{name}回你时还读不到它，等小手机更新后才会用上。
+app.archive.me.other.him = {name}还有一条只给他的人设：那条会留着，{name}用的是那条。
+app.archive.me.other.all = 给所有角色的那条会留着，别的角色照旧用它。
+app.archive.me.clear = 删掉
+app.archive.me.cleared = 已删掉
+app.archive.me.ask.clear.all = 内容清空了。保存就会删掉给所有角色的这条人设，确定吗？
+app.archive.me.ask.clear.him = 内容清空了。保存就会删掉只给{name}的这条人设，确定吗？
+app.archive.me.lost = 一条没有对应角色的人设（原来的角色不在这部手机上了）
+app.archive.me.lost.was = 一条原来只给「{was}」的人设（这部手机上找不到原来的那个角色了）
+app.archive.me.give = 确定
+app.archive.me.replace = 替换
+app.archive.me.ask.give.him = 把这条人设给{name}？
+app.archive.me.ask.give.all = 把这条人设给所有角色？
+app.archive.me.ask.replace.him = {name}已经有一条只给他的人设：「{old}」。用这条替换它吗？
+app.archive.me.ask.replace.all = 已经有一条给所有角色的人设：「{old}」。用这条替换它吗？
+app.archive.me.ask.drop = 删掉这条人设？删掉后找不回来。
+# ready for when his prompt reads the note (not shown until then)
+app.archive.me.reads.all = 所有角色都会读到
+app.archive.me.reads.him = 只有{name}会读到
+app.archive.cards = 这部手机上的角色（{n} 个）
+app.archive.cards.here = 正在看
+app.archive.cards.open = 看他的档案
+# ----- end: app: archive -----
+# ===== 我的称号 =====
+# 聊天设置 › 我的称号 (app/screens/honor.js): her titles, on her phone only; taken in from the saved 称号卡 or its code
+honor.title = 我的称号
+honor.count = {n} 个
+honor.count.none = 还没有
+honor.lead = 点一个称号，它就戴在你的名字旁边；再点一下就摘下。称号只在你自己的手机上，他看不到。
+honor.none = 还没有称号。内测和 GitHub 收藏的福利称号，都在群里发的称号卡上：存下那张图，在这里领取。
+honor.blank = 称号
+honor.wear = 戴上
+honor.worn = 戴着
+honor.pic = 从图片领取
+honor.type = 输入领取码
+honor.type.hint = 称号卡上印着的码，比如 MODU-B1-XXXX。大小写和横线都不要紧。
+honor.type.place = MODU-
+honor.type.go = 领取
+honor.reading = 正在读图……
+honor.got = 领到了：{name}
+honor.have = {name}已经在你这里了
+honor.why.empty = 先输入称号卡上的码
+honor.why.unknown = 这个码对不上任何称号。看看是不是少了一位，或者把 0 和 O 弄混了
+honor.why.unknown.pic = 这张图里的码对不上任何称号。请选群里发的称号卡原图
+honor.why.nocode = 这张图里没找到称号码。请选称号卡那张图，或者输入图上的码
+honor.why.picture = 这张图打不开。换一张试试，或者输入图上的码
+honor.why.toobig = 这张图太大了，读不了。请选称号卡原图，或者输入图上的码
+honor.why.noreader = 这里读不了图里的码，请输入图上的码
+honor.why.store = 没能存下来，再试一次
+
+# ----- end: 我的称号 -----
+# ===== 记住 and the 美化包 trial =====
+# the first-run model sheet: 记住 starts on; one plain line under it says where the key stays
+# walk: shown in a healthy first turn, in the sheet, before his reply
+first.model.remember.here = API key 只存在这台设备上，只发给你选的模型服务。在别人的设备上用，就把下面的「记住」关掉。
+# the trial bar after a 美化包 goes on ({name} = the pack, {n} = seconds). The countdown line counts down on screen;
+# a screen reader hears it once at the start ({n} = 30) and once near the end (soon, {n} = 10)
+beauty.pack.trial.on = 已换上「{name}」。看得清、点得到，就点「保留」。
+beauty.pack.trial.left = {n} 秒后自动撤销，点「保留」留下
+beauty.pack.trial.left.plain = 不点「保留」，{n} 秒后自动撤销
+beauty.pack.trial.soon = 还剩 {n} 秒，不点「保留」就自动撤销
+# ----- end: 记住 and the 美化包 trial -----
+# ===== language: 中文 and English, 设置 → 语言 =====
+# the row's choices are each named in its own language, in both files
+settings.lang = 语言 / Language
+settings.lang.zh = 中文
+settings.lang.en = English
+settings.lang.fail = English 没能载入，联网后再试一次
+settings.lang.foot = 只换小手机自己的字。他用什么语言回你，还是跟着你们聊天的语言。
+# ----- end: language -----
+
+# ===== the closed box: 广场 apps and games with code =====
+# the install sheet: each need is one sentence of ours, with a switch; the item's own words never describe a need
+plaza.need.store = 存一点它自己的东西（最多 256 KB）。别的东西它都看不到
+plaza.need.words = 知道他的名字、你的称呼，和该用哪个字称呼他
+plaza.need.say-as-him = 请他说一句话（这个版本不开）
+plaza.need.ask-him = 轮到他时问他走哪一步：每走一步用你一次模型额度，每打开一次最多 60 次，不进聊天
+plaza.need.tell-him = 在他的记事里留一行，写明是在这个小程序里发生的，让他知道你们玩了什么（每次最多 5 行）
+plaza.need.chat-line = 关掉时在聊天里留一行灰色的小字
+plaza.need.notify = 打开着的时候弹出小提示，在它的图标上显示数字
+plaza.need.net = 连网（这个版本不给）
+plaza.box.title = 安装「{name}」
+plaza.box.update = 更新「{name}」
+plaza.box.item = 小程序「{name}」
+plaza.box.by = 作者：{author}
+plaza.box.box = 它在一个关起来的框里运行，看不到你的聊天、设置、钥匙和别的东西。这个版本只装 Modu 自己做的小程序和游戏。
+plaza.box.seat.plays = 他和你一起玩：轮到他时，小手机去问他走哪一步
+plaza.box.seat.helps = 你来玩，游戏需要时小手机去问他的主意
+plaza.box.seat.watches = 他不上场，玩完会知道你们玩了什么
+plaza.box.asks = 它想要这些，每一项都可以关掉：
+plaza.box.asks.none = 它什么都不碰，只在自己的框里玩
+plaza.box.update.more = 新版想多要一些，标着「新」的是这次才问的：
+plaza.box.install = 安装
+plaza.box.no = 不装
+plaza.box.installed = 装好了，在桌面第二页
+plaza.box.notnow = 没有装
+plaza.box.mine = 我装的小程序和游戏
+plaza.box.open = 打开
+plaza.box.manage = 设置
+plaza.box.on = 启用
+plaza.box.off.short = 停用了
+plaza.box.remove = 移除
+plaza.box.remove.ask = 移除「{name}」？
+plaza.box.remove.keep = 只移除，留着它存的东西
+plaza.box.remove.data = 连它存的东西一起删掉
+plaza.box.removed = 移除了
+# the box screen: plain lines of the phone's own
+plaza.box.off = 这个小程序停用了。可以在广场里重新启用
+plaza.box.safe = 现在是安全模式，小程序都没有打开。可以在广场里移除它
+plaza.box.left = 这个小程序想打开别的网址，已经关掉并停用了
+plaza.box.bad = 这个小程序的文件有问题，没有打开
+plaza.box.not-ours = 这个版本只能打开 Modu 自己的小程序和游戏，这个打不开。可以在广场里移除它
+# why an app or a game does not install
+plaza.box.bad.other = 这个文件读不出来，没有装
+plaza.box.bad.with-him = 这个游戏没有写他怎么一起玩，没有装
+plaza.box.bad.seat = 这个游戏需要新版 Modu
+plaza.box.bad.off = 它要的一项这个版本还没有开，没有装
+plaza.box.bad.not-ours = 这个版本只能装 Modu 自己的小程序和游戏，别人做的还装不了
+# a line a box leaves in his log, always framed by the phone with the item's name ({name}) and never bare ({line} = its words)
+plaza.box.told = 在「{name}」里发生的事（是这个小程序写的）：{line}
+plaza.box.told.story = 在「{name}」里讲的故事，不是真事（是这个小程序写的）：{line}
+plaza.box.bad.ask = 这个游戏写的问他的方式这个小手机认不出，没有装
+plaza.box.bad.net = 它要连网，这个版本不给，没有装
+plaza.box.bad.needs = 它要的东西这个版本没有，没有装
+plaza.box.bad.requires = 它需要新版 Modu
+plaza.box.bad.too-big = 这个文件太大了，没有装
+plaza.box.bad.fingerprint = 这个文件被改过，和它的指纹对不上，没有装
+plaza.box.bad.id-ours = 它说自己是 Modu 出的，但不在 Modu 的清单上，没有装
+plaza.box.bad.package = 这个小程序的内容读不出来，没有装
+plaza.box.bad.state = 这个已经下架了，没有装
+# ----- end: the closed box -----
+# ===== the home server =====
+# a moment booked on her home server came due, and this phone did not hold it (the phone's notice, not his words; {name} = his name)
+home.due = {name}约好的时间到了
+home.wake.unread = 叫了{name}一次，没收到能读的回答
+# ----- end: the home server -----
+# ===== the Android shell =====
+# rung by the phone itself while Modu is shut, for a promise or a reply he owes her ({name} = his name). The phone's line, never his
+shell.alarm.line = {name}有新消息，点开看看
+# a file opened with Modu (from QQ or the file manager) that is not a 美化包
+shell.open.other = 这个文件不是美化包。人物卡和聊天记录请在「搬家」里导入
+# 设置 → 关于 → 关于小手机, under the version, only inside the Android app ({v} = the shell's version)
+about.shell = 安卓 App {v}
+# 导出备份 inside the Android app: the save sheet said yes ({file} = the .zip), or she closed it without saving
+shell.export.done = 备份已保存：{file}。是一个压缩包，在你刚才选的位置
+shell.export.not = 备份没有保存。想保存的话，再点一次「导出备份」，选好位置后点保存
+# ----- end: the Android shell -----
+
+# ===== 线下: the switch in the chat =====
+# 聊天 ⋯ → 线下 (on: his turns are a scene in person, drawn as prose)
+chat.menu.scene = 线下
+# the bar over the type box while it is on; a tap takes her back to texting
+chat.scene.on = 线下中
+chat.scene.back = 点这里回到手机上聊
+# the quiet marks in the chat where texting turns into a scene and back ({name} = him)
+chat.scene.mark.in = 线下 · 和{name}见面
+chat.scene.mark.out = 回到手机上
+# while a reply of his is coming the switch waits
+chat.scene.wait = {name}正在回，等他回完再切换
+chat.scene.fail = 没能切换，再试一次
+# she opened someone else before her first message could go: it was not sent, and her words wait in his box ({name} = him)
+chat.scene.moved = 这条没有发出去：刚才切到了别人的聊天。你写的话放回了和{name}的输入框
+# ----- end: 线下 -----
+# ===== 美化包: a font and icons =====
+# the install sheet, under the terms line, when the pack carries a font ({name} {version} {licence}: the font's own label)
+beauty.pack.font = 字体「{name}」{version}，{licence}，许可全文随包
+beauty.pack.bad.font = 里面的字体文件坏了，或者不是 WOFF2 字体
+beauty.pack.bad.font-too-big = 里面的字体太大了，最多 1.5 MB
+beauty.pack.bad.icon = 里面的图标不是能用的 PNG 图片（每个最多 128×128、12 KB）
+beauty.pack.bad.file = 里面有一个文件名字不对、没有用上，或者找不到
+# ----- end: 美化包: a font and icons -----

@@ -90,7 +90,10 @@ function readPick(raw){
 }
 
 // one line into the phone's event log, so in chat he knows what happened; never fatal
-function log(who, what, line, detail, at){ const c = M(); return c.logEvent ? c.logEvent({ app: ID, title: CONFIG.place, who, what, line, detail, at }).catch(e => console.error(e)) : null; }
+// to: the companion it is about, bound at the flow's start: the line goes into HIS day log
+function log(who, what, line, detail, at, to){ const c = M(); if (to && to.gone && to.gone()) return Promise.resolve(null); return c.logEvent ? c.logEvent({ app: ID, title: CONFIG.place, who, what, line, detail, at }, to ? { to } : undefined).catch(e => { if (!(e && e.code === 'moved')) console.error(e); }) : null; }
+// Whose a flow is, taken at its start (before any await): his chat handle, records, jobs, id and name
+const bindHis = () => { const c = M(), to = c.chatOf ? c.chatOf() : null; return { to, R: to ? to.records : c.records, J: to ? to.jobs : c.jobs, id: c.currentId || '', name: his(), here: () => !to || to.live(), gone: () => !!to && to.gone() }; };
 
 // ---- 钱包: who pays. The one place that says how (one wallet
 // for her, and each companion his own). Both go through its api.pay, saying whose money it is with `who`;
@@ -177,27 +180,34 @@ const likesDue = l => !l || lastTry(l) !== dayOf(now());
 // call goes through sideCall('shelf') (counted in 用量, refused while 暂停). A refused call is no try (it is asked again
 // once 暂停 is off); a failed call or an answer the guard refuses keeps the shelf he had (yesterday's); only when he has
 // none yet does words.txt's list stand in.
-let making = null;
+// One shelf call in flight per companion (by his id), never one shared: B's look never gets A's shelf
+const making = new Map();
 async function makeLikes(ctx){
-  if (making) return making;
+  const b = bindHis();
+  if (making.has(b.id)) return making.get(b.id);
   const T = (ctx && ctx.T) || (k => k);
-  making = (async () => {
+  const p = (async () => {
     const c = M(), old = await getLikes();
     if (!likesDue(old)) return old;
     let g, refused = false;
     try {
-      const text = c.prompt && c.sideCall ? await c.prompt('shelf', await shelfVars()) : '';
-      g = text ? readLikes(await c.sideCall('shelf', [{ role: 'user', content: text }], { max: 500 })) : { ok: false, items: [], why: 'no prompt' };
-    } catch(e){ refused = !!(e && e.code === 'paused'); g = { ok: false, items: [], why: (refused ? 'paused: ' : 'model: ') + String(e && e.message || e).slice(0, 80) }; }
+      const own = async () => { const text = c.prompt && c.sideCall ? await c.prompt('shelf', await shelfVars()) : ''; return text ? readLikes(await c.sideCall('shelf', [{ role: 'user', content: text }], { max: 500, for: b.to })) : { ok: false, items: [], why: 'no prompt' }; };
+      // the turn door: Modu's own runs own; a mind outside is asked likes (his picks, by name), or cannot (door.unsupported)
+      if (c.door && c.door.outside()){ const a = await c.door.ask('likes', { app: ID, shelf: [] }, own, { for: b.to }); g = a.unsupported ? { ok: false, items: [], why: 'unsupported', unsupported: true } : a.answer && Array.isArray(a.answer.items) ? readLikes(JSON.stringify({ items: a.answer.items })) : { ok: false, items: [], why: a.refused ? 'refused' : 'empty' }; }
+      else g = c.door ? (await c.door.ask('likes', { app: ID, shelf: [] }, own, { for: b.to })).answer : await own();
+    } catch(e){ refused = !!(e && (e.code === 'paused' || e.code === 'moved')); g = { ok: false, items: [], why: (refused ? 'paused: ' : 'model: ') + String(e && e.message || e).slice(0, 80) }; }
+    if (!b.here()) return old;   // she left him while his shelf was asked for: made again on his next look (never another's shelf)
     const tried = refused ? lastTry(old) : dayOf(now());
-    if (!g.ok && old) return c.records.put(TYPE, Object.assign({}, old, { why: g.why, tried }), { app: ID });   // yesterday's shelf stays
+    if (g.unsupported) return b.R.put(TYPE, { id: LIKES, kind: 'likes', items: [], from: 'door', why: 'unsupported', unsupported: true, made: now(), tried }, { app: ID });   // never filled in for him
+    if (!g.ok && old) return b.R.put(TYPE, Object.assign({}, old, { why: g.why, tried }), { app: ID });   // yesterday's shelf stays
     let from = 'model';
     if (!g.ok){ const why = g.why; g = fallbackLikes(T); g.why = why; from = 'words'; }
     const made = now();
     const items = g.items.map((x, i) => Object.assign({ id: `like-${made.toString(36)}-${i}`, icon: CONFIG.icon }, x));
-    return c.records.put(TYPE, { id: LIKES, kind: 'likes', items, from, why: g.why || '', made, tried }, { app: ID });
-  })().finally(() => { making = null; });
-  return making;
+    return b.R.put(TYPE, { id: LIKES, kind: 'likes', items, from, why: g.why || '', made, tried }, { app: ID });
+  })().finally(() => { if (making.get(b.id) === p) making.delete(b.id); });
+  making.set(b.id, p);
+  return p;
 }
 
 // ---- 物流 ----
@@ -211,10 +221,11 @@ function stageOf(o, t = now()){
 
 // ---- she buys: for him or for herself. Paid from her wallet; the order is hers; he hears of it when it arrives ----
 async function buy(id, forWhom, ctx){
+  const b = bindHis();
   const T = ctx.T, g = await good(id, T), w = wallet();
   if (!g) return null;
   if (!w) { ctx.toast(T(W('toast.nowallet'))); return null; }
-  const o = Object.assign(what(g), { id: newId(), for: forWhom === 'him' ? 'him' : 'me', from: 'me', pay: 'me', to: M().currentId || '', toName: his(), state: 'paid' });
+  const o = Object.assign(what(g), { id: newId(), for: forWhom === 'him' ? 'him' : 'me', from: 'me', pay: 'me', to: b.id, toName: b.name, state: 'paid' });
   let paid;
   try { paid = await payAsHer(w, o); }
   catch(e){ ctx.toast(e.code === 'short' ? T('app.wallet.toast.short') : T(W('toast.fail'))); return null; }
@@ -223,40 +234,44 @@ async function buy(id, forWhom, ctx){
 
 // ---- 找他代付: her order, his answer in one turn of his (shown here), his money ----
 async function askPay(id, ctx, opts = {}){
+  const b = bindHis();
   const T = ctx.T, g = await good(id, T);
   if (!g) return null;
   if (!wallet()) { ctx.toast(T(W('toast.nowallet'))); return null; }
-  const o = await mine().put(TYPE, Object.assign(what(g), { id: newId(), for: 'me', from: 'me', pay: 'him', to: M().currentId || '', toName: his(), state: 'asking' }), { app: ID });
+  const o = await mine().put(TYPE, Object.assign(what(g), { id: newId(), for: 'me', from: 'me', pay: 'him', to: b.id, toName: b.name, state: 'asking' }), { app: ID });
   if (opts.created) opts.created(o);
   return answerPay(o.id, ctx);
 }
 const asking = new Set();
 async function answerPay(oid, ctx){
+  const to = M().chatOf ? M().chatOf() : null;   // His, bound at her tap (before the first await)
   const T = ctx.T, o = await mine().get(TYPE, oid);
   if (!o || o.pay !== 'him' || !['asking', 'noanswer'].includes(o.state) || asking.has(oid)) return o;
-  if (o.to !== (M().currentId || '')) return o;      // only he answers, with him open
+  if (o.to !== (M().currentId || '') || (to && !to.same())) return o;      // only he answers, with him open (and still the one she tapped with)
   asking.add(oid);
   try {
     if (o.state !== 'asking') await mine().put(TYPE, Object.assign({}, o, { state: 'asking' }), { app: ID });
     let r;
-    try { r = await M().turn(CONFIG.told.daifu(o.name, yuan(o.price)), { tags: ['代付'], max: 300 }); }
-    catch(e){ ctx.toast(T(W('toast.noanswer'))); return await mine().put(TYPE, Object.assign({}, o, { state: 'noanswer' }), { app: ID }); }
+    try { r = await M().turn(CONFIG.told.daifu(o.name, yuan(o.price)), { tags: ['代付'], max: 300, app: ID, for: to }); }
+    catch(e){ if (!to || to.live()) ctx.toast(T(W('toast.noanswer'))); return await mine().put(TYPE, Object.assign({}, o, { state: 'noanswer' }), { app: ID }); }
+    // she left him while he answered: nothing of his is paid or logged into another's folder; asked again with him open
+    if (to && !to.live()) return await mine().put(TYPE, Object.assign({}, o, { state: 'noanswer' }), { app: ID });
     // the tag decides; with none, he pays (as a 红包 with no tag is kept); [no-reply] and no tag: he did not
     const v = r.tags['代付'], yes = v == null ? !r.noReply : !/不|没|拒|no|decline/i.test(v);
     const said = r.text || '', base = Object.assign({}, o, { answer: said, inner: r.inner || '', mood: r.mood || '', answeredAt: now() });
     const words = said ? `；你说「${clip(said, 80)}」` : '';
     if (!yes){
-      await log('him', 'daifu-declined', CONFIG.log.declined(o.name, yuan(o.price)) + words, { id: o.id });
+      await log('him', 'daifu-declined', CONFIG.log.declined(o.name, yuan(o.price)) + words, { id: o.id }, undefined, to);
       return await mine().put(TYPE, Object.assign(base, { state: 'declined' }), { app: ID });
     }
     let paid;
     try { paid = await payAsHim(wallet(), o); }
     catch(e){
       if (e.code !== 'short') { ctx.toast(T(W('toast.fail'))); return await mine().put(TYPE, Object.assign(base, { state: 'noanswer' }), { app: ID }); }
-      await log('him', 'daifu-declined', CONFIG.log.short(o.name, yuan(o.price)) + words, { id: o.id, short: true });
+      await log('him', 'daifu-declined', CONFIG.log.short(o.name, yuan(o.price)) + words, { id: o.id, short: true }, undefined, to);
       return await mine().put(TYPE, Object.assign(base, { state: 'declined', why: 'short' }), { app: ID });
     }
-    await log('him', 'daifu-paid', CONFIG.log.paid(o.name, yuan(o.price)) + words, { id: o.id });
+    await log('him', 'daifu-paid', CONFIG.log.paid(o.name, yuan(o.price)) + words, { id: o.id }, undefined, to);
     return await mine().put(TYPE, Object.assign(base, { state: 'paid', placedAt: now(), wallet: paid.id }), { app: ID });
   } finally { asking.delete(oid); }
 }
@@ -264,16 +279,17 @@ async function answerPay(oid, ctx){
 // ---- 让他挑一件送我: he picks in one turn of his (shown here); his gift costs her nothing ----
 // → { said, order (or null when he says no) }, or null when the model failed
 async function askPick(ctx){
-  const T = ctx.T;
+  const T = ctx.T, b = bindHis();
   const list = CONFIG.items.map(([id, p]) => `${id}: ${nameOf(T, id)} ¥${yuan(p)}`).join('\n');
   let r;
-  try { r = await M().turn(CONFIG.told.pick(list), { tags: ['送', '礼物'], max: 400 }); }
-  catch(e){ ctx.toast(T(W('toast.noanswer'))); return null; }
+  try { r = await M().turn(CONFIG.told.pick(list), { tags: ['送', '礼物'], max: 400, app: ID, for: b.to }); }
+  catch(e){ if (b.here()) ctx.toast(T(W('toast.noanswer'))); return null; }
+  if (b.gone()) return null;
   const v = r.tags['送'] || r.tags['礼物'] || '', said = r.text || '';
   if (!item(v)) return { said, order: null };
   const g = await good(v, T);
-  const o = await mine().put(TYPE, Object.assign(what(g), { id: newId(), for: 'me', from: 'him', pay: 'him', to: M().currentId || '', toName: his(), state: 'paid', placedAt: now(), answer: said, inner: r.inner || '' }), { app: ID });
-  await log('him', 'gift', CONFIG.log.gift(g.name) + (said ? `；你说「${clip(said, 80)}」` : ''), { id: o.id });
+  const o = await mine().put(TYPE, Object.assign(what(g), { id: newId(), for: 'me', from: 'him', pay: 'him', to: b.id, toName: b.name, state: 'paid', placedAt: now(), answer: said, inner: r.inner || '' }), { app: ID });
+  await log('him', 'gift', CONFIG.log.gift(g.name) + (said ? `；你说「${clip(said, 80)}」` : ''), { id: o.id }, undefined, b.to);
   return { said, order: o };
 }
 // she 收下 his gift, once it arrived
@@ -287,18 +303,20 @@ async function accept(oid){
 // ---- the background round: every half minute, when the page is up, and when a record changes ----
 // Older files kept her orders in his folder (no `kind`). Her orders are hers: each one moves to her phone once
 // (same id, so an old chat card still finds it), a gift she gave him becomes his thing, and the old file goes.
-async function migrate(){
-  const c = M(), old = (await c.records.list(TYPE)).filter(r => r && !r.kind);
+async function migrate(b = bindHis()){
+  const c = M(), old = (await b.R.list(TYPE)).filter(r => r && !r.kind);
   for (const r of old){
-    const at = Number(r.at) || now(), o = Object.assign({}, r, { to: c.currentId || '', toName: his(), placedAt: at, deliveredAt: at });
+    const at = Number(r.at) || now(), o = Object.assign({}, r, { to: b.id, toName: b.name, placedAt: at, deliveredAt: at });
     o.pay = r.from === 'him' ? 'him' : 'me';
     o.state = r.state === 'accepted' ? 'accepted' : 'paid';
     if (r.for === 'him' && r.from !== 'him'){
       const it = item(r.item) || {};
-      await c.records.put(TYPE, { id: 't-' + r.id, kind: 'thing', item: r.item, name: r.name, line: '', icon: it.icon || CONFIG.icon, price: r.price, order: r.id, from: 'her', arrivedAt: at }, { app: ID });
+      if (b.gone()) return;
+      await b.R.put(TYPE, { id: 't-' + r.id, kind: 'thing', item: r.item, name: r.name, line: '', icon: it.icon || CONFIG.icon, price: r.price, order: r.id, from: 'her', arrivedAt: at }, { app: ID });
     }
     await mine().put(TYPE, o, { app: ID });
-    await c.records.remove(TYPE, r.id);
+    if (b.gone()) return;
+    await b.R.remove(TYPE, r.id);
   }
 }
 // An order whose time has come is delivered: a gift for him becomes his thing (his folder) and the delivered
@@ -310,22 +328,25 @@ async function tick(){
   round = (async () => {
     const c = M();
     if (!c || !c.myRecords || !c.records || !c.store || !c.store.name) return;
-    try { await migrate(); } catch(e){ console.error(e); }
+    const b = bindHis();   // The round is his: his jobs, his things, his log; it stops once she has left him
+    try { await migrate(b); } catch(e){ console.error(e); }
     let list; try { list = await mine().list(TYPE); } catch { return; }
     if (!Array.isArray(list)) return;
-    const t = now(), cur = c.currentId || '';
+    const t = now(), cur = b.id;
     for (const o of list){
+      if (!b.here()) break;
       if (o.state !== 'paid' || !o.placedAt || o.deliveredAt) continue;
       const withHim = o.for === 'him' || o.pay === 'him' || o.from === 'him';
       if (withHim && o.to !== cur) continue;
       // its arrival is a job in his folder, booked once by id; the one clock runs tick then
-      if (t < o.placedAt + LAST){ if (c.jobs) await c.jobs.add({ id: `deliver-${o.id}`, owner: ID, kind: 'deliver', at: o.placedAt + LAST }).catch(() => {}); continue; }
+      if (t < o.placedAt + LAST){ if (b.J) await b.J.add({ id: `deliver-${o.id}`, owner: ID, kind: 'deliver', at: o.placedAt + LAST }).catch(() => {}); continue; }
       const due = o.placedAt + LAST;
       if (o.for === 'him'){
-        await c.records.put(TYPE, { id: 't-' + o.id, kind: 'thing', item: o.item, name: o.name, line: o.line || '', icon: o.icon || CONFIG.icon, price: o.price, order: o.id, from: 'her', arrivedAt: due }, { app: ID });
-        await log('her', 'delivered', CONFIG.log.deliveredHim(o.name), { id: o.id }, due);
-      } else if (o.from === 'him') await log('him', 'delivered', CONFIG.log.deliveredGift(o.name), { id: o.id }, due);
-      else if (o.pay === 'him') await log('him', 'delivered', CONFIG.log.deliveredPaid(o.name), { id: o.id }, due);
+        if (b.gone()) break;
+        await b.R.put(TYPE, { id: 't-' + o.id, kind: 'thing', item: o.item, name: o.name, line: o.line || '', icon: o.icon || CONFIG.icon, price: o.price, order: o.id, from: 'her', arrivedAt: due }, { app: ID });
+        await log('her', 'delivered', CONFIG.log.deliveredHim(o.name), { id: o.id }, due, b.to);
+      } else if (o.from === 'him') await log('him', 'delivered', CONFIG.log.deliveredGift(o.name), { id: o.id }, due, b.to);
+      else if (o.pay === 'him') await log('him', 'delivered', CONFIG.log.deliveredPaid(o.name), { id: o.id }, due, b.to);
       const d = await mine().put(TYPE, Object.assign({}, o, { deliveredAt: due }), { app: ID });
       if (watchCtx && watchCtx.notify) watchCtx.notify(watchCtx.T(W('arrived'), { item: o.name }), { tag: `modu-${ID}-${o.id}` });
       if (typeof hooks.delivered === 'function') { try { hooks.delivered(d); } catch(e){ console.error(e); } }
@@ -402,11 +423,12 @@ async function render(view, ctx){
   const things = (await M().records.list(TYPE)).filter(r => r.kind === 'thing').length;
   const l = await getLikes();
   const tile = (id, nm, line, p, ic) => `<button class="group a-${ID}-item" data-item="${esc(id)}"><i><svg class="ic"><use href="#${esc(ic)}"/></svg></i><b>${esc(nm)}</b><small>${esc(line)}</small><span>¥${esc(yuan(p))}</span></button>`;
-  const shelf = making || !l ? `<div class="foot a-${ID}-wait">${esc(T(W('likes.wait')))}</div>`
+  const shelf = making.has(M().currentId || '') || !l ? `<div class="foot a-${ID}-wait">${esc(T(W('likes.wait')))}</div>`
+    : l.unsupported ? `<div class="foot a-${ID}-wait">${esc(T('door.unsupported', { name }))}</div>`
     : `<div class="a-${ID}-grid a-${ID}-likes" data-from="${esc(l.from)}">${l.items.map(x => tile(x.id, x.name, x.line, x.price, x.icon || CONFIG.icon)).join('')}</div>`;
   return { title: T('app.' + ID), html: `
     <div class="foot a-${ID}-lead">${esc(T(W('lead')))}${bal != null ? ' ' + esc(T('app.wallet.left', { amount: w.money(bal) })) : ''}</div>
-    <div class="a-${ID}-shelfbar"><span class="gtitle">${esc(T(W('likes'), { name }))}</span><button class="a-${ID}-again" data-act="likes"${making ? ' disabled' : ''}>${esc(T(W('likes.again')))}</button></div>
+    <div class="a-${ID}-shelfbar"><span class="gtitle">${esc(T(W('likes'), { name }))}</span><button class="a-${ID}-again" data-act="likes"${making.has(M().currentId || '') ? ' disabled' : ''}>${esc(T(W('likes.again')))}</button></div>
     ${shelf}
     <button class="group a-${ID}-pick" data-act="pick"><i><svg class="ic"><use href="#${CONFIG.icon}"/></svg></i><span><b>${esc(T(W('pick'), { name }))}</b><small>${esc(T(W('pick.sub')))}</small></span><span class="a-${ID}-go">›</span></button>
     <button class="group a-${ID}-pick" data-act="things"><i><svg class="ic"><use href="#i-box"/></svg></i><span><b>${esc(T(W('things'), { name }))}</b><small>${esc(T(W('things.sub')))}</small></span><span class="a-${ID}-go">${things || ''} ›</span></button>
@@ -467,20 +489,23 @@ const LIFE = {
   name: ownName,   // what a slot's words become (for the tests; life reads only the fields above and below)
   async kept(){ return (await M().records.list(TYPE)).filter(r => r && r.kind === 'own' && r.deed && r.state !== 'paying').map(r => r.deed); },
   async did(d){
-    const c = M(), slot = String(d.id).replace(/[^A-Za-z0-9_-]/g, ''), id = 'own-' + slot, wid = `his-own-${ID}-${slot}`;
-    const old = await c.records.get(TYPE, id).catch(() => null);
+    const c = M(), b = bindHis(), slot = String(d.id).replace(/[^A-Za-z0-9_-]/g, ''), id = 'own-' + slot, wid = `his-own-${ID}-${slot}`;   // His, bound now
+    const old = await b.R.get(TYPE, id).catch(() => null);
+    if (!b.here()) return;   // she left him: his life's next wake for him does it
     if (old && old.state !== 'paying') return;
     const name = old ? old.name : ownName(d), price = old ? old.price : ownPrice(d.id), at = old ? old.at : Number(d.at) || now();
     const rec = old || { id, kind: 'own', deed: String(d.id), name, price, icon: CONFIG.icon, where: String(d.where || '').slice(0, 20), day: String(d.day || ''), at, from: 'him', wallet: wid, state: 'paying' };
-    if (!old) await c.records.put(TYPE, rec, { app: ID });
+    if (!old) await b.R.put(TYPE, rec, { app: ID });
+    if (!b.here()) return;
     const w = wallet();
     let state = 'nowallet';
     if (w && w.pay){
-      if (await c.records.get('wallet', wid).catch(() => null)) state = 'paid';
+      if (await b.R.get('wallet', wid).catch(() => null)) state = 'paid';
+      else if (!b.here()) return;
       else try { await w.pay({ amount: price, note: name, app: ID, kind: 'own', ref: id, who: 'him', at, id: wid }); state = 'paid'; }
-      catch(e){ state = await c.records.get('wallet', wid).catch(() => null) ? 'paid' : e.code === 'short' ? 'short' : 'paying'; if (e.code !== 'short' && !ownStuck.has(id)){ ownStuck.add(id); console.error(e); } }
+      catch(e){ state = await b.R.get('wallet', wid).catch(() => null) ? 'paid' : e.code === 'short' ? 'short' : 'paying'; if (e.code !== 'short' && !ownStuck.has(id)){ ownStuck.add(id); console.error(e); } }
     }
-    if (state !== 'paying') await c.records.put(TYPE, Object.assign({}, rec, { state }), { app: ID });
+    if (state !== 'paying' && !b.gone()) await b.R.put(TYPE, Object.assign({}, rec, { state }), { app: ID });
   },
 };
 

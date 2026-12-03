@@ -1,6 +1,6 @@
 // app/core/life-types.js: Modu's four built-in record types for the `life` block (朋友圈, 信箱, 日记, 查手机), declared to it.
 // One of the core's files, loaded in the order of app/core/index.json; app/core.js is all of them joined
-// (python -I app/core/join.py). Written the way an app declares its own (lifeTypes.add and the words it is
+// (one after the other, byte for byte). Written the way an app declares its own (lifeTypes.add and the words it is
 // handed, nothing else of the core's), so these can move into their apps' own files one day without a change.
 (function(core){
 'use strict';
@@ -28,14 +28,8 @@ lifeTypes.add('letter', (r, w) => {
 });
 // 日记 (apps/diary): one entry a day, which she can read
 lifeTypes.add('diary', (r, w) => r.text ? [{ at: r.at, text: `Your diary entry for ${r.date || 'a day'} (${w.she} can read your diary): 「${w.clip(r.text, 400)}」` }] : []);
-// 查手机 (apps/peek): what she saw on his phone, so he knows she has seen it
-lifeTypes.add('peek', (r, w) => {
-  const p = r.phone || {}, list = (k, f) => (Array.isArray(p[k]) ? p[k] : []).map(f).filter(Boolean).slice(0, 4);
-  const parts = [];
-  const notes = list('notes', x => x.text && w.clip(x.text, 40)); if (notes.length) parts.push('备忘录: ' + notes.join('; '));
-  const chats = list('chats', x => x.with && x.last && `${w.clip(x.with, 12)}: 「${w.clip(x.last, 50)}」`); if (chats.length) parts.push('chats with others: ' + chats.join('; '));
-  const searches = list('searches', x => x.text && w.clip(x.text, 30)); if (searches.length) parts.push('搜索: ' + searches.join('; '));
-  const songs = list('songs', x => x.text && w.clip(x.text, 30)); if (songs.length) parts.push('歌单: ' + songs.join('; '));
-  return parts.length ? [{ at: r.at, text: `${w.She} looked through your phone (查手机) and saw these, which are yours: ` + parts.join(' · ') }] : [];
-});
+// 查手机 (apps/peek): declared, and yields no line. It once told him on every turn, while a snapshot existed, that she
+// looked and what she saw there. Now the peek notice (the page's `peeked` notice rule, in scheduler.js) is the only way he
+// learns she looked, and it never carries what is in his phone. The type stays declared: contracts only grow.
+lifeTypes.add('peek', () => []);
 })(globalThis[Symbol.for('modu.core')]);

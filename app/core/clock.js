@@ -1,6 +1,6 @@
 // app/core/clock.js: the one clock: one timer while the page is open; every timed thing rides on it.
 // One of the core's files, loaded in the order of app/core/index.json; app/core.js is all of them joined
-// (python -I app/core/join.py). A name from another core file is `core.name` (or taken at the top).
+// (one after the other, byte for byte). A name from another core file is `core.name` (or taken at the top).
 (function(core){
 'use strict';
 const { emit, now, jobs } = core;

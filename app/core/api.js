@@ -1,6 +1,6 @@
 // app/core/api.js: window.ModuCore: the public face of the core; the only thing a page or an app ever sees.
 // One of the core's files, loaded in the order of app/core/index.json; app/core.js is all of them joined
-// (python -I app/core/join.py). Makes window.ModuCore, then closes the core's private namespace.
+// (one after the other, byte for byte). Makes window.ModuCore, then closes the core's private namespace.
 (function(core){
 'use strict';
 const { NEUTRAL_DEFAULTS, MODU_DEFAULTS, setDefaults, getDefaults, listeners, store, msgDate, now, setClock,
@@ -58,6 +58,8 @@ globalThis.ModuCore = {
   awayTold,
   // persona + brain
   pronouns, assemble, buildContext, chatSignals, contextBlocks, setContextBlock, resetContextBlocks, modelTuning, personaState, refreshLife,
+  // her persona note for a companion: the record his `user` block reads, or null; personaRead settles when it is read
+  personaNote: core.personaNote, get personaRead(){ return core.personaRead; },
   // the life block's record types: an app declares its own with lifeTypes.add; the core names none
   lifeTypes,
   // the event log: every app writes what happened through one call; the `events` block reads it
@@ -89,6 +91,7 @@ globalThis.ModuCore = {
   // as text blocks, the 世界书 timing set, calibration into params.json, chapters, the card back out, what is never run
   // here, his pronoun read from the card, the facts' current state
   regex, moduDefaults, parsePreset, presetLayer, loreSelect, calibrate, chapters, exportCard, unusedParts, guessPronoun, answerPronoun,
+  loreBooks: () => core.loreBooks(),   // the 世界书 he has, as a reader shows it (档案): title, keys, words; entries that are off are left out
   currentState, calendar: { lunar: lunarDate, term: solarTerm },
   // files she adds later beside his card; a switch for a block of a preset she added herself
   addBesideCard, presetSwitch,
@@ -97,6 +100,16 @@ globalThis.ModuCore = {
   // the one clock, 主动, her 他找你 settings and 暂停, the side model and the one counted door
   // for every side call (his day's sketch and posts, memory's age-out and tidy, the decider) that 暂停 closes
   clock: ticker, reach, sideCall, calls, sideSettings, useSettings, loadReach, saveReach, paused, lead,
+  // the turn door: his mind, Modu's own or an outside brain, and the one way to it; the kinds of mind and who is bound to which
+  door: core.door, minds: core.minds,
+  // logs: where a chat message came from (where), and how his memory treats each source, per companion (treat)
+  logs: core.logs,
+  // His chat bound now, for a message that lands after an await: appendToChat(m, { to: chatOf() })
+  chatOf: core.chatOf,
+  // RequestMoved({ for: handle }) → Error code 'moved' once that companion is no longer the one open, else null
+  requestMoved: core.requestMoved,
+  // §41 her own home server: the routes it lists (relay, wake, copy); with none bound, info() is null and nothing is sent
+  home: core.home,
 };
 delete globalThis[Symbol.for('modu.core')];   // the core's files are all loaded: nothing outside them reaches its insides
 })(globalThis[Symbol.for('modu.core')]);
