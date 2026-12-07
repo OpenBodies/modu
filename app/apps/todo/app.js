@@ -1,21 +1,21 @@
-// 清单 (todo): her to-do list, the full list behind the home screen's 清单 widget.
-// Her list is on HER phone, so each task is a record
-// of type 'todo' in her own store (myRecords), never in a companion's folder, and it stays whoever she
-// talks to. The home widget is drawn from this app (widget(), widgetTap()), so there is one copy of this code.
-// He is not told what is on it. She can show him one task (告诉他, shareWith): only then is it in his prompt.
-// Record: { type:'todo', v:1, id, at, date, t, done }; newest first (by `at`). An older list in
-// localStorage 'modu-todo' = { items:[{ t, done }] } (newest first) is moved here once (migrate), and the old key is
-// kept, never read again, once the move is confirmed.
+
+
+
+
+
+
+
+
 (function(){
 'use strict';
 const TYPE = 'todo', KEY = 'modu-todo', MOVED = 'modu-todo:moved';
 const M = () => window.ModuCore;
-// time from the core's one clock (ModuCore.now), so ?at= and a test's clock move it too
+
 const nowMs = () => { const c = M(); return c && c.now ? c.now().getTime() : Date.now(); };
 const nowD = () => new Date(nowMs());
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' }[c]));
 
-// One time: the list she had in this browser becomes records on her phone; read back before the move counts as done.
+
 let moving = null;
 function migrate(){
   if (!moving) moving = (async () => {
@@ -23,7 +23,7 @@ function migrate(){
     let items = null;
     try { if (localStorage.getItem(MOVED)) return 0; const c = JSON.parse(localStorage.getItem(KEY) || 'null'); items = c && Array.isArray(c.items) ? c.items : null; } catch { return 0; }
     if (!items) return 0;
-    // newest first in the old list: the first gets the latest time, so the order stays
+    
     const keep = items.map((it, i) => [it, 'lm' + i, i]).filter(([it]) => it && it.t), base = nowMs();
     for (const [it, id, i] of keep) if (!(await core.myRecords.get(TYPE, id))) await core.myRecords.put(TYPE, { id, at: base - i, t: String(it.t), done: !!it.done }, { app: TYPE });
     const have = new Set(((await core.myRecords.list(TYPE)) || []).map(r => r.id));
@@ -33,7 +33,7 @@ function migrate(){
   })().catch(e => { console.error(e); moving = null; return 0; });
   return moving;
 }
-// The demo (her store kept in memory for the visit) starts with three sample tasks.
+
 let seeded = false;
 async function seed(T){
   const core = M(); if (seeded || !core.myStore || core.myStore.where !== 'memory') return; seeded = true;
@@ -43,7 +43,7 @@ async function seed(T){
   await core.myRecords.put(TYPE, { id: 'demo2', at: t - 1, t: T('todo.demo2'), done: false }, { app: TYPE });
   await core.myRecords.put(TYPE, { id: 'demo3', at: t - 2, t: T('todo.demo3'), done: false }, { app: TYPE });
 }
-// → her tasks, newest first
+
 async function tasks(T){
   await migrate(); await seed(T);
   return ((await M().myRecords.list(TYPE)) || []).filter(r => r && r.t).sort((a, b) => (b.at || 0) - (a.at || 0));
@@ -53,10 +53,10 @@ async function sharedIds(){
   const core = M(); if (!core.store || !core.store.name || !core.knownList) return new Set();
   try { return new Set(((await core.knownList({ app: TYPE })) || []).map(e => e.item && e.item.id).filter(Boolean)); } catch { return new Set(); }
 }
-// 告诉他: she shows him one task, as it is now (done or not)
+
 const share = it => M().shareWith({ app: TYPE, title: '清单', id: it.id, line: `她清单上的事：「${it.t}」${it.done ? '（已经做完了）' : '（还没做）'}`, item: { id: it.id, t: it.t, done: !!it.done } });
 
-// The widget's sheet: every task with 删除, and a new one at the top
+
 async function quickSheet(ctx){
   const T = ctx.T, all = await tasks(T);
   ctx.sheet(`<h3>${esc(T('todo.title'))}</h3><div class="items">${all.map(it => `<div><span>${it.done ? '✓ ' : ''}${esc(it.t)}</span><button class="x" data-i="${esc(it.id)}">${esc(T('delete'))}</button></div>`).join('')}</div>
@@ -71,16 +71,16 @@ async function quickSheet(ctx){
 
 ModuApps.register({
   id: 'todo', version: '0.2', icon: 'i-check', title: 'app.todo', status: 'ready', css: true, records: [], myRecords: [TYPE],
-  // what it writes, held to it by a static check
+  
   writes: { records: [], mine: ['todo'], events: {}, chat: 'none' },
-  // the home screen's 清单 widget: the first four tasks and how many are left; a tap on one ticks it
+  
   async widget(ctx){
     const all = await tasks(ctx.T);
     return { left: all.filter(x => !x.done).length, total: all.length, items: all.slice(0, 4).map(it => ({ id: it.id, t: it.t, done: !!it.done })) };
   },
-  // 'tick:<id>': her tap on a task; 'open': her tap elsewhere on the widget, the quick sheet it always had
+  
   async widgetTap(what, ctx){ const m = /^tick:(.+)$/.exec(String(what || '')); if (m) await tick(m[1]); else if (what === 'open') await quickSheet(ctx); },
-  api: { migrate },   // → Promise<number moved>; runs by itself on the first read
+  api: { migrate },   
   mount(el, ctx){
     const T = ctx.T, core = ctx.core;
     let seq = 0;
@@ -110,7 +110,7 @@ ModuApps.register({
       const add = async () => {
         const inp = el.querySelector('#a-todo-new'), t = inp.value.trim(); if (!t) { inp.focus(); return; }
         inp.value = '';
-        await core.myRecords.put(TYPE, { t, done: false, at: Math.max(nowMs(), ...all.map(x => (x.at || 0) + 1)) }, { app: TYPE });   // newest first
+        await core.myRecords.put(TYPE, { t, done: false, at: Math.max(nowMs(), ...all.map(x => (x.at || 0) + 1)) }, { app: TYPE });   
         await draw(); const again = el.querySelector('#a-todo-new'); if (again) again.focus();
       };
       el.querySelector('#a-todo-addbtn').onclick = add;

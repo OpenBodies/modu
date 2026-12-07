@@ -1,37 +1,37 @@
-// Modu safe mode: the way back to the default look when a look breaks the page.
-// Plain script, loaded in <head> before anything draws; it defines window.ModuSafe and works even if
-// the page's own script never runs. It builds on look.js (window.ModuLook): `?safe=1`
-// and `<html data-safe>` already switch her own CSS off for the visit; this file adds the ways in and
-// the reset.
-//
-// Ways in: open the page with ?safe=1, tap the time in the status bar 5 times within 3 s, or
-// 设置 → 安全模式. For that visit the page also ignores her saved look (skin, night, wallpaper,
-// bubbles, font in localStorage 'modu-look') and offers 恢复默认外观:
-//   reset() = those look fields removed from 'modu-look' (voice choices kept, they are not a look),
-//             and her own CSS switched off with ModuLook.setUserCSSOn(false) (kept, never deleted,
-//             so she can fix it and switch it back on in 美化).
-//
-// Written in the oldest JavaScript (ES5: var, function, no arrow, no `catch {}`), on purpose. This is
-// the file that has to run when every other file could not: an engine too old for core.js (optional chaining
-// is Chrome 80; Huawei Browser 11 is Chrome 83, UC and QQ bundle Chrome 100, an old WebView can be anything)
-// must still get the note below. Nothing here needs more than Chrome 49 / iOS 10.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 (function(){
 'use strict';
 var LOOK_KEY = 'modu-look';
-var LOOK_FIELDS = ['skin', 'night', 'wall', 'bubble', 'font', 'sticker', 'chatBg'];   // sticker: 颜文字; chatBg: 聊天背景
-var on = /(?:^\?|&)safe=1(?:&|$)/.test(location.search);   // the same test as ModuLook.safeMode(): ?safe=1
+var LOOK_FIELDS = ['skin', 'night', 'wall', 'bubble', 'font', 'sticker', 'chatBg', 'style', 'icons', 'frame', 'fontLatin'];   
+var on = /(?:^\?|&)safe=1(?:&|$)/.test(location.search);   
 if (on) document.documentElement.setAttribute('data-safe', '1');
 
 function read(){ try { return JSON.parse(localStorage.getItem(LOOK_KEY) || 'null') || {}; } catch (e) { return {}; } }
 function without(o){ var r = {}, k; for (k in o) if (Object.prototype.hasOwnProperty.call(o, k) && LOOK_FIELDS.indexOf(k) < 0) r[k] = o[k]; return r; }
-// The saved look the page should use: all of it normally; in safe mode none of the look fields.
+
 function saved(){ return on ? without(read()) : read(); }
-// 恢复默认外观, for good.
+
 function reset(){
   try { var rest = without(read()); if (Object.keys(rest).length) localStorage.setItem(LOOK_KEY, JSON.stringify(rest)); else localStorage.removeItem(LOOK_KEY); } catch (e) {}
   if (window.ModuLook) window.ModuLook.setUserCSSOn(false);
 }
-// this address with safe / skin / night / wall taken out of the query (a look in the address is dropped too), the hash kept
+
 function url(safe){
   var href = location.href, hash = '', i = href.indexOf('#');
   if (i >= 0) { hash = href.slice(i); href = href.slice(0, i); }
@@ -43,7 +43,7 @@ function url(safe){
 function enter(){ location.href = url(true); }
 function leave(clear){ if (clear) reset(); location.href = url(false); }
 
-// 5 taps on the status bar time within 3 s; heard on the document before the page's own handlers.
+
 var taps = [];
 document.addEventListener('pointerdown', function(e){
   var t = e.target;
@@ -54,18 +54,18 @@ document.addEventListener('pointerdown', function(e){
   if (taps.length >= 5) { taps = []; if (!on) enter(); }
 }, true);
 
-// Never a blank phone. The phone shows itself (.phone.ready) once the page's start-up has opened a screen;
-// if a script fails on the way (it would not load, or it stopped on an error), that never happens and all she had was
-// the wallpaper. So the errors are kept, and if the phone is still not shown a while later, a plain note says so, with
-// the error's own words (to send to the developers) and ways on: open again, copy the words, open in safe mode, the self-check page.
-// Its words are written here, not in words.txt: words.txt may be the very thing that did not load.
-//
-// The note does not wait for the page's `load` event: a load that never ends (one file that never arrives, a
-// script added by another script that hangs) would leave the phone blank with no note at all (seen in Huawei
-// Browser). So the note comes 12 s after this file ran if the page has loaded or something failed, and 25 s after
-// whatever happens. It says which browser engine
-// this is (the one fact that decides whether core.js can run here), the build, and each error with its file and
-// line. Old engines draw it too: no `inset`, no flex `gap`, no arrow functions in this file.
+
+
+
+
+
+
+
+
+
+
+
+
 var errors = [], t0 = Date.now();
 function where(e){
   var f = String(e.filename || '').split('/').pop();
@@ -74,7 +74,7 @@ function where(e){
 window.addEventListener('error', function(e){
   if (errors.length >= 6) return;
   var t = e.target;
-  if (t && t !== window && t.tagName){   // a file that would not load: only a script or a style sheet stops the start
+  if (t && t !== window && t.tagName){   
     if (t.tagName === 'SCRIPT' || t.tagName === 'LINK') errors.push('not loaded: ' + String(t.src || t.href || '').split('/').pop());
     return;
   }
@@ -84,7 +84,7 @@ window.addEventListener('error', function(e){
 window.addEventListener('unhandledrejection', function(e){
   if (errors.length < 6) errors.push('promise: ' + String(e.reason && (e.reason.message || e.reason) || 'error'));
 });
-// the engine, from the UA: 华为浏览器 x · Chrome n (the number that decides what runs) · the system
+
 function engine(){
   var ua = navigator.userAgent || '', out = [], m;
   if ((m = /HuaweiBrowser\/([\d.]+)/.exec(ua))) out.push('华为浏览器 ' + m[1]);
@@ -100,9 +100,9 @@ function engine(){
 function ready(){ var p = document.getElementById('phone'); return p && (p.classList ? p.classList.contains('ready') : /\bready\b/.test(p.className)); }
 function stuck(){
   if (!document.body) { setTimeout(stuck, 1000); return; }
-  if (ready() || document.getElementById('bootFail') || document.getElementById('bootStuck')) return;   // bootFail: index.html's own line for a file that did not arrive
+  if (ready() || document.getElementById('bootFail') || document.getElementById('bootStuck')) return;   
   var phone = document.getElementById('phone');
-  if (!phone && document.readyState === 'loading' && Date.now() - t0 < 25000) { setTimeout(stuck, 1000); return; }   // the page is still being read
+  if (!phone && document.readyState === 'loading' && Date.now() - t0 < 25000) { setTimeout(stuck, 1000); return; }   
   var meta = document.querySelector('meta[name="modu-version"]'), ver = meta && meta.content || '?';
   var facts = 'Modu ' + ver + ' · ' + engine() + ' · ' + Math.round((Date.now() - t0) / 1000) + 's' +
     (document.readyState === 'complete' ? '' : ' · 文件还没有全部到齐 (' + document.readyState + ')') + (phone ? '' : ' · 页面没有读完');
@@ -127,13 +127,13 @@ function stuck(){
     }
   });
   b('用安全模式打开', function(){ enter(); });
-  b('看看这台手机能不能跑小手机', function(){ location.href = 'check.html'; });   // the self-check page, beside this page
+  b('看看这台手机能不能跑小手机', function(){ location.href = 'check.html'; });   
   document.body.appendChild(d);
-  // a slow start that gets there after all: the note goes away by itself
+  
   var watch = setInterval(function(){ if (ready()) { clearInterval(watch); if (d.parentNode) d.parentNode.removeChild(d); } }, 500);
 }
-// once: 12 s after this file ran if the page has loaded or something failed (long enough for a slow phone's first start),
-// 4 s after an error, and 25 s after whatever happens (a load that never ends is itself the finding)
+
+
 var timers = {};
 function later(ms, onlyIfFailed){
   if (timers[ms]) return;
@@ -142,8 +142,8 @@ function later(ms, onlyIfFailed){
 setTimeout(function(){ if (document.readyState === 'complete' || errors.length) stuck(); else later(13000); }, 12000);
 window.addEventListener('load', function(){ later(12000); });
 
-// The 广场's boxed apps: in safe mode every one is held (开发中) as it registers, so no box is
-// mounted; the 广场 tile still opens, so she can remove the one that broke the phone.
+
+
 function holdBoxes(){
   var A = window.ModuApps;
   if (!on || !A || typeof A.on !== 'function' || typeof A.hold !== 'function') return;

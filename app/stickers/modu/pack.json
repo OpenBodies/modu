@@ -1,0 +1,160 @@
+{
+  "format": "modu-stickers/0.1",
+  "title": "Modu · 方方",
+  "by": "Modu",
+  "note": "方方 is the block that lifts off the Modu cube: gold when she sends it, silver when he does. Drawn for Modu; free to use inside Modu.",
+  "stickers": [
+    {
+      "id": "pat",
+      "name": "摸摸头",
+      "file": "pat.png",
+      "his": "pat.his.png",
+      "also": [
+        "摸摸",
+        "乖"
+      ]
+    },
+    {
+      "id": "tietie",
+      "name": "贴贴",
+      "file": "tietie.png",
+      "his": "tietie.his.png",
+      "also": [
+        "抱抱"
+      ]
+    },
+    {
+      "id": "weiqu",
+      "name": "委屈",
+      "file": "weiqu.png",
+      "his": "weiqu.his.png",
+      "also": [
+        "可怜"
+      ]
+    },
+    {
+      "id": "haoye",
+      "name": "好耶",
+      "file": "haoye.png",
+      "his": "haoye.his.png",
+      "also": [
+        "开心",
+        "耶"
+      ]
+    },
+    {
+      "id": "wanan",
+      "name": "晚安",
+      "file": "wanan.png",
+      "his": "wanan.his.png",
+      "also": [
+        "睡了",
+        "困"
+      ]
+    },
+    {
+      "id": "shoudao",
+      "name": "收到",
+      "file": "shoudao.png",
+      "his": "shoudao.his.png",
+      "also": [
+        "好的",
+        "ok"
+      ]
+    },
+    {
+      "id": "wuyu",
+      "name": "无语",
+      "file": "wuyu.png",
+      "his": "wuyu.his.png",
+      "also": [
+        "…"
+      ]
+    },
+    {
+      "id": "zhenjing",
+      "name": "震惊",
+      "file": "zhenjing.png",
+      "his": "zhenjing.his.png",
+      "also": [
+        "啊?"
+      ]
+    },
+    {
+      "id": "liekai",
+      "name": "我裂开了",
+      "file": "liekai.png",
+      "his": "liekai.his.png",
+      "also": [
+        "裂开",
+        "崩溃"
+      ]
+    },
+    {
+      "id": "hunfei",
+      "name": "魂飞了",
+      "file": "hunfei.png",
+      "his": "hunfei.his.png",
+      "also": [
+        "灵魂出窍",
+        "累死"
+      ]
+    },
+    {
+      "id": "kuku",
+      "name": "哭哭",
+      "file": "kuku.png",
+      "his": "kuku.his.png",
+      "also": [
+        "大哭",
+        "呜呜"
+      ]
+    },
+    {
+      "id": "heng",
+      "name": "哼",
+      "file": "heng.png",
+      "his": "heng.his.png",
+      "also": [
+        "生气"
+      ]
+    },
+    {
+      "id": "xiangni",
+      "name": "想你",
+      "file": "xiangni.png",
+      "his": "xiangni.his.png",
+      "also": [
+        "想念"
+      ]
+    },
+    {
+      "id": "zaima",
+      "name": "在吗",
+      "file": "zaima.png",
+      "his": "zaima.his.png",
+      "also": [
+        "在不在"
+      ]
+    },
+    {
+      "id": "tangping",
+      "name": "躺平",
+      "file": "tangping.png",
+      "his": "tangping.his.png",
+      "also": [
+        "摆烂"
+      ]
+    },
+    {
+      "id": "bixin",
+      "name": "比心",
+      "file": "bixin.png",
+      "his": "bixin.his.png",
+      "also": [
+        "爱心",
+        "爱你"
+      ]
+    }
+  ]
+}

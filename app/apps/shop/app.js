@@ -1,44 +1,44 @@
-// 购物 (shop), a page-2 app. Play money only: a catalogue Modu wrote itself (names and
-// lines in words.txt, the page's own icons), paid from 钱包 through its api (apps/wallet/README.md).
-// Buying stays in 购物, nothing jumps to the chat.
-// 下单 → an order page with a 物流 timeline; when it arrives, a `delivered` event goes into the event log
-// which is how he knows. 找他代付: he decides in one turn of his (the core's turn), his words are shown
-// here, and he pays from his own wallet. 他的东西: what she gave him, once it arrived. 他可能喜欢:
-// a shelf the model writes from his tastes once a day at most, guarded, his old shelf kept.
-// Her orders are hers: the record type `shop` on her phone (ctx.mine, her store). His things
-// and his shelf: the record type `shop` in his folder (the core's records), told apart by `kind`.
-// 外卖 (apps/food) is the same code with its own CONFIG; the two files differ only in CONFIG and these notes.
+
+
+
+
+
+
+
+
+
+
 (function(){
 'use strict';
 const MIN = 60000, HOUR = 60 * MIN;
 const CONFIG = {
   id: 'shop', place: '购物', icon: 'i-bag',
-  // what it writes, held to it by static_check
+  
   writes: { records: ['shop'], mine: ['shop'], events: { delivered: '送到了', 'daifu-paid': '他代付了', 'daifu-declined': '他没有代付', gift: '他送的', 'gift-accepted': '收下礼物' }, chat: 'none' },
-  // id, price in fen, icon (the page's own symbols). Names and lines: app.shop.item.<id>(.line) in words.txt
+  
   items: [
     ['scarf', 12900, 'i-shirt'], ['candle', 6800, 'i-moon'], ['vinyl', 15800, 'i-music'], ['beans', 8800, 'i-food'],
     ['bear', 9900, 'i-smile'], ['pen', 21000, 'i-pen'], ['flowers', 6600, 'i-sun'], ['book', 4900, 'i-book'],
   ],
-  // 物流: each stage and how long after the order it is reached; the last one is 签收 (delivered), and is
-  // only shown once the delivered round has run. Words: app.shop.track.<stage>
+  
+  
   track: [['placed', 0], ['shipped', 2 * HOUR], ['transit', 8 * HOUR], ['out', 20 * HOUR], ['delivered', 24 * HOUR]],
-  // 他可能喜欢: how many the guard takes, the price range (fen); app and things fill app/prompts/shelf.txt
+  
   likes: { min: 3, max: 6, low: 500, high: 200000, app: 'a shopping app', things: 'things' },
-  // his own doing for his day (offered to app/life.js), and what one costs him (fen); verb / verbEn / vague read the slot's words
+  
   life: { kind: 'shopping', words: '网上买点东西', low: 2900, high: 19900,
-    // the doing only where a doing starts (the start, after punctuation, after where he buys), and never the first character of
-    // a word (淘宝, 买单): 逛淘宝买书 → 书
+    
+    
     verb: /(?:^|(?<=[：:，,、。；;\s]|网上|在网上|手机上|淘宝上?|京东上?|店里|顺手|又|就|先|去))(?:下单了?|网购了?|入手了?|淘了?|买了?)(?![宝单家])(?:个|件|点|一些|一件|一个|一点|一双|一本|一套|本|双|套)?/,
     verbEn: /^(?:i\s+)?(?:bought|buy|buying|ordered|order|ordering|got|get|picked up|shopped for)\s+(?:some\s+|a\s+|an\s+)?(?:new\s+)?(?:things?\s+|stuff\s+)?(?:online\s+)?/i,
     vague: /^(?:东西|点东西|日用品|网购|购物|淘宝|逛淘宝|逛逛|随便看看|看看|浏览|快递|things?|stuff|something|online|shopping|online shopping|window shopping|browsing|browse|groceries|in|out|some|it)$/i,
-    plain: 'an online order' },   // the name outside a Chinese chat when the words give none
-  // what he is told (not shown to her; like the core's own rules, kept in code)
+    plain: 'an online order' },   
+  
   told: {
     pick: list => `（小手机里发生的事）她打开购物，想让你挑一件送她。下面是能买的东西（编号: 名字 价格）：\n${list}\n按你的性格和你对她的了解决定送不送、送哪一件，像平时发消息一样回她一两句。最后单独一行写 [送: 编号]；不想送就写 [送: 不]。`,
     daifu: (name, price) => `（小手机里发生的事）她在购物里看中了「${name}」（¥${price}，小手机里的零钱），想找你代付，用你自己的钱包。按你的性格和你对她的了解决定付不付，像平时发消息一样回她一两句。最后单独一行写 [代付: 付] 或 [代付: 不付]。`,
   },
-  // the event log's lines, written for him
+  
   log: {
     deliveredHim: name => `她在购物给你买的「${name}」送到了，现在是你的了`,
     deliveredGift: name => `你在购物送她的「${name}」送到她那儿了`,
@@ -53,17 +53,17 @@ const CONFIG = {
 const ID = CONFIG.id, TYPE = CONFIG.id, LIKES = 'likes';
 const LAST = CONFIG.track[CONFIG.track.length - 1][1];
 const M = () => window.ModuCore;
-const mine = () => M().myRecords;      // her phone: her orders
+const mine = () => M().myRecords;      
 const wallet = () => { const w = window.ModuApps.get('wallet'); return w && w.api; };
-// time is the core's one clock (ModuCore.now), so ?at= and a test's clock move deliveries,
-// their jobs and the 代付 window together (the jobs already ran on it)
+
+
 const now = () => { const c = M(); return c && c.now ? c.now().getTime() : Date.now(); };
 const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' }[c]));
 const yuan = c => (Math.round(c) / 100).toFixed(2);
 const clip = (s, n) => { s = String(s || '').replace(/\s+/g, ' ').trim(); return [...s].length > n ? [...s].slice(0, n).join('') + '…' : s; };
 const his = () => (M().store && M().store.name) || '';
 const userName = () => (M().store.meta && M().store.meta.user_name) || 'You';
-// her name in his prompts is the one she gave in 聊天设置 (ModuCore.userName); what is stored keeps her chat's own
+
 const promptName = () => M().userName ? M().userName() : userName();
 const newId = () => now().toString(36) + Math.random().toString(36).slice(2, 6);
 const item = id => { const it = CONFIG.items.find(x => x[0] === id); return it && { id: it[0], price: it[1], icon: it[2] }; };
@@ -72,15 +72,15 @@ const nameOf = (T, id) => T(W('item.' + id));
 const pad = n => String(n).padStart(2, '0');
 const md = at => { const d = new Date(at); return `${d.getMonth() + 1}月${d.getDate()}日 ${pad(d.getHours())}:${pad(d.getMinutes())}`; };
 const dayOf = t => { const d = new Date(t); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; };
-let watchCtx = null;         // what the page gave watch(): T, notify(text)
-let want = '';               // an order to open on the next mount (a tap on an old chat card)
-let offered = 0;             // she said 好啊 to his 代付 offer; until this time her next order for herself is his to pay
+let watchCtx = null;         
+let want = '';               
+let offered = 0;             
 
-// Hooks (nothing here sets them): hooks.delivered(order) is called once, after an
-// order's delivered event is in the log, e.g. so he may message her first about what arrived.
+
+
 const hooks = { delivered: null };
 
-// [送: 编号] / [送: 不] (also 礼物, gift; any bracket kind). → { text, pick: id or '' }
+
 const PICK = /[\[【(（]\s*(?:送|礼物|gift|pick)\s*[:：]\s*([A-Za-z0-9_-]+|不|无|none|no)\s*[\]】)）]/gi;
 function readPick(raw){
   let pick = '';
@@ -88,19 +88,19 @@ function readPick(raw){
   return { text: text.replace(/\n{3,}/g, '\n\n').trim(), pick };
 }
 
-// one line into the phone's event log, so in chat he knows what happened; never fatal
-// to: the companion it is about, bound at the flow's start: the line goes into HIS day log
+
+
 function log(who, what, line, detail, at, to){ const c = M(); if (to && to.gone && to.gone()) return Promise.resolve(null); return c.logEvent ? c.logEvent({ app: ID, title: CONFIG.place, who, what, line, detail, at }, to ? { to } : undefined).catch(e => { if (!(e && e.code === 'moved')) console.error(e); }) : null; }
-// Whose a flow is, taken at its start (before any await): his chat handle, records, jobs, id and name
+
 const bindHis = () => { const c = M(), to = c.chatOf ? c.chatOf() : null; return { to, R: to ? to.records : c.records, J: to ? to.jobs : c.jobs, id: c.currentId || '', name: his(), here: () => !to || to.live(), gone: () => !!to && to.gone() }; };
 
-// ---- 钱包: who pays. The one place that says how (one wallet
-// for her, and each companion his own). Both go through its api.pay, saying whose money it is with `who`;
-// 钱包 decides how that reaches her wallet or his. ----
+
+
+
 const payAsHer = (w, o) => w.pay({ amount: o.price, note: o.name, app: ID, kind: 'order', ref: o.id, to: o.for === 'him' ? o.toName : '', who: 'her' });
 const payAsHim = (w, o) => w.pay({ amount: o.price, note: o.name, app: ID, kind: 'daifu', ref: o.id, to: userName(), who: 'him' });
 
-// ---- the goods: the catalogue and his shelf ----
+
 async function getLikes(){ const r = await M().records.get(TYPE, LIKES); return r && r.kind === 'likes' && Array.isArray(r.items) ? r : null; }
 async function good(id, T){
   const it = item(id);
@@ -110,9 +110,9 @@ async function good(id, T){
 }
 const what = g => ({ item: g.id, name: g.name, line: g.line, icon: g.icon, price: g.price, src: g.src });
 
-// ---- 他可能喜欢: one side call a day at most, a strict guard, his old shelf kept ----
-// guardLikes(list) → { ok, items: [{ name, line, price (fen) }], why }. Anything off and the whole reply is refused.
-// An item says why in `why` (app/prompts/shelf.txt) or `line` (older records); either way it is kept as `line`.
+
+
+
 function guardLikes(list){
   const L = CONFIG.likes, no = why => ({ ok: false, items: [], why });
   if (!Array.isArray(list)) return no('not a list');
@@ -133,7 +133,7 @@ function guardLikes(list){
   }
   return { ok: true, items, why: '' };
 }
-// readLikes(raw): the model's text → the guard's answer: {"items":[…]} (shelf.txt) or a bare JSON array, among other lines
+
 function readLikes(raw){
   const s = String(raw == null ? '' : raw), o = s.match(/\{[\s\S]*\}/);
   if (o){ try { const j = JSON.parse(o[0]); if (j && Array.isArray(j.items)) return guardLikes(j.items); } catch {} }
@@ -142,7 +142,7 @@ function readLikes(raw){
   let a; try { a = JSON.parse(m[0]); } catch { return { ok: false, items: [], why: 'bad JSON' }; }
   return guardLikes(a);
 }
-// fallbackLikes(T): the hand-written list, app.<id>.like.1 … (名字 | 一句 | 价格 in 元), through the same guard
+
 function fallbackLikes(T){
   const out = [];
   for (let i = 1; i <= CONFIG.likes.max; i++){
@@ -152,10 +152,10 @@ function fallbackLikes(T){
   }
   return guardLikes(out);
 }
-// What the call is given, and nothing else: never the chat, never his whole persona. His tastes
-// (params.tastes: the card's or calibration's lines; with none, the card's short personality field, cut), his day so far
-// (the day record's slots that have begun, else his status words), the last one or two things he remembers of her, the
-// season and the date.
+
+
+
+
 async function shelfVars(){
   const c = M(), t = now(), d = new Date(t), p = c.pronouns ? c.pronouns() : {}, L = CONFIG.likes;
   let tastes = [].concat((c.param && c.param('tastes', [])) || []).map(x => typeof x === 'string' ? x : (x && (x.line || x.text || x.name)) || '').map(x => String(x).trim()).filter(Boolean);
@@ -172,14 +172,14 @@ async function shelfVars(){
     season: ['winter', 'winter', 'spring', 'spring', 'spring', 'summer', 'summer', 'summer', 'autumn', 'autumn', 'autumn', 'winter'][d.getMonth()],
     date: dayOf(t), low: String(L.low / 100), high: String(L.high / 100), lang: lang === 'en' ? 'English' : 'Chinese' };
 }
-// the day the shelf was last asked for (an older record has only `made`); due again on a later day
+
 const lastTry = l => (l && (l.tried || (l.made ? dayOf(l.made) : ''))) || '';
 const likesDue = l => !l || lastTry(l) !== dayOf(now());
-// makeLikes(ctx) → his shelf record. At most one call a day: asked for today already, it is given back as it is. The
-// call goes through sideCall('shelf') (counted in 用量, refused while 暂停). A refused call is no try (it is asked again
-// once 暂停 is off); a failed call or an answer the guard refuses keeps the shelf he had (yesterday's); only when he has
-// none yet does words.txt's list stand in.
-// One shelf call in flight per companion (by his id), never one shared: B's look never gets A's shelf
+
+
+
+
+
 const making = new Map();
 async function makeLikes(ctx){
   const b = bindHis();
@@ -191,14 +191,14 @@ async function makeLikes(ctx){
     let g, refused = false;
     try {
       const own = async () => { const text = c.prompt && c.sideCall ? await c.prompt('shelf', await shelfVars()) : ''; return text ? readLikes(await c.sideCall('shelf', [{ role: 'user', content: text }], { max: 500, for: b.to })) : { ok: false, items: [], why: 'no prompt' }; };
-      // the turn door: Modu's own runs own; a mind outside is asked likes (his picks, by name), or cannot (door.unsupported)
+      
       if (c.door && c.door.outside()){ const a = await c.door.ask('likes', { app: ID, shelf: [] }, own, { for: b.to }); g = a.unsupported ? { ok: false, items: [], why: 'unsupported', unsupported: true } : a.answer && Array.isArray(a.answer.items) ? readLikes(JSON.stringify({ items: a.answer.items })) : { ok: false, items: [], why: a.refused ? 'refused' : 'empty' }; }
       else g = c.door ? (await c.door.ask('likes', { app: ID, shelf: [] }, own, { for: b.to })).answer : await own();
     } catch(e){ refused = !!(e && (e.code === 'paused' || e.code === 'moved')); g = { ok: false, items: [], why: (refused ? 'paused: ' : 'model: ') + String(e && e.message || e).slice(0, 80) }; }
-    if (!b.here()) return old;   // she left him while his shelf was asked for: made again on his next look (never another's shelf)
+    if (!b.here()) return old;   
     const tried = refused ? lastTry(old) : dayOf(now());
-    if (g.unsupported) return b.R.put(TYPE, { id: LIKES, kind: 'likes', items: [], from: 'door', why: 'unsupported', unsupported: true, made: now(), tried }, { app: ID });   // never filled in for him
-    if (!g.ok && old) return b.R.put(TYPE, Object.assign({}, old, { why: g.why, tried }), { app: ID });   // yesterday's shelf stays
+    if (g.unsupported) return b.R.put(TYPE, { id: LIKES, kind: 'likes', items: [], from: 'door', why: 'unsupported', unsupported: true, made: now(), tried }, { app: ID });   
+    if (!g.ok && old) return b.R.put(TYPE, Object.assign({}, old, { why: g.why, tried }), { app: ID });   
     let from = 'model';
     if (!g.ok){ const why = g.why; g = fallbackLikes(T); g.why = why; from = 'words'; }
     const made = now();
@@ -209,8 +209,8 @@ async function makeLikes(ctx){
   return p;
 }
 
-// ---- 物流 ----
-// stageOf(order) → the index in CONFIG.track it has reached (-1: not placed). 签收 only once delivered.
+
+
 function stageOf(o, t = now()){
   if (!o || !o.placedAt) return -1;
   if (o.deliveredAt) return CONFIG.track.length - 1;
@@ -218,16 +218,16 @@ function stageOf(o, t = now()){
   return Math.min(k, CONFIG.track.length - 2);
 }
 
-// ---- she buys: for him or for herself. Paid from her wallet; the order is hers; he hears of it when it arrives ----
+
 async function buy(id, forWhom, ctx){
   const b = bindHis();
   const T = ctx.T, g = await good(id, T), w = wallet();
   if (!g) return null;
   if (!w) { ctx.toast(T(W('toast.nowallet'))); return null; }
   const o = Object.assign(what(g), { id: newId(), for: forWhom === 'him' ? 'him' : 'me', from: 'me', pay: 'me', to: b.id, toName: b.name, state: 'paid' });
-  // he offered to pay (his 代付 invite, accepted): this one is his
+  
   if (o.for === 'me' && offered > now()){
-    if (!b.here()) return null;   // his money is his: not paid while she has someone else open
+    if (!b.here()) return null;   
     o.pay = 'him'; offered = 0;
     let p2; try { p2 = await payAsHim(w, o); } catch(e){ ctx.toast(T(W('toast.fail'))); return null; }
     await log('him', 'daifu-paid', CONFIG.log.paid(o.name, yuan(o.price)), { id: o.id }, undefined, b.to);
@@ -239,7 +239,7 @@ async function buy(id, forWhom, ctx){
   return mine().put(TYPE, Object.assign(o, { placedAt: now(), wallet: paid.id }), { app: ID });
 }
 
-// ---- 找他代付: her order, his answer in one turn of his (shown here), his money ----
+
 async function askPay(id, ctx, opts = {}){
   const b = bindHis();
   const T = ctx.T, g = await good(id, T);
@@ -251,19 +251,19 @@ async function askPay(id, ctx, opts = {}){
 }
 const asking = new Set();
 async function answerPay(oid, ctx){
-  const to = M().chatOf ? M().chatOf() : null;   // His, bound at her tap (before the first await)
+  const to = M().chatOf ? M().chatOf() : null;   
   const T = ctx.T, o = await mine().get(TYPE, oid);
   if (!o || o.pay !== 'him' || !['asking', 'noanswer'].includes(o.state) || asking.has(oid)) return o;
-  if (o.to !== (M().currentId || '') || (to && !to.same())) return o;      // only he answers, with him open (and still the one she tapped with)
+  if (o.to !== (M().currentId || '') || (to && !to.same())) return o;      
   asking.add(oid);
   try {
     if (o.state !== 'asking') await mine().put(TYPE, Object.assign({}, o, { state: 'asking' }), { app: ID });
     let r;
     try { r = await M().turn(CONFIG.told.daifu(o.name, yuan(o.price)), { tags: ['代付'], max: 300, app: ID, for: to }); }
     catch(e){ if (!to || to.live()) ctx.toast(T(W('toast.noanswer'))); return await mine().put(TYPE, Object.assign({}, o, { state: 'noanswer' }), { app: ID }); }
-    // she left him while he answered: nothing of his is paid or logged into another's folder; asked again with him open
+    
     if (to && !to.live()) return await mine().put(TYPE, Object.assign({}, o, { state: 'noanswer' }), { app: ID });
-    // the tag decides; with none, he pays (as a 红包 with no tag is kept); [no-reply] and no tag: he did not
+    
     const v = r.tags['代付'], yes = v == null ? !r.noReply : !/不|没|拒|no|decline/i.test(v);
     const said = r.text || '', base = Object.assign({}, o, { answer: said, inner: r.inner || '', mood: r.mood || '', answeredAt: now() });
     const words = said ? `；你说「${clip(said, 80)}」` : '';
@@ -283,8 +283,8 @@ async function answerPay(oid, ctx){
   } finally { asking.delete(oid); }
 }
 
-// ---- 让他挑一件送我: he picks in one turn of his (shown here); his gift costs her nothing ----
-// → { said, order (or null when he says no) }, or null when the model failed
+
+
 async function askPick(ctx){
   const T = ctx.T, b = bindHis();
   const list = CONFIG.items.map(([id, p]) => `${id}: ${nameOf(T, id)} ¥${yuan(p)}`).join('\n');
@@ -299,7 +299,7 @@ async function askPick(ctx){
   await log('him', 'gift', CONFIG.log.gift(g.name) + (said ? `；你说「${clip(said, 80)}」` : ''), { id: o.id }, undefined, b.to);
   return { said, order: o };
 }
-// she 收下 his gift, once it arrived
+
 async function accept(oid){
   const o = await mine().get(TYPE, oid); if (!o || o.from !== 'him' || o.state !== 'paid' || !o.deliveredAt) return o;
   if (o.to && o.to !== (M().currentId || '')) return o;
@@ -307,9 +307,9 @@ async function accept(oid){
   return mine().put(TYPE, Object.assign(o, { state: 'accepted', changedAt: now() }), { app: ID });
 }
 
-// ---- the background round: every half minute, when the page is up, and when a record changes ----
-// Older files kept her orders in his folder (no `kind`). Her orders are hers: each one moves to her phone once
-// (same id, so an old chat card still finds it), a gift she gave him becomes his thing, and the old file goes.
+
+
+
 async function migrate(b = bindHis()){
   const c = M(), old = (await b.R.list(TYPE)).filter(r => r && !r.kind);
   for (const r of old){
@@ -326,16 +326,16 @@ async function migrate(b = bindHis()){
     await b.R.remove(TYPE, r.id);
   }
 }
-// An order whose time has come is delivered: a gift for him becomes his thing (his folder) and the delivered
-// event is logged (then he knows); his gift or a 代付 reaching her is logged too. Anything he is part of waits
-// until he is the one open (his folder, his log). Her own order for herself is only marked: it is her phone's.
+
+
+
 let round = null;
 async function tick(){
   if (round) return round;
   round = (async () => {
     const c = M();
     if (!c || !c.myRecords || !c.records || !c.store || !c.store.name) return;
-    const b = bindHis();   // The round is his: his jobs, his things, his log; it stops once she has left him
+    const b = bindHis();   
     try { await migrate(b); } catch(e){ console.error(e); }
     let list; try { list = await mine().list(TYPE); } catch { return; }
     if (!Array.isArray(list)) return;
@@ -345,7 +345,7 @@ async function tick(){
       if (o.state !== 'paid' || !o.placedAt || o.deliveredAt) continue;
       const withHim = o.for === 'him' || o.pay === 'him' || o.from === 'him';
       if (withHim && o.to !== cur) continue;
-      // its arrival is a job in his folder, booked once by id; the one clock runs tick then
+      
       if (t < o.placedAt + LAST){ if (b.J) await b.J.add({ id: `deliver-${o.id}`, owner: ID, kind: 'deliver', at: o.placedAt + LAST }).catch(() => {}); continue; }
       const due = o.placedAt + LAST;
       if (o.for === 'him'){
@@ -361,9 +361,9 @@ async function tick(){
   })().catch(e => console.error(e)).finally(() => { round = null; });
   return round;
 }
-if (M() && M().jobs) M().jobs.handle(ID, () => tick());   // no timer of its own (the one clock, app/core/clock.js)
+if (M() && M().jobs) M().jobs.handle(ID, () => tick());   
 
-// ---- words for an order ----
+
 function whoWord(o, T){
   const name = o.toName || his();
   if (o.from === 'him') return T(W('card.fromhim'), { name });
@@ -379,7 +379,7 @@ function stateWord(o, T){
   return T(W('state.' + o.state));
 }
 
-// ---- old chat cards (orders were once put into the chat): still drawn; a tap opens the order here ----
+
 async function find(id){ return (await mine().get(TYPE, id)) || (await M().records.get(TYPE, id)); }
 async function card(msg, ctx){
   const c = msg.extra && msg.extra.modu_card; if (!c || !c.id) return null;
@@ -393,7 +393,7 @@ async function cardTap(msg, ctx){
   want = c.id; ctx.go('app:' + ID);
 }
 
-// ---- the screen ----
+
 async function render(view, ctx){
   const T = ctx.T, name = his();
   if (view.v === 'order'){
@@ -426,7 +426,7 @@ async function render(view, ctx){
       ${view.order ? `<button class="btn" data-order="${esc(view.order)}">${esc(T(W('picked.view')))}</button>` : `<div class="foot">${esc(T(W('picked.none')))}</div>`}` };
   }
   const w = wallet(), bal = w ? await w.balance() : null;
-  const orders = (await mine().list(TYPE)).reverse();   // hers, whoever is open
+  const orders = (await mine().list(TYPE)).reverse();   
   const things = (await M().records.list(TYPE)).filter(r => r.kind === 'thing').length;
   const l = await getLikes();
   const tile = (id, nm, line, p, ic) => `<button class="group a-${ID}-item" data-item="${esc(id)}"><i><svg class="ic"><use href="#${esc(ic)}"/></svg></i><b>${esc(nm)}</b><small>${esc(line)}</small><span>¥${esc(yuan(p))}</span></button>`;
@@ -456,18 +456,18 @@ function itemSheet(id, ctx, show){
   });
 }
 
-// ---- his own day: app/life.js offers / takes ----
-// His day sketch may hold a slot of this app's doing (CONFIG.life.words, e.g. 点外卖); once that slot has begun, life hands
-// it here (no call of its own: it came with the day sketch that already runs) and it is kept in his folder as a thing he got
-// himself (kind 'own': { deed, name, price, at, where, state }), paid from his own wallet. His phone's 购物 / 外卖 / 钱包 show it.
+
+
+
+
 const ownHash = s => { let h = 2166136261; for (const ch of String(s)) { h ^= ch.codePointAt(0); h = Math.imul(h, 16777619) >>> 0; } return h; };
-// the price: a believable one in CONFIG.life's range (whole yuan), the same every time for the same slot
+
 const ownPrice = id => { const L = CONFIG.life, n = Math.max(1, Math.round((L.high - L.low) / 100)); return L.low + (ownHash(id) % (n + 1)) * 100; };
 const ownLang = () => { try { const c = M(); return c.chatLanguage ? c.chatLanguage(c.store.msgs || []) : ''; } catch { return ''; } };
-// the thing: the slot's own words without the doing itself (点外卖：猪脚饭 → 猪脚饭, 午饭点了猪脚饭 → 猪脚饭, Ordered takeout: ramen
-// → ramen), in the chat's language: in a Chinese chat a name with no Chinese in it (an English slot) is not used; in an
-// English chat the English doing-words go and at most four whole words stay. Words too vague to be a thing (取外卖, 东西,
-// takeout) → one of the app's own items (its name from words.txt, through the page's T once it is up)
+
+
+
+
 function ownName(d){
   const L = CONFIG.life, en = ['en', 'other'].includes(ownLang());
   let t = String(d.text || '').replace(/\s+/g, ' ').trim();
@@ -480,25 +480,25 @@ function ownName(d){
     t = t.replace(/^[：:，,、\s]+/, '').replace(/[。.，,]+$/, '').trim();
     if (/[一-鿿]/.test(t) && !/[A-Za-z]{3,}/.test(t) && !L.vague.test(t)) return [...t].slice(0, 12).join('');
   }
-  // outside a Chinese chat the app's own plain word (never a Chinese item); in one, one of its own items
+  
   if (en) return L.plain;
   const it = CONFIG.items[ownHash(d.id) % CONFIG.items.length][0];
   return watchCtx && watchCtx.T ? nameOf(watchCtx.T, it) : CONFIG.place;
 }
-// The record comes first ('paying'), then the payment under a fixed id from the slot (his-own-<app>-<slot>), then 'paid'
-// (or 'short', or 'nowallet'). A reload between the two, or a second tab doing the same slot, writes the same two records
-// again (the same ids), so he never pays twice; a record left at 'paying' is not counted as kept, so life hands the slot
-// over again and the payment is finished.
-const ownStuck = new Set();   // a slot whose payment keeps failing is said once, not on every wake
+
+
+
+
+const ownStuck = new Set();   
 const LIFE = {
   offers: [{ kind: CONFIG.life.kind, words: CONFIG.life.words }],
   takes: [CONFIG.life.kind],
-  name: ownName,   // what a slot's words become (for the tests; life reads only the fields above and below)
+  name: ownName,   
   async kept(){ return (await M().records.list(TYPE)).filter(r => r && r.kind === 'own' && r.deed && r.state !== 'paying').map(r => r.deed); },
   async did(d){
-    const c = M(), b = bindHis(), slot = String(d.id).replace(/[^A-Za-z0-9_-]/g, ''), id = 'own-' + slot, wid = `his-own-${ID}-${slot}`;   // His, bound now
+    const c = M(), b = bindHis(), slot = String(d.id).replace(/[^A-Za-z0-9_-]/g, ''), id = 'own-' + slot, wid = `his-own-${ID}-${slot}`;   
     const old = await b.R.get(TYPE, id).catch(() => null);
-    if (!b.here()) return;   // she left him: his life's next wake for him does it
+    if (!b.here()) return;   
     if (old && old.state !== 'paying') return;
     const name = old ? old.name : ownName(d), price = old ? old.price : ownPrice(d.id), at = old ? old.at : Number(d.at) || now();
     const rec = old || { id, kind: 'own', deed: String(d.id), name, price, icon: CONFIG.icon, where: String(d.where || '').slice(0, 20), day: String(d.day || ''), at, from: 'him', wallet: wid, state: 'paying' };
@@ -520,10 +520,10 @@ ModuApps.register({
   id: 'shop', version: '0.2', icon: CONFIG.icon, title: 'app.' + ID, status: 'ready', css: true, records: [TYPE], myRecords: [TYPE],
   scope: 'contact', surface: 'screen',
   writes: CONFIG.writes,
-  life: LIFE,   // his own day
-  jobs: { kinds: ['deliver'] },   // an order's arrival is booked through the core
-  invite: { kind: 'pay', words: 'invite.pay', after: ['shop', 'food'], within_min: 120, rare: true, gate: false, pays: true },   // 代付, offered by him, rare, only after she shopped (no gate)
-  // while it is closed, an order still arrives on time (and she is told)
+  life: LIFE,   
+  jobs: { kinds: ['deliver'] },   
+  invite: { kind: 'pay', words: 'invite.pay', after: ['shop', 'food'], within_min: 120, rare: true, gate: false, pays: true },   
+  
   watch(ctx){
     watchCtx = ctx;
     let soon = 0; const later = () => { clearTimeout(soon); soon = setTimeout(tick, 50); };
@@ -542,16 +542,16 @@ ModuApps.register({
       if (!alive || n !== seq) return;
       title.textContent = r.title; body.innerHTML = r.html; body.dataset.view = view.v;
     };
-    const show = v => { view = v; if (ctx.inner) ctx.inner(v.v !== 'home', () => show({ v: 'home' }));   // Android's back leaves an inner view first
+    const show = v => { view = v; if (ctx.inner) ctx.inner(v.v !== 'home', () => show({ v: 'home' }));   
     body.scrollTop = 0; draw().catch(e => console.error(e)); };
-    el.querySelector('.bar .back').onclick = () => { if (view.v !== 'home') show({ v: 'home' }); else ctx.back(); };   // back to where she came from
+    el.querySelector('.bar .back').onclick = () => { if (view.v !== 'home') show({ v: 'home' }); else ctx.back(); };   
     body.onclick = async e => {
       const b = e.target.closest('[data-item], [data-order], [data-act]'); if (!b || !body.contains(b)) return;
       if (b.dataset.item) return itemSheet(b.dataset.item, ctx, show);
       if (b.dataset.order) return show({ v: 'order', id: b.dataset.order });
       const a = b.dataset.act;
       if (a === 'things') return show({ v: 'things' });
-      if (a === 'likes') { if (!likesDue(await getLikes())) return ctx.toast(T(W('likes.today'))); const m = makeLikes(ctx); draw(); await m.catch(e => console.error(e)); return draw(); }   // once a day
+      if (a === 'likes') { if (!likesDue(await getLikes())) return ctx.toast(T(W('likes.today'))); const m = makeLikes(ctx); draw(); await m.catch(e => console.error(e)); return draw(); }   
       if (a === 'again') return answerPay(b.dataset.id, ctx);
       if (a === 'accept') { await accept(b.dataset.id); ctx.toast(T(W('toast.accepted'))); return draw(); }
       if (a === 'pick'){
@@ -562,12 +562,12 @@ ModuApps.register({
       }
     };
     draw().catch(e => console.error(e));
-    // the shelf is kept (his record) and written again at most once a day: on the first open of a later day
+    
     getLikes().then(l => { if (likesDue(l) && alive) { const m = makeLikes(ctx); draw(); return m.then(() => alive && draw()); } }).catch(e => console.error(e));
     tick();
     let soon = 0; const later = () => { clearTimeout(soon); soon = setTimeout(() => draw().catch(e => console.error(e)), 30); };
     const off = M().on((ev, d) => { if ((ev === 'records' && (d.type === TYPE || d.type === 'wallet')) || ev === 'loaded') later(); });
-    const iv = M().clock ? M().clock.on(() => { if (view.v === 'order') later(); }) : () => {};   // the track moves with the one clock
+    const iv = M().clock ? M().clock.on(() => { if (view.v === 'order') later(); }) : () => {};   
     return () => { alive = false; off(); iv(); clearTimeout(soon); };
   },
   card, cardTap,

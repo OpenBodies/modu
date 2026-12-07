@@ -1,5 +1,5 @@
-/* 小游戏: styles for its own screen only. Colours come from the skin's tokens.
-   Everything wraps: a long question or answer never runs off a 375-wide screen. */
+
+
 #s-app-game .a-game-rps,#s-app-game .a-game-truth{padding:14px 14px 12px;display:flex;flex-direction:column;gap:12px}
 #s-app-game .a-game-lead{margin:0;font-size:14px;color:var(--m-fg2);line-height:1.6;overflow-wrap:anywhere}
 #s-app-game .a-game-hands{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}

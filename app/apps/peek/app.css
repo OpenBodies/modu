@@ -1,8 +1,8 @@
-/* 查手机: styles for its own screen only. Colours come from the skin's tokens. */
+ 
 #s-app-peek .opt.a-peek-item > span{display:flex;flex-direction:column;gap:2px;flex:1 1 auto;min-width:0;white-space:normal;line-height:1.5}
 #s-app-peek .opt.a-peek-item b{font-size:13px;color:var(--m-fg2);font-weight:600}
 #s-app-peek .a-peek-inner{font-size:12px;color:var(--m-accent)}
-/* while his phone unlocks something moves at once and keeps moving: the lock breathes, a light runs along a bar */
+ 
 #s-app-peek .a-peek-wait{display:flex;flex-direction:column;align-items:center;gap:14px;margin:56px auto 0;color:var(--m-fg2)}
 #s-app-peek .a-peek-wait b{font-weight:500;font-size:15px;color:var(--m-fg)}
 #s-app-peek .a-peek-lock{display:flex;align-items:center;justify-content:center;width:64px;height:64px;border-radius:50%;background:var(--m-glass);border:1px solid var(--m-glass-line);color:var(--m-accent);animation:a-peek-breathe 1.2s ease-in-out infinite}
@@ -11,15 +11,15 @@
 #s-app-peek .a-peek-run i{position:absolute;top:0;bottom:0;left:0;width:40%;border-radius:999px;background:var(--m-accent);animation:a-peek-run 1.1s ease-in-out infinite}
 @keyframes a-peek-breathe{0%,100%{transform:scale(.92);box-shadow:0 0 0 0 color-mix(in srgb,var(--m-accent) 35%,transparent)}50%{transform:scale(1);box-shadow:0 0 0 10px transparent}}
 @keyframes a-peek-run{0%{transform:translateX(-100%)}100%{transform:translateX(250%)}}
-/* his phone: his lock screen and home screen are drawn with the phone's own classes (.lk, .grid, .app, .citem, .chat, .b);
-   only what is his own is styled here. On her own wallpaper (the phone's .wp layer shows through), not his picture. */
+
+
 #s-app-peek.a-peek-bare{background:transparent}
 #s-app-peek .a-peek-onwall{border-bottom:0;background:transparent}
 #s-app-peek .a-peek-onwall .back,#s-app-peek .a-peek-onwall .title{color:var(--m-on-wall);text-shadow:var(--m-label-shadow,none)}
 #s-app-peek .a-peek-lk .lk-note{background:var(--m-glass);border:1px solid var(--m-glass-line);-webkit-backdrop-filter:blur(var(--m-blur));backdrop-filter:blur(var(--m-blur))}
-/* her picture on his lock screen: Modu keeps none of hers, so a soft placeholder with the first character of her name, never a black circle */
+ 
 #s-app-peek .a-peek-me{display:flex;align-items:center;justify-content:center;background:color-mix(in srgb,var(--m-accent) 28%,var(--m-glass));color:var(--m-glass-fg);border:1px solid var(--m-glass-line);font-size:14px;font-weight:600}
-/* his home screen is the phone's own home screen (.wall .pages .page .w .dock); a slimmer clock under his bar */
+ 
 #s-app-peek .a-peek-home{padding-top:0}
 #s-app-peek .a-peek-big .clock{font-size:54px}
 #s-app-peek .a-peek-big .greet{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:62vw}
@@ -46,27 +46,27 @@
 #s-app-peek .a-peek-body .opt > span:first-child small:not(.a-peek-inner){display:block;font-size:12px;color:var(--m-muted);margin-top:2px}
 #s-app-peek .a-peek-body .opt .val{flex:0 0 auto}
 @media (prefers-reduced-motion:reduce){ #s-app-peek .a-peek-lock{animation:none} #s-app-peek .a-peek-run i{animation-duration:2.4s} }
-/* his status under the clock and on his home screen; 联系人 */
+ 
 #s-app-peek .a-peek-status{margin-top:6px;font-size:14px}
-/* why 联系人 did not get written, where she looks */
+ 
 #s-app-peek .a-peek-failed b{color:var(--m-danger)}
 #s-app-peek .foot.a-peek-failed{color:var(--m-danger)}
 #s-app-peek .a-peek-person input{flex:0 0 auto;margin-right:10px}
-/* a note of his whose day has passed, crossed out */
+ 
 #s-app-peek .a-peek-done > span:first-child{text-decoration:line-through;color:var(--m-muted)}
 #s-app-peek .a-peek-day .empty,#s-app-peek .a-peek-memo .empty{color:inherit;opacity:.72}
-/* the day widget's heading readable on any wallpaper (the accent alone fades on a photo) */
+ 
 #s-app-peek .a-peek-day .wd{color:var(--m-glass-fg);opacity:.9}
-/* a short window (UC with its bars, a 360x640 Android, an iPhone SE): page 1 of his home screen fits as hers does
-   (layout.css, under 740 px). His screen has a title bar hers has not, and the rules above (the 54px clock, the 118px card of
-   her) outrank the phone's compact sizes, so his get their own here */
+
+
+
 @media (max-width:500px) and (max-height:740px){
   #s-app-peek .a-peek-big .clock{font-size:40px}
   #s-app-peek .a-peek-big .greet{font-size:13px}
   #s-app-peek .a-peek-herw{min-height:0;padding:8px 14px;gap:12px}
   #s-app-peek .a-peek-herw .av.a-peek-me{width:44px;height:44px;font-size:18px}
   #s-app-peek .a-peek-memo{padding-top:8px;padding-bottom:8px}
-  /* his 备忘录 widget keeps two notes here (all of them are in 备忘录 itself), a little closer together */
+   
   #s-app-peek .a-peek-memo .ti{padding:1px 0}
   #s-app-peek .a-peek-memo .ti ~ .ti ~ .ti{display:none}
 }

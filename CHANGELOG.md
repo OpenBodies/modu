@@ -2,6 +2,78 @@
 
 What changed between one public version of Modu and the next, newest first. 中文在每一版的后半部分。
 
+## v0.6.0
+
+The version before this one was v0.5.5. Before you update, export a backup (设置 → 备份 → 导出备份).
+
+### New
+
+- **Photos, both ways.** Send him a photo from your phone and he sees it and answers it. He can send his own
+  photos too, drawn by an image model with your own key, or by the service you already chat with. Your photo
+  goes only to the model service you chose. If you take a message back, its photo and what he made of it go
+  from his folder too.
+- **Stickers.** 方方, Modu's own sticker pack, newly drawn, and stickers of your own, imported from QQ or
+  WeChat. He can send stickers back.
+- **Message actions.** Press and hold a message: take it back, edit it, delete it, quote it, or ask him for
+  his last reply again.
+- **Edit his card.** In 档案 you can change his card and his 世界书, with 恢复原样 to go back to the card as it
+  came. 关于我 is a note about yourself that he reads.
+- **His voice.** He can speak with a real voice through a voice service you choose. His messages can show as
+  voice bubbles, and 朗读 reads a message aloud. Voice and video calls are in the code but stay behind the
+  developer switch for now.
+- **一起读书.** Bring your own books and read alone or with him. 问问他 asks him about the part on your screen.
+- **The new 广场.** Three shelves: 美化 · 应用 · 游戏. Preview a look before you take it. Four small games of
+  Modu's own, played with him, run in the closed box.
+- **美化.** Choose each part of a look on its own, nine font packs (downloaded only when you pick one), and a
+  set of thin-line icons.
+
+### Better
+
+- **Time in his words.** A card that writes the time into his replies keeps it, and the chat shows it cleanly.
+- **The version.** 关于 shows v0.6.0.
+
+### Known limits
+
+- The closed box for 广场 code is still not a finished security boundary (see v0.5.5 below). The four games
+  on the shelf are Modu's own; do not add code from a source you do not trust.
+- Calls are developer-only: on iPhone a call can stop hearing you.
+
+### For people who build their own
+
+[INTERFACES.md](INTERFACES.md) has the new interfaces: 照片 (§43), stickers, message actions, the call's
+face (`window.ModuFaces`), what he can take in (`window.ModuSenses`) and his voice through a service
+(`window.ModuVoices`). [ADOPTION.md](ADOPTION.md) names the two new members a core of your own may answer
+(`currentSettings`, and `chatEdit`, which it may leave out).
+
+---
+
+### v0.6.0（中文）
+
+上一个公开版本是 v0.5.5。更新前请先导出备份（设置 → 备份 → 导出备份）。
+
+**新增**
+
+- **照片，双向。** 从手机里发一张照片给他，他看得到，也会回应。他也能发自己的照片：用你自己的图像 key 画，或者用你聊天用的同一个服务。
+  你的照片只发给你选的模型服务。撤回一条消息时，它的照片和他对照片的描述也会从他的文件夹里删掉。
+- **表情包。** 方方，Modu 自己的表情包，全新画的；也可以从 QQ 或微信导入你自己的表情。他也会回你表情。
+- **消息操作。** 长按一条消息：撤回、编辑、删除、引用，或者让他把上一条回复重新说一遍。
+- **编辑他的卡。** 在「档案」里可以改他的卡和世界书，「恢复原样」能回到卡原来的样子。「关于我」是一段关于你自己的备注，他会读到。
+- **他的声音。** 他可以通过你选的语音服务用真的声音说话。他的消息可以显示成语音气泡，「朗读」会把一条消息读出来。
+  语音和视频通话已经在代码里，但目前只在开发者开关后面。
+- **一起读书。** 带上你自己的书，一个人读或和他一起读。「问问他」会问他你屏幕上的那一段。
+- **新的广场。** 三个货架：美化 · 应用 · 游戏。美化包可以先预览再拿。四个 Modu 自己的小游戏，和他一起玩，在封闭的盒子里运行。
+- **美化。** 一套美化的每个部分都能单独选；九套字体包（选中时才下载）；一套细线图标。
+
+**改进**
+
+- **他话里的时间。** 会在回复里写时间的卡，时间会保留下来，聊天里也显示得干净。
+- **版本。** 「关于」里显示 v0.6.0。
+
+**已知限制**
+
+- 广场代码用的封闭盒子仍然不是完整的安全边界（见下面的 v0.5.5）。货架上的四个游戏是 Modu 自己的；不要添加来源不可信的代码。
+- 通话只给开发者用：在 iPhone 上通话可能会听不到你。
+
 ## v0.5.5
 
 The version before this one was v0.5.4.2. Before you update, export a backup (设置 → 备份 → 导出备份).

@@ -37,15 +37,15 @@
 } }
 </script>
 <script type="module">
-// Modu 小手机 face: a VRM body on the provisional body seam (events from the phone).
-// It subscribes to BroadcastChannel "modu-body" and never calls a model itself.
-// Offline / no events: it keeps living in character (blink, breath, gaze). Model: ?model=<url>, a picked file, or ../samples/face.vrm.
+
+
+
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { VRMLoaderPlugin, VRMUtils } from '@pixiv/three-vrm';
 
 const $ = id => document.getElementById(id);
-const renderer = new THREE.WebGLRenderer({ antialias:true, alpha:true, preserveDrawingBuffer:true });   // preserve: lets a screenshot read the canvas
+const renderer = new THREE.WebGLRenderer({ antialias:true, alpha:true, preserveDrawingBuffer:true });   
 renderer.setSize(innerWidth, innerHeight); renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
 document.body.appendChild(renderer.domElement);
 const camera = new THREE.PerspectiveCamera(30, innerWidth/innerHeight, 0.1, 20);
@@ -77,8 +77,8 @@ const qs = new URLSearchParams(location.search);
 loadModel(qs.get('model') || '../samples/face.vrm', qs.get('model') || 'samples/face.vrm');
 $('file').onchange = e => { const f = e.target.files[0]; if (f) loadModel(URL.createObjectURL(f), f.name); };
 
-// --- body seam: subscribe --------------------------------------------------------------
-// 酒馆-style emotion labels → the VRM's six standard expressions.
+
+
 const EMO = { joy:'happy', amusement:'happy', love:'happy', excitement:'happy', gratitude:'happy', admiration:'happy', optimism:'happy',
   sadness:'sad', grief:'sad', disappointment:'sad', remorse:'sad', anger:'angry', annoyance:'angry', disgust:'angry',
   surprise:'surprised', fear:'surprised', confusion:'surprised', relief:'relaxed', caring:'relaxed', approval:'relaxed', neutral:'neutral' };
@@ -91,7 +91,7 @@ function setEmotion(label){
 }
 function onEvent(m){
   if (!m || !m.type) return;
-  // he is about to write to her first: a short look down at the phone
+  
   if (m.type === 'glance') glanceUntil = performance.now()/1000 + 1.6;
   if (m.type === 'state'){ phase = m.phase || 'idle'; $('phase').textContent = phase; if (phase === 'thinking') { for (const k in target) target[k]=0; target.relaxed = 0.3; } }
   if (m.type === 'turn'){
@@ -100,7 +100,7 @@ function onEvent(m){
       setEmotion(m.emotion);
       $('bubble').textContent = m.text || ''; $('bubble').classList.add('on');
       const spoken = speak(m.text || '');
-      if (!spoken){   // no voice available: length-based mouth timing
+      if (!spoken){   
         const secs = Math.min(12, 1.5 + (m.text || '').length * 0.12);
         talkUntil = performance.now()/1000 + secs;
         setTimeout(() => $('bubble').classList.remove('on'), secs * 1000 + 1500);
@@ -108,43 +108,43 @@ function onEvent(m){
     }
   }
 }
-// --- voice: the browser's own speech synthesis (zero install; Windows and Edge ship Chinese voices).
-// Real mouth timing comes from the utterance's events. Swappable for a server TTS (Edge TTS, etc.) later:
-// a replacement only has to set talkUntil while audio plays. Browsers block audio until the user has
-// clicked once on the page, so the first turn may be silent; a click on the page unlocks it.
-// Silent by default. It reads aloud only with ?voice=on and the approved voice named in
-// ?vname= (Modu's 设置 link adds both only when his card has an approved voice and her voice switch is on); a device
-// without that voice stays silent: never the browser's default voice.
+
+
+
+
+
+
+
 const vname = qs.get('vname') || '';
 const voiceOn = qs.get('voice') === 'on' && !!vname && 'speechSynthesis' in window;
 let unlocked = false; addEventListener('pointerdown', () => { unlocked = true; }, { once:true });
 function pickVoice(){ return speechSynthesis.getVoices().find(v => v.name === vname) || null; }
 function speak(text){
   if (!voiceOn) return false;
-  const clean = text.replace(/\*[^*]*\*/g, ' ').replace(/[“”"]/g, '').replace(/\s+/g, ' ').trim();   // skip *actions*
+  const clean = text.replace(/\*[^*]*\*/g, ' ').replace(/[“”"]/g, '').replace(/\s+/g, ' ').trim();   
   if (!clean) return false;
   const lang = /[一-鿿]/.test(clean) ? 'zh' : 'en';
   const u = new SpeechSynthesisUtterance(clean); u.lang = lang === 'zh' ? 'zh-CN' : 'en-US'; u.rate = 1.0;
-  const v = pickVoice(); if (!v) return false;   // not this device's: silent (timed mouth)
+  const v = pickVoice(); if (!v) return false;   
   u.voice = v;
   let started = false;
   u.onstart = () => { started = true; talkUntil = Infinity; phase = 'speaking'; $('phase').textContent = phase; };
   const done = () => { talkUntil = 0; setTimeout(() => $('bubble').classList.remove('on'), 1500); };
   u.onend = done; u.onerror = done;
   speechSynthesis.cancel(); speechSynthesis.speak(u);
-  // no voice started within 3 s (no voices installed, or audio still locked): fall back to timed mouth
+  
   setTimeout(() => { if (!started) { speechSynthesis.cancel(); const secs = Math.min(12, 1.5 + clean.length * 0.12); talkUntil = performance.now()/1000 + secs; setTimeout(done, secs * 1000); } }, 3000);
   $('note').textContent = '声音：' + v.name + (unlocked ? '' : '（先点一下页面，浏览器才允许出声）');
   return true;
 }
 if ('speechSynthesis' in window) speechSynthesis.onvoiceschanged = () => {};
 if ('BroadcastChannel' in window) new BroadcastChannel('modu-body').onmessage = e => onEvent(e.data);
-window.moduFace = { onEvent };   // for tests and for a bridge to inject events
-// ?demo=joy|sadness|anger|surprise|relief injects one sample turn after the model loads (for screenshots)
+window.moduFace = { onEvent };   
+
 if (qs.get('demo')) setTimeout(() => onEvent({ type:'turn', speaker:'companion', name:'Char', emotion: qs.get('demo'),
   text: '*她笑了一下。* "被你看出来啦？下雨天在家喝茶，心情也跟着软软的。"' }), 2500);
 
-// --- idle life: blink, breath, gaze; expressions ease toward targets ------------------------
+
 const clock = new THREE.Clock(); let nextBlink = 2, blinkT = -1;
 function frame(){
   requestAnimationFrame(frame);

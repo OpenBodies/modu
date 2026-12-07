@@ -1,40 +1,58 @@
-// ---------- 美化 ----------
+
 const NIGHT = () => [['auto', T('beauty.night.auto')], ['on', T('beauty.night.on')], ['off', T('beauty.night.off')]];
-const BUBBLE = () => [['round', T('beauty.bubble.round')], ['square', T('beauty.bubble.square')]];
-const FONT = () => [['system', T('beauty.font.system')], ['serif', T('beauty.font.serif')]];
+
 const STICKER = () => [['line', T('beauty.sticker.line')], ['kaomoji', T('beauty.sticker.kaomoji')], ['both', T('beauty.sticker.both')]];
 const WALL = () => [['', T('beauty.wall.default')], ['room', T('beauty.wall.room')], ['photo', T('beauty.wall.photo')]];
 const PRON = () => [['he/him', T('settings.pronoun.he')], ['she/her', T('settings.pronoun.she')], ['they/them', T('settings.pronoun.they')]];
 const label = (list, v) => (list.find(x => x[0] === v) || list[0])[1];
 function applyLook(){
   const r = document.documentElement;
+  partNorm();   
   if (!SKINS.includes(look.skin)) look.skin = 'rouguang';
   const href = `skins/${look.skin}.css`; if ($('skin').getAttribute('href') !== href) $('skin').setAttribute('href', href);
   r.dataset.skin = look.skin; r.dataset.night = look.night; r.dataset.bubble = look.bubble; r.dataset.font = look.font;
   r.dataset.wall = look.wall === 'room' ? 'room' : look.wall ? 'photo' : '';
   $('wpImg').style.backgroundImage = look.wall && look.wall !== 'room' ? `url("${look.wall}")` : '';
-  // her own chat background (聊天设置), under a light veil so the bubbles and times stay readable;
-  // only a plain base64 picture (as shrinkPicture makes it), never a value that could close the url( )
+  
+  
   const cb = typeof look.chatBg === 'string' && /^data:image\/(png|jpeg|webp|gif);base64,[A-Za-z0-9+\/=]+$/.test(look.chatBg) ? look.chatBg : '';
   $('s-chat').classList.toggle('chatbg', !!cb); $('s-chat').style.setProperty('--chatbg', cb ? `url("${cb}")` : 'none');
-  // the phone's own top bar (Android, a home-screen app) follows 夜间: on or off as she set it, or the phone's own
+  
   $('tcDay').content = look.night === 'on' ? '#262628' : '#f6f3ee'; $('tcNight').content = look.night === 'off' ? '#f6f3ee' : '#262628';
+  
+  wearParts();
 }
 function renderBeauty(){
   setAvatars();
-  $('looks').innerHTML = SKINS.map(s => `<button class="look ${s === look.skin ? 'on' : ''}" data-skin="${s}"><div class="shot" style="background-image:url('skins/${s}.webp')"></div><span>${esc(T('beauty.skin.' + s))}</span></button>`).join('');
-  // a tap always answers: the skin it switched to, or that this one is already on (and that her own
-  // CSS, when it is on, sits over the skin)
-  $('looks').querySelectorAll('[data-skin]').forEach(b => b.onclick = () => {
+  
+  const packOnNow = PK && packCssOn();
+  
+  
+  
+  const strip = $('looks'), kept = [...strip.querySelectorAll('[data-pack]')], x = strip.scrollLeft;
+  strip.innerHTML = SKINS.map(s => `<button class="look ${s === look.skin && !look.style && !packOnNow ? 'on' : ''}" data-skin="${s}"><div class="shot" style="background-image:url('skins/${s}.webp')"></div><span>${esc(T('beauty.skin.' + s))}</span></button>`).join('')
+    + partStyleTiles(packOnNow);   
+  for (const n of kept){ n.classList.remove('on'); strip.appendChild(n); }
+  strip.scrollLeft = x;
+  
+  
+  
+  $('looks').querySelectorAll('[data-skin]').forEach(b => b.onclick = async () => {
+    if (PK && packCssOn() && await packOff()){
+      if (b.dataset.skin !== look.skin){ look.skin = b.dataset.skin; saveLook(); }
+      renderBeauty();
+      return toast(T('beauty.packs.back.done', { name: T('beauty.skin.' + look.skin) }));
+    }
     const name = T('beauty.skin.' + b.dataset.skin), uc = L.userCSS();
-    if (b.dataset.skin === look.skin) return toast(T('beauty.skin.already', { name }));
-    look.skin = b.dataset.skin; saveLook(); renderBeauty();
+    if (b.dataset.skin === look.skin && !look.style) return toast(T('beauty.skin.already', { name }));
+    look.skin = b.dataset.skin; look.style = ''; saveLook(); renderBeauty();
     toast(T(uc.on && uc.css.trim() ? 'beauty.skin.done.css' : 'beauty.skin.done', { name }));
   });
+  partStyleWire();
+  packTiles();
+  renderParts();
   $('vNight').textContent = label(NIGHT(), look.night) + ' ›';
   $('vWall').textContent = (look.wall && look.wall !== 'room' ? T('beauty.wall.custom') : label(WALL(), look.wall)) + ' ›';
-  $('vBubble').textContent = label(BUBBLE(), look.bubble) + ' ›';
-  $('vFont').textContent = label(FONT(), look.font) + ' ›';
   $('vSticker').textContent = label(STICKER(), look.sticker) + ' ›';
   $('actSw').classList.toggle('on', look.actions !== 'off');
   const uc = L.userCSS();
@@ -42,7 +60,7 @@ function renderBeauty(){
   renderLooks();
 }
 $('actSwitch').onclick = () => { look.actions = look.actions === 'off' ? 'on' : 'off'; saveLook(); renderBeauty(); };
-// 我的外观: whole-look snapshots (skin, night, wallpaper, bubbles, font, her CSS), look.js
+
 function isCurrentLook(s){ const uc = L.userCSS(); return L.LOOK_FIELDS.every(k => (s.look[k] ?? '') === (look[k] ?? '')) && (s.css || '') === uc.css && (s.cssOn !== false) === uc.on; }
 function renderLooks(){
   const list = L.looks();
@@ -56,15 +74,36 @@ function renderLooks(){
   });
   $('lookList').querySelectorAll('[data-look]').forEach(b => b.onclick = async () => {
     const s = L.getLookSnapshot(b.dataset.look); if (!s) return;
-    // a look that came as a 美化包 (its record names this saved look) can be removed as a pack: 安装前 comes back
+    
     let pack = null; if (PK) { try { pack = (await PK.installed()).find(r => r.look === s.id) || null; } catch {} }
     sheet(`<h3>${esc(s.name || T('beauty.saved.unnamed'))}</h3><p>${esc(T('beauty.saved.when', { from: md(new Date(s.at)) + ' ' + hm(new Date(s.at)) }))}</p>
       <button class="btn" id="lookUse">${esc(T('beauty.saved.use'))}</button>
       ${PK ? `<button class="btn2" id="lookExport">${esc(T('beauty.pack.export'))}</button>` : ''}${pack ? `<button class="btn2" id="lookUnpack">${esc(T('beauty.pack.remove'))}</button>` : ''}
       <button class="btn2" id="lookRename">${esc(T('beauty.saved.rename'))}</button><button class="btn2" id="lookDel">${esc(T('delete'))}</button><button class="btn2" data-close>${esc(T('cancel'))}</button>`, el => {
-      el.querySelector('#lookUse').onclick = () => { closeSheet(); const f = L.useLookSnapshot(s.id); if (f) { Object.assign(look, f); saveLook(); renderBeauty(); toast(T('beauty.saved.used')); } };
+      el.querySelector('#lookUse').onclick = async () => {
+        closeSheet();
+        
+        const w = PK && packWornNow();
+        if (w && w.before === s.id){ try { await PK.setOn(w.id, false, packOpts({ current: {} })); } catch {} packWornSet(null); }
+        
+        
+        else if (PK && s.cssPack && s.cssOn !== false){
+          
+          const r = packOfCss({ css: s.css || '', packId: s.packId || '' }, await packRecs());
+          const free = !!(r && (packOurs(r.item) || packTrusted(r.item)));
+          if (r || !free) return packUseOnTrial(s, r, !free);
+        }
+        const f = L.useLookSnapshot(s.id); if (f) { Object.assign(look, f); saveLook(); renderBeauty(); toast(T('beauty.saved.used')); }
+      };
       const ex = el.querySelector('#lookExport'); if (ex) ex.onclick = () => packExportSheet(s);
-      const un = el.querySelector('#lookUnpack'); if (un) un.onclick = async () => { closeSheet(); const r = await PK.remove(pack.item.id, packOpts()); renderBeauty(); toast(T(r.restored ? 'beauty.pack.removed' : 'beauty.pack.removed.kept')); };
+      
+      const un = el.querySelector('#lookUnpack'); if (un) un.onclick = async () => {
+        closeSheet();
+        if (!(await packGoneOk(pack))) return;   
+        const was = packWorn(pack) && await packOff(); const r = await PK.remove(pack.item.id, packOpts(was ? { current: {} } : {}));
+        packTrust(pack.item, false);   
+        renderBeauty(); toast(T(was || r.restored ? 'beauty.pack.removed' : 'beauty.pack.removed.kept'));
+      };
       el.querySelector('#lookRename').onclick = () => nameSheet(T('beauty.saved.rename'), s.name, name => { L.renameLookSnapshot(s.id, name); renderBeauty(); });
       el.querySelector('#lookDel').onclick = () => { closeSheet(); L.removeLookSnapshot(s.id); renderBeauty(); toast(T('beauty.saved.deleted')); };
     });
@@ -76,9 +115,9 @@ function nameSheet(title, value, cb){
     el.querySelector('#lookOk').onclick = ok; inp.onkeydown = e => { if (e.key === 'Enter') ok(); };
   });
 }
-// 自定义 CSS: look.js cleans it so it only reaches inside the phone
+
 const L = window.ModuLook;
-// 美化包: the 广场's item file (window.ModuPlaza, from the core); without it 我的外观 has no 导出 or 导入美化包
+
 const PK = window.ModuPlaza || null;
 function cssToast(r){
   if (r.css && r.fixed && r.fixed.length) return toast(T('beauty.css.fixed', { name: r.fixed.map(id => T('beauty.css.part.' + id)).join('、') }));
@@ -91,24 +130,22 @@ $('cssBtn').onclick = () => {
     <button class="btn" id="cssApply">${esc(T('beauty.css.apply'))}</button>
     ${uc.css.trim() ? `<button class="btn2" id="cssOnOff">${esc(T(uc.on ? 'beauty.css.turnoff' : 'beauty.css.turnon'))}</button><button class="btn2" id="cssClear">${esc(T('beauty.css.clear'))}</button>` : ''}
     <button class="btn2" data-close>${esc(T('cancel'))}</button>`, el => {
-    el.querySelector('#cssApply').onclick = () => { const t = el.querySelector('#cssBox').value; closeSheet(); if (!t.trim()) { L.setUserCSS(''); toast(T('beauty.css.cleared')); } else cssToast(L.setUserCSS(t, { pack: uc.pack && t.replace(/\r\n?/g, '\n') === uc.css.replace(/\r\n?/g, '\n') })); renderBeauty(); };   // a pack's text, unchanged, stays a pack's; edited, it is hers
+    el.querySelector('#cssApply').onclick = () => { const t = el.querySelector('#cssBox').value; closeSheet(); if (!t.trim()) { L.setUserCSS(''); toast(T('beauty.css.cleared')); } else cssToast(L.setUserCSS(t, { pack: uc.pack && t.replace(/\r\n?/g, '\n') === uc.css.replace(/\r\n?/g, '\n') })); renderBeauty(); };   
     const oo = el.querySelector('#cssOnOff'); if (oo) oo.onclick = () => { closeSheet(); const r = L.setUserCSSOn(!uc.on); if (uc.on) toast(T('beauty.css.off')); else cssToast(r); renderBeauty(); };
     const cl = el.querySelector('#cssClear'); if (cl) cl.onclick = () => { closeSheet(); L.setUserCSS(''); toast(T('beauty.css.cleared')); renderBeauty(); };
   });
 };
-// 复制主题说明: the skin contract in her words, ready to paste into any AI
+
 $('briefBtn').onclick = async () => {
   const text = L.brief(T);
   try { await navigator.clipboard.writeText(text); toast(T('beauty.css.brief.done')); return; } catch {}
-  // no clipboard (an old browser, or not https): show it, selected, to copy by hand
+  
   sheet(`<h3>${esc(T('beauty.css.brief'))}</h3><p>${esc(T('beauty.css.brief.fail'))}</p><textarea rows="10" readonly style="font-size:16px">${esc(text)}</textarea><button class="btn2" data-close>${esc(T('ok'))}</button>`,
     el => { const ta = el.querySelector('textarea'); ta.focus(); ta.select(); });
 };
 function pick(k){
   if (k === 'night') return choose(T('beauty.night'), NIGHT(), look.night, v => { look.night = v; saveLook(); renderBeauty(); });
-  if (k === 'bubble') return choose(T('beauty.bubble'), BUBBLE(), look.bubble, v => { look.bubble = v; saveLook(); renderBeauty(); });
   if (k === 'sticker') return choose(T('beauty.sticker'), STICKER(), look.sticker, v => { look.sticker = v; saveLook(); renderBeauty(); });
-  if (k === 'font') return choose(T('beauty.font'), FONT(), look.font, v => { look.font = v; saveLook(); renderBeauty(); });
   if (k === 'wall') return choose(T('beauty.wall'), WALL(), look.wall && look.wall !== 'room' ? 'photo' : look.wall, v => { if (v === 'photo') $('wallFile').click(); else { look.wall = v; saveLook(); renderBeauty(); } });
   if (k === 'rate') return choose(T('voice.rate'), RATES(), String(look.rate), v => { look.rate = Number(v); saveLook(); renderVoice(); });
   if (k === 'pronoun') return choose(T('settings.pronoun'), PRON(), M.pronouns().raw || 'he/him', async v => { await M.setPronouns(v); renderSettings(); });
@@ -117,7 +154,7 @@ $('pickAvatar').onclick = () => $('avatarFile').click();
 $('avatarFile').onchange = async e => { const f = e.target.files[0]; e.target.value = ''; if (f) { await M.setAvatar(f); renderBeauty(); toast(T('beauty.avatar.done')); } };
 $('wallFile').onchange = e => {
   const f = e.target.files[0]; e.target.value = ''; if (!f) return;
-  // shrink to phone size so it fits in the browser's storage
+  
   const img = new Image(); img.onload = () => {
     const k = Math.min(1, 1200 / Math.max(img.width, img.height)), c = document.createElement('canvas');
     c.width = img.width * k; c.height = img.height * k; c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
@@ -125,17 +162,17 @@ $('wallFile').onchange = e => {
   }; img.src = URL.createObjectURL(f);
 };
 
-// ---------- 美化包, the 广场's items (ModuPlaza) ----------
-// A saved look goes out as one file, a file comes back in, and an install can be undone.
-// The file comes in through the importer (搬家's own reader) and is checked by ModuPlaza; nothing here reads a format.
-// The pack goes on through ModuLook as a saved look does, so her CSS is cleaned and kept readable, and safe mode leaves it out.
+
+
+
+
 const packLang = m => (m && (m.zh || m.en || Object.values(m)[0])) || '';
 const packNow = () => { const o = {}; for (const k of L.LOOK_FIELDS) o[k] = look[k]; return o; };
-// the Modu running here, for min_modu (the core reads no page: it is passed in)
+
 const packModu = () => { const m = document.querySelector('meta[name="modu-version"]'); return m ? m.content : ''; };
-// the fields ModuLook gives back go on as 美化 puts a saved look on
+
 function packWear(f){ Object.assign(look, f); saveLook(); renderBeauty(); }
-// a big wallpaper is shrunk to phone size on the way in, before the pack is saved or worn (ModuPlaza calls it as `fit`)
+
 function packShrink(src){
   return new Promise(res => { const img = new Image(); img.onload = () => {
     const k = Math.min(1, 1200 / Math.max(img.width, img.height)), c = document.createElement('canvas');
@@ -143,19 +180,19 @@ function packShrink(src){
     res(c.toDataURL('image/jpeg', .82)); }; img.onerror = () => res(''); img.src = src; });
 }
 const packOpts = extra => Object.assign({ lookApi: L, modu: packModu(), current: packNow(), apply: packWear, fit: packShrink, beforeName: T('beauty.pack.before') }, extra || {});
-// the 开发中 row for 导入美化包 gives way to the real one in 我的外观
+
 { const soon = document.querySelector('#s-beauty [data-soon="pack"]'); if (PK && soon) soon.style.display = 'none'; }
 function packPick(){
-  // no `accept`: Chinese phone browsers grey out a .json or a .modu.json.txt in the picker (as 导入备份)
+  
   const inp = document.createElement('input'); inp.type = 'file'; inp.hidden = true;
   inp.onchange = () => { const f = inp.files && inp.files[0]; inp.remove(); if (f) packIn(f); };
   document.body.appendChild(inp); inp.click();
 }
-// why a file cannot go on, in her words (a reason with no line of its own: 读不出来)
+
 const packWhy = k => ('beauty.pack.bad.' + k) in WORDS ? T('beauty.pack.bad.' + k) : T('beauty.pack.bad.other');
-// 美化包 files come in through the importer's file-kind hook (stageImport.addKind), so 搬家 and 导入美化包 read them the
-// same way: an item file is staged as a look (its label checked by ModuPlaza), never as a card, a chat or "unknown".
-// 搬家's yes opens the same install sheet as 导入美化包.
+
+
+
 if (PK && typeof M.stageImport === 'function' && typeof M.stageImport.addKind === 'function'){
   M.stageImport.addKind({ kind: 'look',
     match: async p => PK.isItem(await p.json()),
@@ -166,16 +203,20 @@ if (PK && typeof M.stageImport === 'function' && typeof M.stageImport.addKind ==
       const name = packLang(item.title);
       return { title: T('beauty.pack.item', { name }), lines: [T('beauty.pack.by', { author: item.author })], data: item };
     },
-    apply: async item => {
+    
+    
+    
+    apply: async (item, opts) => {
       const c = PK.check(item, { modu: packModu() });
       if (!c.ok) throw Object.assign(new Error(packWhy(c.why[0])), { code: c.why[0] });
-      const r = await packAsk(item, c);
+      const how = opts && opts.how, name = packLang(item.title);
+      const r = how && how.seen === true ? await packDirect(item, how.wear !== false, how.from) : await packAsk(item, c);
       if (!r.installed) throw Object.assign(new Error(r.said || T('beauty.pack.notnow')), { code: 'not-now' });
-      return { lines: [T('beauty.pack.done', { name: packLang(item.title) })] };
+      return { lines: [r.worn === false ? T('beauty.packs.added', { name }) : r.cut ? T('beauty.pack.done.cut', { name, n: r.cut }) : T('beauty.pack.done', { name })] };
     },
   });
 }
-// 导入美化包: the importer stages the file; a look it took is in staged.items, a look it refused in the failure's list
+
 async function packStage(f){
   let st;
   try { st = await M.stageImport([f]); }
@@ -193,7 +234,7 @@ async function packIn(f){
   if (!c.ok) return packRefused(c.why);
   packAsk(item, c);
 }
-// the 正在读 toast goes as soon as there is an answer (it would sit over the sheet's heading)
+
 const packQuiet = () => { clearTimeout(toast.t); $('toast').classList.remove('show'); };
 function packRefused(why){
   packQuiet();
@@ -201,8 +242,8 @@ function packRefused(why){
   sheet(`<h3>${esc(T('beauty.pack.bad'))}</h3><p class="packwhy" id="packWhy">${esc(first[0])}</p>${first.length > 1 ? `<p class="packmore">${esc(T('beauty.pack.bad.more', { n: first.length - 1 }))}</p>` : ''}
     <button class="btn2" data-close>${esc(T('ok'))}</button>`);
 }
-// a sheet that answers: → the value of the button she tapped, or null when it went any other way (the system back, the
-// scrim, another sheet in its place), so a caller waiting on it never waits for ever
+
+
 function packSheet(html, buttons){
   return new Promise(resolve => {
     let done = false, first = null;
@@ -212,10 +253,10 @@ function packSheet(html, buttons){
     obs.observe($('scrim'), { attributes: true, attributeFilter: ['class'] }); obs.observe($('sheet'), { childList: true });
   });
 }
-// the install sheet, the same from 导入美化包 and from 搬家 → Promise<{ installed, said }>
+
 async function packAsk(item, c){
   packQuiet();
-  await packSettle();   // a trial still running ends first (its pack comes off): one trial, one bar, never under this sheet
+  await packSettle();   
   const name = packLang(item.title), p = item.package || {}, f = PK.lookFields(p);
   const shot = c.preview ? item.preview : p.wall && f.wall === p.wall ? p.wall : `skins/${f.skin}.webp`;
   const v = await packSheet(`<h3>${esc(T('beauty.pack.ask'))}</h3>
@@ -228,51 +269,78 @@ async function packAsk(item, c){
   if (v !== 'go'){ if (v === 'no') closeSheet(); return { installed: false, said: T('beauty.pack.notnow') }; }
   return packPut(item, name, false);
 }
-// on her yes: install; 我的外观 full → she is asked which saved looks it would push out; storage full or the record not
-// written → her look is back as it was and she is told so in plain words
-async function packPut(item, name, dropOldest){
+
+
+
+
+
+
+
+function packPut(item, name, dropOldest, o = {}){
+  if (partLightItem(item)) return partDirect(item, true, o.from || { source: 'file', way: 'file' });
+  return packHeld(() => packPutIn(item, name, dropOldest, o));
+}
+async function packPutIn(item, name, dropOldest, o){
   const p = item.package || {};
+  if (o.before === undefined){
+    const w = packWornNow(), kept = packKept();
+    const wr = w && w.id !== item.id ? await PK.get(w.id).catch(() => null) : null;
+    if (w && w.id !== item.id) await packOff({ keep: !!kept });
+    await packOthersOff(item.id);
+    o = Object.assign({}, o, { before: kept, prev: w && w.id !== item.id && kept ? { id: w.id, before: kept, look: (wr && wr.look) || '' } : null });
+  }
   try {
-    const rec = await PK.install(item, packOpts({ from: { source: 'file', way: 'file' }, packName: name, dropOldest }));
+    const rec = await PK.install(item, packOpts({ from: o.from || { source: 'file', way: 'file' }, packName: name, dropOldest, before: o.before || '' }));
+    packWornSet({ id: item.id, before: rec.before });
     closeSheet();
-    packTrial(item, rec, name, typeof p.css === 'string' && p.css ? (w => w.cut + L.cleanCSS(w.css, { pack: true }).dropped.length)(PK.wornCSS ? PK.wornCSS(p.css) : { css: p.css, cut: 0 }) : 0);   // what the pack rule cut, then what the cleaner dropped
-    return { installed: true };
+    const cut = typeof p.css === 'string' && p.css ? (w => w.cut + L.cleanCSS(w.css, { pack: true }).dropped.length)(PK.wornCSS ? PK.wornCSS(p.css) : { css: p.css, cut: 0 }) : 0;   
+    if (o.trial === false){ renderBeauty(); return { installed: true, worn: true, cut }; }
+    renderBeauty();
+    packTrial(item, rec, name, cut, !!o.soft, o.prev || null);
+    return { installed: true, worn: true, trial: true };
   } catch(err){
     const code = err && err.code;
     if (code === 'room'){
       const v = await packSheet(`<h3>${esc(T('beauty.pack.room.title'))}</h3><p id="packRoom">${esc(T('beauty.pack.room', { max: L.MAX_LOOKS || 20, names: err.drop.map(s => s.name || T('beauty.saved.unnamed')).join('、') }))}</p>
         <button class="btn" id="packRoomGo">${esc(T('beauty.pack.room.go'))}</button><button class="btn2" id="packRoomNo">${esc(T('beauty.pack.no'))}</button>`, { '#packRoomGo': 'go', '#packRoomNo': 'no' });
-      if (v === 'go') return packPut(item, name, true);
+      if (v === 'go') return packPut(item, name, true, o);
       if (v === 'no') closeSheet();
+      if (o.prev) await packReWear(o.prev);   
       return { installed: false, said: T('beauty.pack.notnow') };
     }
+    if (o.prev) await packReWear(o.prev);
     if (code === 'full' || code === 'store'){ closeSheet(); const said = T('beauty.pack.' + code); toast(said); return { installed: false, said }; }
     const why = (err && err.why) || ['other']; packRefused(why);
     return { installed: false, said: packWhy(why[0]) };
   }
 }
-// ---- right after it goes on, the pack is on trial ----
-// A pack could cover the screen or hide the sheets (its CSS reaches everything inside the phone). So the question
-// 保留 / 撤销 is asked in a bar outside the phone, in its own shadow root, which no pack's CSS can select (every rule of a
-// pack is put under .phone) and which is the last thing on the page, above anything inside the phone. Without her 保留
-// the pack comes off by itself after PACK_TRIAL seconds, and also after a reload (the trial is kept in this browser).
-// 30 s, and the bar says so in words with the seconds counting down
+
+
+
+
+
+
 const PACK_TRIAL = 30, PACK_PENDING = 'modu-pack-pending';
-// The seconds left are drawn by CSS from the same animation that ends the trial: a registered custom property counts
-// PACK_TRIAL → 0 in whole steps beside the bar that empties, on one element, so the number shown is the clock that takes
-// the pack off. Registered once for the page (a pack's rules sit under .phone and cannot reach the shadow root's own).
-// An engine without CSS.registerProperty shows the line without a number.
+
+
+
+
 const PACK_COUNT = (() => { try { if (!(window.CSS && CSS.registerProperty)) return false;
   for (const [name, syntax] of [['--modu-pack-left', '<number>'], ['--modu-pack-s', '<integer>']])
     try { CSS.registerProperty({ name, syntax, inherits: true, initialValue: '0' }); } catch(e){ if (!(e && e.name === 'InvalidModificationError')) throw e; }
   return true; } catch { return false; } })();
-// one trial at a time: a new install first settles the one still running (its pack comes off, as if its time ran out),
-// so no second timer is left behind and no second bar lies over the next install sheet
+
+
 let packLive = null;
 async function packSettle(){ const t = packLive; if (t) await t.end('auto', true); }
-function packTrial(item, rec, name, cut){
+
+
+
+
+
+function packTrial(item, rec, name, cut, soft, prev, parts){
   if (packLive) packLive.end('auto', true);
-  try { localStorage.setItem(PACK_PENDING, JSON.stringify({ id: item.id, before: rec.before, look: rec.look })); } catch {}
+  try { localStorage.setItem(PACK_PENDING, JSON.stringify(parts ? { id: item.id, parts } : { id: item.id, before: rec.before, look: rec.look, soft: !!soft, prev: prev || null })); } catch {}
   const old = document.getElementById('modu-pack-keep'); if (old) old.remove();
   const host = document.createElement('div'); host.id = 'modu-pack-keep';
   host.style.cssText = 'position:fixed;inset:auto 0 0 0;z-index:2147483647;display:block';
@@ -290,12 +358,12 @@ function packTrial(item, rec, name, cut){
     p.count{font-size:14px;color:#faf8f5} .n{font-weight:700;font-variant-numeric:tabular-nums}
     .sr{position:absolute;width:1px;height:1px;margin:-1px;padding:0;border:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
     ${PACK_COUNT
-      // one element, one start: the bar's width, the number and the line near the end all run on .bar's animations
+      
       ? `.bar{animation:modu-pack-drain ${PACK_TRIAL}s linear forwards,modu-pack-count ${PACK_TRIAL}s steps(${PACK_TRIAL},end) forwards,modu-pack-soon ${PACK_TRIAL - 10}s linear forwards}
     .left i{transform:scaleX(var(--modu-pack-left))} .n{counter-reset:modu-pack-s var(--modu-pack-s)} .n::before{content:counter(modu-pack-s)}
     @keyframes modu-pack-drain{from{--modu-pack-left:1}to{--modu-pack-left:0}}
     @keyframes modu-pack-count{from{--modu-pack-s:${PACK_TRIAL}}to{--modu-pack-s:0}}`
-      // without registered properties: the line that empties is the bar's own transform animation, and its end ends the trial
+      
       : `.bar{animation:modu-pack-soon ${PACK_TRIAL - 10}s linear forwards} .left i{animation:modu-pack-bar ${PACK_TRIAL}s linear forwards}
     @keyframes modu-pack-bar{from{transform:scaleX(1)}to{transform:scaleX(0)}}`}
     @keyframes modu-pack-soon{from{outline-color:transparent}to{outline-color:transparent}}</style>
@@ -304,31 +372,45 @@ function packTrial(item, rec, name, cut){
     <p class="sr" id="packSay" role="status" aria-live="polite"></p>
     <div class="left" aria-hidden="true"><i id="packLeft"></i></div><div class="row"><button id="packUndo">${esc(T('beauty.pack.undo'))}</button><button id="packKeep">${esc(T('beauty.pack.keep'))}</button></div></div>`;
   document.body.appendChild(host);
-  // the time left is drawn by CSS (no timer of the page's own): the bar empties and the seconds count down on .bar's own
-  // animations, and the end of modu-pack-drain ends the trial, so the number she sees is the clock that takes the pack off.
-  // A screen reader hears the time at the start and once more 10 s before the end (modu-pack-soon), never every second:
-  // the live line is put in empty and filled on the next frame, since a region inserted with its text is seldom read.
-  // The one clock's beat (ModuCore.clock, every 10 s) is the backstop when the animation does not run (a hidden tab, an
-  // engine that skips it). It reads the time left from the animation itself, so it never ends the trial before the
-  // number she sees reaches the end; only an animation whose time does not move at all is ended by the clock, two beats late.
+  
+  
+  
+  
+  
+  
+  
   let over = false;
   const startedAt = M.now ? M.now().getTime() : Date.now();
   const stop = () => {
     over = true; if (offBeat) offBeat(); host.remove();
     if (packLive === me) packLive = null;
-    // the pending trial is this one's only when its id says so
+    
     try { const p = JSON.parse(localStorage.getItem(PACK_PENDING) || 'null'); if (p && p.id === item.id) localStorage.removeItem(PACK_PENDING); } catch {}
   };
-  // how: 'keep' (her 保留), 'undo' (her 撤销: the pack is forgotten), 'auto' (time ran out, or another install came:
-  // the pack stays as a saved look in 我的外观, and unless quiet a sheet says so)
-  const end = async (how, quiet) => {
+  
+  
+  const end = (how, quiet) => packHeld(() => endIn(how, quiet));   
+  const endIn = async (how, quiet) => {
     if (over) return; stop();
-    if (how === 'keep') return toast(T('beauty.pack.kept', { name }));
-    const r = await PK.remove(item.id, packOpts({ forget: how === 'undo' }));
+    if (how === 'keep'){ packTrust(item, true); return toast(T('beauty.pack.kept', { name })); }
+    if (parts){ partUndo(parts); renderBeauty(); if (!quiet) toast(T('beauty.parts.trial.off', { name })); return; }
+    
+    
+    const w = packWornNow(), mineW = !!(w && w.id === item.id), back = !!(prev && mineW);
+    if (mineW) await packOff({ keep: back });
+    if (soft){
+      if (back) await packReWear(prev);
+      renderBeauty();
+      if (!quiet) toast(T('beauty.packs.trial.off', { name }));
+      return;
+    }
+    const r = await PK.remove(item.id, packOpts(mineW ? { forget: how === 'undo', current: {} } : { forget: how === 'undo' }));
+    if (back) await packReWear(prev);
+    const restored = mineW || r.restored;
     renderBeauty();
     if (quiet) return;
-    if (how === 'auto' && r.restored) sheet(`<h3>${esc(T('beauty.pack.undone.auto'))}</h3><p id="packAuto">${esc(T('beauty.pack.undone.auto.kept', { name, n: PACK_TRIAL }))}</p><button class="btn" data-close>${esc(T('ok'))}</button>`);
-    else toast(T(r.restored ? 'beauty.pack.undone' : 'beauty.pack.undone.kept'));
+    if (how === 'auto' && restored) sheet(`<h3>${esc(T('beauty.pack.undone.auto'))}</h3><p id="packAuto">${esc(T('beauty.pack.undone.auto.kept', { name, n: PACK_TRIAL }))}</p><button class="btn" data-close>${esc(T('ok'))}</button>`);
+    else toast(T(restored ? 'beauty.pack.undone' : 'beauty.pack.undone.kept'));
   };
   const me = { id: item.id, end };
   packLive = me;
@@ -338,7 +420,7 @@ function packTrial(item, rec, name, cut){
     if (e.animationName === 'modu-pack-drain') end('auto');
     else if (e.animationName === 'modu-pack-soon' && !over) say.textContent = T('beauty.pack.trial.soon', { n: 10 });
   });
-  // the fallback's line that empties is the bar's own animation on its inner line
+  
   root.getElementById('packLeft').addEventListener('animationend', e => { if (e.animationName === 'modu-pack-bar') end('auto'); });
   const say = root.getElementById('packSay');
   (window.requestAnimationFrame || (f => setTimeout(f, 16)))(() => { if (!over && !say.textContent) say.textContent = T('beauty.pack.trial.on', { name }) + ' ' + T('beauty.pack.trial.left', { n: PACK_TRIAL }); });
@@ -352,17 +434,31 @@ function packTrial(item, rec, name, cut){
   root.getElementById('packKeep').onclick = () => end('keep');
   root.getElementById('packUndo').onclick = () => end('undo');
 }
-// a trial the page did not see end (she reloaded, or the phone closed the tab): the pack comes off now, before anything draws
+
 (function packTrialLeft(){
   let p = null; try { p = JSON.parse(localStorage.getItem(PACK_PENDING) || 'null'); } catch {}
   if (!p || !PK) return;
   try { localStorage.removeItem(PACK_PENDING); } catch {}
-  const f = p.before && L.useLookSnapshot(p.before);
+  
+  if (p.parts){ partUndo(p.parts); return; }
+  
+  
+  
+  const pv = p.prev && typeof p.prev.id === 'string' && p.prev.look && L.getLookSnapshot(p.prev.look) ? p.prev : null;
+  const w = packWornNow(), mine = !!(w && w.id === p.id);
+  let f = null;
+  if (pv){ f = L.useLookSnapshot(pv.look); packWornSet({ id: pv.id, before: pv.before }); }
+  else {
+    const b = (mine && w.before) || p.before;
+    f = b && L.useLookSnapshot(b);
+    if (b) L.removeLookSnapshot(b);
+    if (mine) packWornSet(null);
+  }
   if (f){ Object.assign(look, f); saveLook(); }
-  if (p.before) L.removeLookSnapshot(p.before);
-  // the pack itself stays a saved look in 我的外观, as when the trial's time runs out (only her own 撤销 forgets it)
-  // its record goes too (the pack is no longer the look in use, so only the record is removed)
-  setTimeout(() => { PK.remove(p.id, packOpts()).catch(() => {}); }, 0);
+  setTimeout(() => {
+    (p.soft ? PK.setOn(p.id, false, packOpts({ current: {} })) : PK.remove(p.id, packOpts({ current: {} }))).catch(() => {})
+      .then(() => pv ? PK.setOn(pv.id, true, packOpts({ before: pv.before })).catch(() => {}) : null);
+  }, 0);
 })();
 function packExportSheet(s){
   const me = (M.herProfile && M.herProfile().name) || '';
@@ -385,5 +481,318 @@ function packExportSheet(s){
       } catch(e){ toast(T('beauty.pack.export.fail') + ((e && e.message) || '')); }
     };
   });
+}
+
+
+
+
+
+
+
+
+
+
+function packWornNow(){ try { const v = JSON.parse(localStorage.getItem('modu-pack-worn') || 'null'); return v && typeof v.id === 'string' && v.id ? { id: v.id, before: typeof v.before === 'string' ? v.before : '' } : null; } catch { return null; } }
+function packWornSet(v){ try { if (v) localStorage.setItem('modu-pack-worn', JSON.stringify({ id: v.id, before: v.before || '' })); else localStorage.removeItem('modu-pack-worn'); } catch {} }
+const packRecs = async () => { if (!PK) return []; try { return (await PK.installed()).filter(r => r && r.item && r.item.kind === 'look'); } catch { return []; } };
+const packWorn = r => { const w = packWornNow(); return !!(w && r && r.item && r.item.id === w.id); };
+const packCssOn = () => !!packWornNow();
+const packName = r => packLang(r.item.title) || r.item.id;
+
+
+const packOurs = item => { if (!/^modu\./.test(String(item && item.id))) return false; try { return !!PK.check(item, { modu: packModu() }).ok; } catch { return false; } };
+
+
+
+
+const PACK_KEPT = 'modu-pack-kept';
+const packKeptKey = item => String(item && item.id) + '@' + String(item && item.fingerprint);
+function packKeptList(){ try { const v = JSON.parse(localStorage.getItem(PACK_KEPT) || '[]'); return Array.isArray(v) ? v.filter(x => typeof x === 'string') : []; } catch { return []; } }
+const packTrusted = item => packKeptList().includes(packKeptKey(item));
+function packTrust(item, on){
+  const k = packKeptKey(item), id = String(item && item.id) + '@';
+  const list = packKeptList().filter(x => !x.startsWith(id));   
+  if (on) list.push(k);
+  try { if (list.length) localStorage.setItem(PACK_KEPT, JSON.stringify(list.slice(-200))); else localStorage.removeItem(PACK_KEPT); } catch {}
+}
+
+
+
+
+
+
+
+
+const PACK_UNKNOWN = '?pack';
+let packGateHold = 0, packGateT = 0;
+
+async function packHeld(fn){ packGateHold++; try { return await fn(); } finally { packGateHold--; if (!packGateHold) packGateSoon(); } }
+const packCssOf = r => { try { return PK.wornCSS ? PK.wornCSS((r.item.package || {}).css || '').css : (r.item.package || {}).css || ''; } catch { return ''; } };
+function packOfCss(uc, recs){
+  if (uc.packId){ const r = recs.find(x => x.item.id === uc.packId || String(x.item.id).replace(/\./g, '_') === uc.packId); if (r) return r; }   
+  const own = r => packCssOf(r) === uc.css || (s => !!s && s.css === uc.css)(r.look && L.getLookSnapshot(r.look));
+  const w = packWornNow(), wr = w && recs.find(x => x.item.id === w.id);
+  return wr && own(wr) ? wr : recs.find(own) || null;
+}
+
+let packGating = false, packGateAgain = false;
+function packGateSoon(){
+  if (packGateT || !PK) return;
+  packGateT = setTimeout(() => {
+    packGateT = 0;
+    if (packGating){ packGateAgain = true; return; }
+    packGating = true;
+    packGate().catch(e => console.error('美化包: gate', e)).finally(() => { packGating = false; if (packGateAgain){ packGateAgain = false; packGateSoon(); } });
+  }, 0);
+}
+async function packGate(){
+  if (!PK || SAFE || packGateHold || packLive) return;
+  try { if (localStorage.getItem(PACK_PENDING)) return; } catch {}   
+  
+  const uc = L.userCSS(); if (!uc.on || !uc.pack || !uc.css.trim()) return partGate();
+  const recs = await packRecs();
+  const now = L.userCSS();
+  if (packGateHold || packLive || now.css !== uc.css || !now.pack || !now.on) return;
+  const r = packOfCss(now, recs);
+  if (!r && !recs.length) return;   
+  if (r && (packOurs(r.item) || packTrusted(r.item))) return partGate();
+  const item = r ? r.item : { id: PACK_UNKNOWN }, name = r ? packName(r) : T('beauty.saved.unnamed');
+  const w = packWornNow(), before = w && w.before && L.getLookSnapshot(w.before) ? w.before : '';
+  packWornSet({ id: item.id, before });
+  renderBeauty();
+  packTrial(item, { before, look: (r && r.look) || '' }, name, 0, true, null);
+}
+if (PK && L && typeof L.onApply === 'function') L.onApply(packGateSoon);
+packGateSoon();   
+if (PK) M.on((ev, d) => { if (ev === 'records' && d && d.owner === 'her') packGateSoon(); });   
+
+const packKept = () => { const w = packWornNow(); return w && w.before && L.getLookSnapshot(w.before) ? w.before : ''; };
+
+
+function packAdopt(recs){
+  if (packWornNow()) return;
+  const uc = L.userCSS(); if (!uc.on || !uc.pack || !uc.css.trim()) return;
+  const r = recs.find(x => x.on !== false && x.look && (s => !!s && (s.css || '') === uc.css)(L.getLookSnapshot(x.look)));
+  if (r) packWornSet({ id: r.item.id, before: r.before && L.getLookSnapshot(r.before) ? r.before : '' });
+}
+
+
+function packRestore(id, keep){
+  const f = id && L.useLookSnapshot(id);
+  if (f){ Object.assign(look, f); if (SAFE){ writeLocal('modu-look', Object.assign(readLocal('modu-look'), f)); } saveLook(); }
+  if (id && !keep) L.removeLookSnapshot(id);
+  return !!f;
+}
+
+
+function packOff(o){ return packHeld(() => packOffIn(o)); }   
+async function packOffIn(o){
+  const w = packWornNow(); if (!w) return false;
+  const rec = PK ? await PK.get(w.id).catch(() => null) : null;
+  
+  if (rec && rec.on !== false){ try { await PK.setOn(w.id, false, packOpts({ current: {} })); } catch(e){ console.error('美化包: not switched off', e); } }
+  
+  
+  if (o && o.keep){ packWornSet(null); return true; }
+  const back = packRestore(w.before, false);
+  
+  if (!back && L.userCSS().pack) L.setUserCSS('');
+  packWornSet(null);
+  return true;
+}
+
+async function packReWear(prev){
+  const rec = PK ? await PK.get(prev.id).catch(() => null) : null;
+  
+  if (!rec || !L.getLookSnapshot(prev.before)){ if (!packRestore(prev.before) && L.userCSS().pack) L.setUserCSS(''); return false; }
+  try {
+    if (rec.on !== false) await PK.setOn(prev.id, false, packOpts({ current: {} }));
+    await PK.setOn(prev.id, true, packOpts({ before: prev.before }));
+    packWornSet({ id: prev.id, before: prev.before });
+    return true;
+  } catch(e){
+    
+    console.error('美化包: not put back on', e);
+    const f = rec.look && L.useLookSnapshot(rec.look);
+    if (f){ Object.assign(look, f); saveLook(); packWornSet({ id: prev.id, before: prev.before }); return true; }
+    packRestore(prev.before); return false;
+  }
+}
+
+async function packOthersOff(id){
+  for (const r of await packRecs()) if (r.on !== false && r.item.id !== id){ try { await PK.setOn(r.item.id, false, packOpts({ current: {} })); } catch {} }
+}
+
+const packShots = new Map();
+const PK_PIC = /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/]+={0,2}$/;
+function packShot(r){
+  const k = r.item.id + '@' + r.item.fingerprint;
+  if (!packShots.has(k)){
+    let n = null;
+    if (typeof r.item.preview === 'string' && PK_PIC.test(r.item.preview) && r.item.preview.length < 400000){ n = document.createElement('div'); n.className = 'pkpic'; n.style.backgroundImage = `url("${r.item.preview}")`; }
+    
+    else { n = document.createElement('div'); n.className = 'pkpic pkname'; n.textContent = [...packName(r)][0] || '·'; }
+    packShots.set(k, n);
+  }
+  return packShots.get(k);
+}
+let packTilesSeq = 0;
+async function packTiles(){
+  const my = ++packTilesSeq, recs = await packRecs();
+  if (my !== packTilesSeq) return;
+  const box = $('looks'); if (!box) return;
+  packAdopt(recs);
+  const x = box.scrollLeft;   
+  box.querySelectorAll('[data-pack]').forEach(n => n.remove());
+  const w = packWornNow();
+  if (w) box.querySelectorAll('[data-skin].on').forEach(n => n.classList.remove('on'));
+  for (const r of recs){
+    if (partLight(r)) continue;   
+    const on = !!(w && w.id === r.item.id);
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'look' + (on ? ' on' : ''); b.dataset.pack = r.item.id;
+    const shot = document.createElement('div'); shot.className = 'shot pk'; const pv = packShot(r); if (pv) shot.appendChild(pv);
+    const name = document.createElement('span'); name.textContent = packName(r);
+    b.append(shot, name);
+    
+    b.onclick = () => on || SAFE ? packSheetOf(r) : packWearRec(r);
+    box.appendChild(b);
+  }
+  box.scrollLeft = x;
+  
+  let m = $('packsManage');
+  if (!m){ m = document.createElement('div'); m.className = 'group packs-manage'; m.id = 'packsManage'; box.insertAdjacentElement('afterend', m); }
+  m.hidden = !recs.length;
+  m.innerHTML = recs.length ? `<button class="opt" id="packsOpen" type="button"><span>${esc(T('beauty.packs'))}</span><span class="val">${esc(T('beauty.packs.n', { n: recs.length }))} ›</span></button>` : '';
+  const op = $('packsOpen'); if (op) op.onclick = packList;
+}
+function packList(){
+  packRecs().then(recs => sheet(`<h3>${esc(T('beauty.packs'))}</h3><div class="group" id="packsList">${recs.map(r => `<button class="opt" type="button" data-pk="${esc(r.item.id)}"><span>${esc(packName(r))}</span><span class="val">${packWorn(r) ? esc(T('beauty.saved.current')) + ' ' : ''}›</span></button>`).join('')}</div>
+    <button class="btn2" data-close>${esc(T('ok'))}</button>`, el => {
+    el.querySelectorAll('[data-pk]').forEach(b => b.onclick = () => { const r = recs.find(x => x.item.id === b.dataset.pk); if (r) packSheetOf(r); });
+  }));
+}
+
+function packSheetOf(r){
+  const worn = packWorn(r), name = packName(r);
+  sheet(`<h3 id="packOneName"></h3><p id="packOneBy"></p><p id="packOneWords"></p><p class="packterms" id="packOneTerms"></p><p class="packterms" id="packOneFont"></p>
+    ${worn ? `<button class="btn" id="packOneBack">${esc(T('beauty.packs.back'))}</button>` : SAFE ? '' : `<button class="btn" id="packOneWear">${esc(T('beauty.packs.wear'))}</button>`}
+    <button class="btn2" id="packOneRm">${esc(T('beauty.packs.remove'))}</button><button class="btn2" data-close>${esc(T('cancel'))}</button>`, el => {
+    
+    el.querySelector('#packOneName').textContent = name;
+    
+    el.querySelector('#packOneBy').textContent = T('beauty.pack.by', { author: r.item.author }) + (packOurs(r.item) ? '' : ' · ' + T('beauty.pack.notours'));
+    el.querySelector('#packOneTerms').textContent = T('beauty.pack.terms', { terms: r.item.terms });
+    
+    
+    el.querySelector('#packOneWords').textContent = packLang(r.item.words);
+    const fo = r.item.package && r.item.package.font;
+    if (fo && typeof fo === 'object') el.querySelector('#packOneFont').textContent = T('beauty.fonts.credit', { original: String(fo.original || fo.name || ''), makers: String(fo.makers || r.item.author || ''),
+      licence: fo.licence === 'OFL-1.1' ? 'SIL OFL 1.1' : String(fo.licence || ''), size: partMB(Number(r.item.size) || 0) });
+    const bk = el.querySelector('#packOneBack'); if (bk) bk.onclick = async () => { closeSheet(); await packSettle(); await packOff(); renderBeauty(); toast(T('beauty.packs.back.done', { name: T('beauty.skin.' + look.skin) })); };
+    const wr = el.querySelector('#packOneWear'); if (wr) wr.onclick = () => { closeSheet(); if (partLight(r)) partWear(r, partsOfRec(r)); else packWearRec(r); };
+    el.querySelector('#packOneRm').onclick = async () => {
+      closeSheet();
+      if (!(await packGoneOk(r))) return;   
+      try {
+        await packSettle();
+        partForget(r);   
+        const was = packWorn(r) && await packOff();   
+        await PK.remove(r.item.id, packOpts({ forget: true, current: {} }));
+        packTrust(r.item, false);
+        renderBeauty(); toast(T(was ? 'beauty.packs.removed.back' : 'beauty.packs.removed', { name }));
+      } catch { toast(T('beauty.packs.bad')); }
+    };
+  });
+}
+
+
+async function packGoneOk(r){
+  let gone = false;
+  try {
+    const src = packOurs(r.item) && (await PK.sources()).find(x => x && x.builtIn), v = src && PK.view(src);
+    gone = !!(v && !v.entries.some(e => !e.removed && e.line && e.line.id === r.item.id));
+  } catch {}
+  if (!gone) return true;
+  const ans = await packSheet(`<h3 id="packGoneAsk">${esc(T('beauty.packs.gone.ask', { name: packName(r) }))}</h3><p id="packGoneWhy">${esc(T('beauty.packs.gone.why'))}</p>
+    <button class="btn" id="packGoneGo">${esc(T('beauty.packs.remove'))}</button><button class="btn2" id="packGoneNo">${esc(T('cancel'))}</button>`, { '#packGoneGo': 'go', '#packGoneNo': 'no' });
+  closeSheet();
+  return ans === 'go';
+}
+
+
+function packUseOnTrial(s, r, trial){ return packHeld(async () => {
+  await packSettle();
+  if (trial && r && r.look === s.id) return packWearRecIn(r);   
+  let before = packKept(), made = '';
+  const prevW = packWornNow(), prevR = prevW && PK.get ? await PK.get(prevW.id).catch(() => null) : null;
+  const prev = prevW && before ? { id: prevW.id, before, look: (prevR && prevR.look) || '' } : null;
+  if (prevW) await packOffIn({ keep: !!before });
+  if (!before){
+    const sn = L.saveLookSnapshot(T('beauty.pack.before'), packNow());
+    if (sn) before = made = sn.id;
+    else if (trial){ renderBeauty(); return toast(T('beauty.pack.full')); }   
+    else { const f0 = L.useLookSnapshot(s.id); if (f0){ Object.assign(look, f0); saveLook(); } renderBeauty(); return toast(T('beauty.saved.used')); }   
+  }
+  const f = L.useLookSnapshot(s.id);
+  if (!f){ if (made) L.removeLookSnapshot(made); renderBeauty(); return; }
+  Object.assign(look, f); saveLook();
+  const item = r ? r.item : { id: PACK_UNKNOWN };
+  packWornSet({ id: item.id, before });
+  if (!trial){ renderBeauty(); return toast(T('beauty.saved.used')); }
+  renderBeauty();
+  packTrial(item, { before, look: (r && r.look) || '' }, r ? packName(r) : (s.name || T('beauty.saved.unnamed')), 0, true, prev);
+}); }
+
+
+
+function packWearRec(r){ return packHeld(() => packWearRecIn(r)); }   
+async function packWearRecIn(r){
+  const name = packName(r), id = r.item.id;
+  if (packWorn(r)) return packSheetOf(r);
+  await packSettle();
+  
+  const rm = await PK.room(r.item, { lookApi: L, before: packKept() }).catch(() => ({ drop: [] }));
+  if (rm.drop && rm.drop.length){
+    const v = await packSheet(`<h3>${esc(T('beauty.pack.room.title'))}</h3><p id="packRoom">${esc(T('beauty.pack.room', { max: L.MAX_LOOKS || 20, names: rm.drop.map(s => s.name || T('beauty.saved.unnamed')).join('、') }))}</p>
+      <button class="btn" id="packRoomGo">${esc(T('beauty.pack.room.go'))}</button><button class="btn2" id="packRoomNo">${esc(T('beauty.pack.no'))}</button>`, { '#packRoomGo': 'go', '#packRoomNo': 'no' });
+    if (v === 'no') closeSheet();
+    if (v !== 'go') return;
+    closeSheet();
+  }
+  const trial = !packOurs(r.item) && !packTrusted(r.item);
+  let before = packKept(), made = '';
+  const prevW = packWornNow(), prevR = prevW ? await PK.get(prevW.id).catch(() => null) : null;
+  const prev = prevW && before ? { id: prevW.id, before, look: (prevR && prevR.look) || '' } : null;
+  if (prevW) await packOff({ keep: !!before });   
+  await packOthersOff(id);
+  if (!before){ const s = L.saveLookSnapshot(T('beauty.pack.before'), packNow()); if (!s){ renderBeauty(); return toast(T('beauty.pack.full')); } before = made = s.id; }
+  let rec = null;
+  try {
+    if (r.on !== false) await PK.setOn(id, false, packOpts({ current: {} }));   
+    rec = await PK.setOn(id, true, packOpts({ packName: name, before }));
+  } catch(e){
+    
+    if (made) L.removeLookSnapshot(made); else if (prev) await packReWear(prev); else if (before) packRestore(before);
+    renderBeauty(); return toast(T(e && e.code === 'full' ? 'beauty.pack.full' : 'beauty.packs.bad'));
+  }
+  packWornSet({ id, before });
+  renderBeauty();
+  if (trial && rec) packTrial(r.item, rec, name, 0, true, prev);
+  else toast(T('beauty.packs.worn', { name }));
+}
+
+async function packDirect(item, wear, from){
+  if (partLightItem(item)) return partDirect(item, wear, from);   
+  const name = packLang(item.title);
+  await packSettle();
+  if (!wear && typeof PK.add === 'function'){   
+    try { await PK.add(item, packOpts({ from })); renderBeauty(); return { installed: true, worn: false }; }
+    catch(e){
+      
+      if (!(e && e.code === 'on')) return { installed: false, said: e && e.code === 'store' ? T('beauty.pack.store') : packWhy(((e && e.why) || ['other'])[0]) };
+    }
+  }
+  
+  return packPut(item, name, false, { trial: !packOurs(item), soft: true, from });
 }
 

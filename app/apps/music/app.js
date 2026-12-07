@@ -1,40 +1,40 @@
-// 一起听 (music), a contact-scoped session app with a home widget and a chat card.
-// A room for her and one companion: she picks song files (and .lrc lyrics) from her own
-// device; they play in this page (one Audio element in no screen, so the song goes on while she moves around);
-// he comments inside the room through the app session (ctx.session: s.turn, never into the chat), a few times a
-// song: when it starts, at one lyric line, and when she talks to him there. He hears what a page can honestly
-// give: title, artist and album from the file's tags, and the lyric line playing now if she added an .lrc.
-// A real player: a queue, 列表循环 / 单曲循环 / 随机播放, prev and next, ♥ for her and ♥ for him.
-// Whose is what: the songs she listened to (听过的, with her ♥ and her lyrics) are hers,
-// on her phone (ctx.mine, type `music`); his ♥ makes his 歌单 (type `songlist`, his folder). The files are never
-// copied anywhere: only their names, tags and lyrics are kept.
-// Leaving the room ends the session with one neutral grey line in the chat (一起听了3首歌，23分钟).
+
+
+
+
+
+
+
+
+
+
+
 (function(){
 'use strict';
 const ID = 'music', MINE = 'music', HIS = 'songlist', OLD = 'music';
 const M = () => window.ModuCore;
-// time from the core's one clock (ModuCore.now), so ?at= and a test's clock move it too
+
 const nowMs = () => { const c = M(); return c && c.now ? c.now().getTime() : Date.now(); };
 const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' }[c]));
 const clip = (s, n) => { s = String(s || '').replace(/\s+/g, ' ').trim(); return s.length > n ? s.slice(0, n - 1) + '…' : s; };
 const userName = () => (M().store.meta && M().store.meta.user_name) || 'You';
 const mmss = n => { n = Math.max(0, Math.round(Number(n) || 0)); return Math.floor(n / 60) + ':' + String(n % 60).padStart(2, '0'); };
 const base = name => String(name || '').replace(/\.[A-Za-z0-9]{1,5}$/, '');
-// The pickers say no type at all (no accept), as 导入 (#importFile) does: an iPhone greys out a
-// file in 文件 whose type it cannot match to an accept list, and a song saved to 我的iPhone often comes with no type it
-// knows. So any file can be picked, and this code sorts what came: a song is an audio type or a known song name; a .lrc
-// or .txt is lyrics; anything else gets one plain line and is left out.
+
+
+
+
 const SONG_NAME = /\.(mp3|m4a|m4b|aac|wav|aiff?|caf|flac|ogg|opus)$/i;
 const isSong = f => /^audio\//.test(f.type || '') || SONG_NAME.test(f.name || '');
 const isLrc = f => /\.(lrc|txt)$/i.test(f.name || '') || /^text\//.test(f.type || '');
-// her phone's records: ctx.mine (the core's myRecords), kept from the last ctx the page gave
+
 let herStore = null;
 const mine = () => herStore || M().myRecords;
 const keep = ctx => { if (ctx && ctx.mine) herStore = ctx.mine; return ctx; };
 
-// ---------------------------------------------------------------------------------------------------------
-// Tags (pure): ID3v2.2/2.3/2.4 and ID3v1 (mp3), Vorbis comments (FLAC); the file name as a fallback.
-// Many Chinese files keep GBK bytes in a tag marked latin-1: those are read as UTF-8 or GBK when they decode cleanly.
+
+
+
 function decodeBytes(b, enc){
   b = b instanceof Uint8Array ? b : new Uint8Array(b);
   const strip = s => s.replace(/\u0000+$/, '').split('\u0000').map(x => x.trim()).filter(Boolean).join(' / ');
@@ -51,14 +51,14 @@ function decodeBytes(b, enc){
   for (const label of ['utf-8', 'gbk']){ try { return strip(new TextDecoder(label, { fatal:true }).decode(b)); } catch {} }
   return strip(new TextDecoder('latin1').decode(b));
 }
-// where a text of encoding `enc` that starts at i ends (its terminator), and the index after it
+
 function textEnd(b, i, enc){
   if (enc === 1 || enc === 2){ for (let j = i; j + 1 < b.length; j += 2) if (!b[j] && !b[j + 1]) return [j, j + 2]; return [b.length, b.length]; }
   for (let j = i; j < b.length; j++) if (!b[j]) return [j, j + 1];
   return [b.length, b.length];
 }
 const syncsafe = (b, i) => (b[i] & 0x7f) << 21 | (b[i + 1] & 0x7f) << 14 | (b[i + 2] & 0x7f) << 7 | (b[i + 3] & 0x7f);
-// bytes (an ID3v2 tag from its 'ID3' header) → { title, artist, album, lyrics, cover: { mime, bytes } } (each optional)
+
 function readID3(buf){
   let b = new Uint8Array(buf); const out = {};
   if (b.length < 10 || b[0] !== 0x49 || b[1] !== 0x44 || b[2] !== 0x33) return out;
@@ -88,7 +88,7 @@ function readID3(buf){
   }
   return out;
 }
-// the last 128 bytes of an mp3 → { title, artist, album } (ID3v1), or {}
+
 function readID3v1(buf){
   const b = new Uint8Array(buf); if (b.length < 128) return {};
   const t = b.subarray(b.length - 128); if (t[0] !== 0x54 || t[1] !== 0x41 || t[2] !== 0x47) return {};
@@ -97,7 +97,7 @@ function readID3v1(buf){
   if (title) out.title = title; if (artist) out.artist = artist; if (album) out.album = album;
   return out;
 }
-// bytes of a FLAC file from its start → { title, artist, album, lyrics, cover }
+
 function readFLAC(buf){
   const b = new Uint8Array(buf), out = {};
   if (String.fromCharCode(...b.subarray(0, 4)) !== 'fLaC') return out;
@@ -122,13 +122,13 @@ function readFLAC(buf){
   }
   return out;
 }
-// "陈绮贞 - 晚风.mp3" → { title:'晚风', artist:'陈绮贞' }; "晚风_demo.wav" → { title:'晚风 demo' }
+
 function fromName(name){
   const s = base(name).replace(/_+/g, ' ').replace(/\s+/g, ' ').trim();
   const m = /^(.+?)\s+[-–—]\s+(.+)$/.exec(s);
   return m ? { title: m[2].trim(), artist: m[1].trim() } : { title: s || '—' };
 }
-// File → Promise<{ title, artist?, album?, lyrics?, cover? }>: its tags, else its name
+
 async function readTags(file){
   const got = {};
   try {
@@ -142,8 +142,8 @@ async function readTags(file){
   return Object.assign({}, named, got.title ? { title: got.title } : {}, got.artist ? { artist: got.artist } : {}, got.album ? { album: got.album } : {}, got.lyrics ? { lyrics: got.lyrics } : {}, got.cover ? { cover: got.cover } : {});
 }
 
-// ---------------------------------------------------------------------------------------------------------
-// Lyrics (pure): .lrc, time-stamped lines. [mm:ss.xx] (several on one line), [ti:] [ar:] [al:] [offset:ms].
+
+
 function parseLRC(text){
   const out = { lines: [], ti:'', ar:'', al:'', offset: 0 };
   const rows = String(text || '').replace(/^﻿/, '').split(/\r?\n/);
@@ -162,10 +162,10 @@ function parseLRC(text){
   return out;
 }
 const hasLyrics = lrc => !!(lrc && lrc.lines.filter(l => l.text).length >= 2);
-// → the index of the line sung at `sec` (the last one that has started), or -1 before the first
+
 function lineAt(lines, sec){ let k = -1; for (let i = 0; i < (lines || []).length; i++){ if (lines[i].t <= sec) k = i; else break; } return k; }
-// → the one line he may comment on: the chorus (the line sung most often, from its first time, if that is not
-// the song's first line), else the line nearest the middle of the song; -1 when there is none
+
+
 function pickLine(lines){
   const sung = (lines || []).map((l, i) => ({ i, k: l.text.replace(/[\s，。,.!！?？~～…]+/g, ''), t: l.t })).filter(x => x.k.length >= 2);
   if (sung.length < 2) return -1;
@@ -177,17 +177,17 @@ function pickLine(lines){
   return sung.reduce((a, x) => Math.abs(x.t - mid) < Math.abs(a.t - mid) ? x : a).i;
 }
 
-// ---------------------------------------------------------------------------------------------------------
-// The player: one Audio element in no screen, a queue, a play mode.
+
+
 const player = new Audio();
 player.preload = 'auto';
-const MODES = ['all', 'one', 'shuffle'];   // 列表循环, 单曲循环, 随机播放
-let queue = [];         // [{ key, id (her record), title, artist, album, file, size, type, url, cover, lrc, lrcText, herLiked, hisLiked }]
-let now = -1;           // the index in the queue playing (or paused) now
+const MODES = ['all', 'one', 'shuffle'];   
+let queue = [];         
+let now = -1;           
 let mode = 'all';
-let refused = '';       // why the browser would not play (it wants her tap first), for the screen and tests
-let withId = '', withName = '';   // the companion she listened with (the last room's)
-let room = null;        // the open room: { s, ctx, n, ms, tick, strip, chain, pending, prev, said }
+let refused = '';       
+let withId = '', withName = '';   
+let room = null;        
 const listeners = new Set();
 const changed = () => { for (const f of listeners) { try { f(); } catch(e){ console.error(e); } } };
 const song = () => queue[now] || null;
@@ -199,7 +199,7 @@ player.addEventListener('timeupdate', () => { counting(); lyricMoment(); });
 player.addEventListener('ended', () => { const s = song(), loops = mode === 'one' || queue.length === 1; if (room && s && !loops) room.prev = s.title; next(true).catch(e => console.error(e)); });
 
 async function playNow(){ refused = ''; try { await player.play(); } catch(e){ refused = e.name || 'refused'; } changed(); }
-// start queue[i] from its beginning; `loop`: the same song again (单曲循环, or a queue of one): no new count, no new comment
+
 async function start(i, opts = {}){
   const s = queue[i]; if (!s) return null;
   const again = i === now && opts.loop;
@@ -247,7 +247,7 @@ function drop(i){
   changed();
 }
 
-// ---- her songs (her phone, ctx.mine `music`): one record per song she listened to ----
+
 async function herRecordOf(file, size){
   const all = await mine().list(MINE);
   return all.filter(r => r.file === file && (r.size || 0) === (size || 0)).sort((a, b) => (b.last || b.at || 0) - (a.last || a.at || 0))[0] || null;
@@ -259,8 +259,8 @@ async function heard(s){
   s.id = rec.id;
   return rec;
 }
-// She picks files: songs (audio) and lyrics (.lrc, matched to a song by name). Nothing plays yet: the first
-// new song plays now (her tap is the gesture that allows sound); with a song already playing they queue after.
+
+
 async function choose(files){
   files = [].concat(files && files.length !== undefined && !(files instanceof Blob) ? [...files] : files || []).filter(Boolean);
   const lrcs = files.filter(isLrc), songs = files.filter(f => !isLrc(f) && isSong(f));
@@ -282,7 +282,7 @@ async function choose(files){
   changed();
   return added;
 }
-// lyrics for the song playing (or one file the page gives): kept with her record, so next time they are there
+
 async function addLyrics(file, i = now){
   const s = queue[i]; if (!s || !file) return null;
   let text = ''; try { text = typeof file === 'string' ? file : await file.text(); } catch { return null; }
@@ -292,7 +292,7 @@ async function addLyrics(file, i = now){
   changed();
   return lrc;
 }
-// her ♥ (on her phone); in the room, he sees her do it
+
 async function like(on){
   const s = song(); if (!s) return false;
   s.herLiked = on === undefined ? !s.herLiked : !!on;
@@ -302,12 +302,12 @@ async function like(on){
   return s.herLiked;
 }
 
-// ---- his 歌单 (his folder, `songlist`): the songs he ♥ ----
+
 async function hisHas(title, artist, R = M().records){ try { return (await R.list(HIS)).some(r => r.title === title && (r.artist || '') === (artist || '')); } catch { return false; } }
-async function hisLike(s, to = null){   // to: the handle taken when the room opened: his list, never the one open when his answer lands
+async function hisLike(s, to = null){   
   if (!s || s.hisLiked) return null;
-  if (to && to.gone()) return null;   // removed meanwhile: no folder of his comes back
-  const R = to ? to.records : M().records.bound ? M().records.bound() : M().records;   // His song list
+  if (to && to.gone()) return null;   
+  const R = to ? to.records : M().records.bound ? M().records.bound() : M().records;   
   s.hisLiked = true;
   if (await hisHas(s.title, s.artist, R)) { changed(); return null; }
   if (to && to.gone()) return null;
@@ -317,12 +317,12 @@ async function hisLike(s, to = null){   // to: the handle taken when the room op
   return rec;
 }
 
-// Older files kept her songs in his folder (`music`): they are hers, so they move to her phone (same ids, so the old
-// chat cards still draw), read back first, then leave his folder. Once per companion per visit.
+
+
 const moved = new Set();
 async function moveOld(){
   const who = M().currentId || M().store.name; if (!who || moved.has(who)) return 0; moved.add(who);
-  const R = M().records.bound ? M().records.bound() : M().records;   // His folder, bound now: read and removed there
+  const R = M().records.bound ? M().records.bound() : M().records;   
   let n = 0;
   for (const r of await R.list(OLD)){
     try {
@@ -333,9 +333,9 @@ async function moveOld(){
   return n;
 }
 
-// ---------------------------------------------------------------------------------------------------------
-// What he knows. In the room: the session's hold line (the activity block). After she leaves the room
-// with the song still on: the `music` block, only for the one she listened with, only while it plays.
+
+
+
 function about(s){ if (!s) return ''; const t = `《${s.title}》`; return s.artist ? `${s.artist}的${t}` : t; }
 let lastHold = null;
 function hold(){
@@ -352,7 +352,7 @@ function addBlock(){
   try { M().setContextBlock('music', { after:'now', priority: 45, budget: 200, build: () => (!room && playing() && withId && (M().currentId || '') === withId) ? AFTER(song().title) : '' }); }
   catch(e){ console.error(e); }
 }
-// how long they listened in the room (only while it plays)
+
 function counting(){
   if (!room) return;
   const t = performance.now();
@@ -360,7 +360,7 @@ function counting(){
   room.tick = playing() ? t : 0;
 }
 
-// ---- his words in the room (s.turn: never into the chat) ----
+
 const IN_ROOM = '（小手机里的一起听：你们在一起听歌，这是一起听的房间里，不是在聊天里）';
 const LIKE = s => s.hisLiked ? '这首已经在你的歌单里了。' : '如果你真心喜欢这首歌，想放进你自己的歌单，最后单独一行写 [喜欢: 是]；不喜欢就不用写。';
 function where(s){
@@ -384,7 +384,7 @@ function spoken(r){
 }
 const likes = r => { const v = r && r.tags && r.tags['喜欢']; return !!v && !/不|否|no/i.test(v); };
 function strip(who, text){ if (!room || !text) return; room.strip.push({ who, text, at: nowMs() }); if (room.strip.length > 40) room.strip.shift(); changed(); }
-// one turn of his, one at a time; a comment of his own is skipped while another turn is still waiting
+
 function ask(told, s, own){
   const r = room; if (!r) return Promise.resolve(null);
   if (own && r.pending) return Promise.resolve(null);
@@ -392,8 +392,8 @@ function ask(told, s, own){
   const job = r.chain.then(async () => {
     if (!r.s.open) return null;
     let got = null;
-    try { got = await r.s.turn(told(), Object.assign({ max: 300, tags: ['喜欢'] }, r.to ? { for: r.to } : {})); }   // for: the room's companion
-    catch(e){ if (!own && r.ctx && !(e && e.code === 'moved') && (!r.to || r.to.live())) r.ctx.toast(r.ctx.T('app.music.toast.noanswer')); return null; }   // moved: she left him; no toast
+    try { got = await r.s.turn(told(), Object.assign({ max: 300, tags: ['喜欢'] }, r.to ? { for: r.to } : {})); }   
+    catch(e){ if (!own && r.ctx && !(e && e.code === 'moved') && (!r.to || r.to.live())) r.ctx.toast(r.ctx.T('app.music.toast.noanswer')); return null; }   
     const said = spoken(got);
     if (r === room && said) strip('him', said);
     if (s && likes(got)) await hisLike(s, r.to);
@@ -416,7 +416,7 @@ function lyricMoment(){
   const k = s.pick;
   ask(() => TOLD.lyric(s, k), s, true);
 }
-// her words in the room: they stay in the room, he answers there; both go into the event log so he remembers
+
 async function say(text){
   text = clip(text, 200); if (!text || !room) return null;
   strip('her', text);
@@ -426,11 +426,11 @@ async function say(text){
   return said;
 }
 
-// one line into the phone's event log: in the room through the session (its id on the entry), else straight
+
 function log(what, line, detail, who){
   const e = { app: ID, title:'一起听', who: who || 'both', what, line, detail };
   if (room && room.s.open) return room.s.log(e).catch(err => console.error(err));
-  if (!withId || (M().currentId || '') !== withId) return null;   // not with him now: what she plays alone is hers
+  if (!withId || (M().currentId || '') !== withId) return null;   
   return M().logEvent(e).catch(err => console.error(err));
 }
 
@@ -441,27 +441,28 @@ function state(){
     with: withId, room: room ? { id: room.s.id, n: room.n, ms: room.ms, pending: room.pending, strip: room.strip.map(x => ({ who: x.who, text: x.text })) } : null };
 }
 
-// ---- the chat's ＋: she shares the song playing; she is in the chat already ----
+
 async function share(ctx){
   const s = song(); if (!s) return null;
-  const to = M().chatOf ? M().chatOf() : null, opt = to ? { announce:true, to } : { announce:true };   // His chat, bound at her tap
+  const to = M().chatOf ? M().chatOf() : null, opt = to ? { announce:true, to } : { announce:true };   
   if (!s.id) await heard(s);
   await M().appendToChat({ name: userName(), is_user:true, is_name:true, send_date: nowMs(), mes: ctx.T('app.music.chat', { title: s.title }), extra:{ modu_card:{ app: ID, type: MINE, id: s.id } } }, opt);
-  if (to && !to.live()) return null;   // she left him before his turn was asked: her card is in his chat, his answer is not asked
+  if (to && !to.live()) return null;   
   const core = M();
   try {
-    // a message in the chat: his answer is a chat message too: the core's turn, then into the chat as his
+    
     const r = core.parseReply((await core.turn(`（小手机里发生的事）她在聊天里把正在放的歌${about(s)}分享给你，想和你一起听。像平时发消息一样回她一两句。`, Object.assign({ max: 300, app: ID }, to ? { for: to } : {}))).raw);
     const said = core.tidyCJK(r.text || '');
     if (said && !r.noReply && !(to && to.gone())){
-      const his = { name: to ? to.name : core.store.name, is_user:false, is_name:true, send_date: nowMs(), mes: said, extra:{ modu_emotion: r.emotion, modu_emotion_from: r.labelled ? 'model' : 'none' } };
+      
+      const his = { name: to ? to.name : core.store.name, is_user:false, is_name:true, send_date: nowMs(), mes: said, extra:{ modu_emotion: r.emotion, modu_emotion_from: r.labelled ? 'model' : 'none', modu_app: ID } };
       if (r.inner) his.extra.modu_inner = core.tidyCJK(r.inner);
       await core.appendToChat(his, opt);
     }
   } catch(e){ if (!to || to.live()) ctx.toast(ctx.T('app.music.toast.noanswer')); }
 }
 
-// ---- the chat card: her song card; older cards point at records now on her phone (same ids) ----
+
 async function card(msg, ctx){
   keep(ctx);
   const c = msg.extra && msg.extra.modu_card; if (!c || !c.id) return null;
@@ -470,7 +471,7 @@ async function card(msg, ctx){
   return { icon:'i-music', title: r.title, sub: r.artist || ctx.T('app.music.card.sub'), foot: ctx.T('app.music.label') };
 }
 
-// ---- the home widget ----
+
 function widget(ctx){
   keep(ctx);
   const s = state();
@@ -485,8 +486,8 @@ async function widgetTap(what, ctx){
   if (what === 'next') return next(false);
 }
 
-// ---------------------------------------------------------------------------------------------------------
-// The room (the screen)
+
+
 const MODE_ICON = { all:'i-music-loop', one:'i-music-one', shuffle:'i-music-shuffle' };
 function draw(el, ctx){
   const T = ctx.T, s = state(), cur = song(), name = withName || M().store.name;
@@ -498,7 +499,7 @@ function draw(el, ctx){
   disc.classList.toggle('a-music-spin', s.playing);
   disc.style.backgroundImage = cur && cur.cover ? `url("${cur.cover}")` : '';
   disc.classList.toggle('a-music-has-cover', !!(cur && cur.cover));
-  // the words: the line sung now, with the one before and the one after
+  
   const ly = el.querySelector('.a-music-lyric');
   if (cur && hasLyrics(cur.lrc)){
     const k = lineAt(cur.lrc.lines, s.at), at = i => (cur.lrc.lines[i] || {}).text || '';
@@ -512,7 +513,7 @@ function draw(el, ctx){
   const his = el.querySelector('.a-music-his'); his.hidden = !s.hisLiked; his.textContent = T('app.music.his.like', { name });
   const bar = el.querySelector('#mBar'); bar.max = Math.max(1, Math.round(s.dur)); if (!bar.matches(':active')) bar.value = Math.round(s.at);
   el.querySelector('#mAt').textContent = mmss(s.at); el.querySelector('#mDur').textContent = mmss(s.dur);
-  // the room's own strip: his words and hers, never in the chat
+  
   const st = el.querySelector('#mStrip'), lines = room ? room.strip : [];
   const sig = lines.length + ':' + (room && room.pending) + ':' + (lines.length ? lines[lines.length - 1].at : 0);
   if (st.dataset.sig !== sig){
@@ -545,8 +546,8 @@ function endRoom(r, T){
   lastHold = null;
   if (!r.n) { r.s.end(); return; }
   const min = Math.round(r.ms / 60000), time = min >= 1 ? T('app.music.card.min', { m: min }) : T('app.music.card.lessmin');
-  // the log line (with the session's id), so in the chat afterwards he knows; and one neutral line in the chat.
-  // Both now, in the unmount: the page ends the session right after it.
+  
+  
   r.s.log({ who:'both', what:'room', line: `你们在一起听里听了${r.n}首歌，${time}`, detail: { n: r.n, ms: Math.round(r.ms) } }).catch(e => console.error(e));
   r.s.end({ card: { line: T('app.music.card.end', { n: r.n, time }), type: 'room' } });
 }
@@ -555,11 +556,11 @@ ModuApps.register({
   id: 'music', version: '0.2', icon: 'i-music', title: 'app.music', status: 'ready', css: true,
   scope: 'contact', surface: 'session',
   records: [HIS], myRecords: [MINE],
-  // what it writes, held to it by static_check. `music` in his folder: only to
-  // move older songs out of it, to her phone.
+  
+  
   writes: { records: ['songlist', 'music'], mine: ['music'], events: { play: '一起听歌', like: '♥ 一首歌', say: '在一起听里说话', room: '一起听了多久' }, chat: 'cards' },
   contactActions: [{ id: 'listen', title: 'app.music.with' }],
-  invite: { kind: 'music', words: 'invite.music' },   // he may ask her to this (see app/core/reach.js)
+  invite: { kind: 'music', words: 'invite.music' },   
   icons: {
     'i-music-pause': '<path d="M8.5 5.5v13M15.5 5.5v13"/>',
     'i-music-heart': '<path d="M12 19.5s-7-4.3-7-9.6A3.9 3.9 0 0 1 12 7.6a3.9 3.9 0 0 1 7 2.3c0 5.3-7 9.6-7 9.6z"/>',
@@ -575,7 +576,7 @@ ModuApps.register({
     const s = ctx.session.begin({ title: T('app.music') });
     const r = room = { s, ctx, to: M().chatOf ? M().chatOf() : null, n: playing() ? 1 : 0, ms: 0, tick: 0, strip: [], chain: Promise.resolve(), pending: 0, prev: '' };
     lastHold = null; hold();
-    // his ♥ is his: the queue may come from a room with someone else
+    
     for (const q of queue) hisHas(q.title, q.artist).then(v => { if (q.hisLiked !== v) { q.hisLiked = v; changed(); } });
     el.innerHTML = `<div class="pad-top"></div><div class="bar"><button class="back" data-go="home" aria-label="back"><svg class="ic"><use href="#i-back"/></svg></button><div class="title">${esc(T('app.music'))}</div></div>
       <div class="list a-music-body">
@@ -603,12 +604,12 @@ ModuApps.register({
     $('#mPick2').onclick = () => file.click();
     $('#mLrc').onclick = () => lrcFile.click();
     file.onchange = async () => { const fs = file.files ? [...file.files] : []; file.value = ''; if (!fs.length) return;
-      // a file that is not a song is said in the same line as what plays (one toast, so neither hides the other)
+      
       const odd = fs.filter(f => !isLrc(f) && !isSong(f)), oddLine = odd.length ? T('app.music.toast.notsong', { file: odd[0].name || '' }) : '';
       const was = queue.length, got = await choose(fs);
       const line = got && got.length ? (was && got[0] !== song() ? T('app.music.toast.queued', { n: got.length }) : T('app.music.toast.playing', { title: song().title })) : '';
       if (line || oddLine) ctx.toast([line, oddLine].filter(Boolean).join('；')); };
-    lrcFile.onchange = async () => { const f = lrcFile.files && lrcFile.files[0]; lrcFile.value = ''; if (f) ctx.toast(T(isLrc(f) && (await addLyrics(f)) ? 'app.music.toast.lyrics' : 'app.music.toast.nolyrics')); };   // only .lrc / .txt is read
+    lrcFile.onchange = async () => { const f = lrcFile.files && lrcFile.files[0]; lrcFile.value = ''; if (f) ctx.toast(T(isLrc(f) && (await addLyrics(f)) ? 'app.music.toast.lyrics' : 'app.music.toast.nolyrics')); };   
     $('#mPlay').onclick = () => toggle();
     $('#mPrev').onclick = () => prev();
     $('#mNext').onclick = () => next(false);
@@ -624,11 +625,11 @@ ModuApps.register({
     const lists = () => { drawHistory(el, ctx).catch(e => console.error(e)); drawHis(el, ctx).catch(e => console.error(e)); };
     moveOld().catch(e => console.error(e)).then(lists);
     const off = M().on((ev, d) => { if (ev === 'records' && (d.type === MINE || d.type === HIS)) lists(); });
-    // leaving the room: the song keeps playing; the session ends with one neutral line
+    
     return () => { listeners.delete(redraw); off(); endRoom(r, T); };
   },
   card, widget, widgetTap,
-  // the chat's ＋: share the song that is playing; no song yet: open the room to pick one
+  
   chatActions: [{ id:'share', icon:'i-music', title:'app.music.label' }],
   chatAction(id, ctx){ keep(ctx); if (id !== 'share') return; if (song()) return share(ctx); ctx.go('app:music'); },
   api: { choose, addLyrics, toggle, next, prev, jump, drop, setMode, like, say, state, share, playing, mute(on){ player.muted = !!on; return player.muted; },

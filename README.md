@@ -9,7 +9,7 @@ and the model is a service you choose and pay for yourself.
 
 ## Status
 
-Version 0.5.5. What is new: [CHANGELOG.md](CHANGELOG.md).
+Version 0.6.0. What is new: [CHANGELOG.md](CHANGELOG.md).
 
 ## Try it
 
@@ -60,7 +60,7 @@ Modu 是一个在浏览器里运行的“小手机”，用来和 AI 角色、AI
 把角色卡或你的伴侣人设，连同聊天记录一起带过来，然后在 Modu 里一起聊天、一起玩。角色的记忆是普通文件，你可以自己看、改、删。
 Modu 不替你托管任何东西：聊天记录在你的浏览器里，或在你选的文件夹里；模型用的是你自己选、自己付费的服务。
 
-**现状**：v0.5.5。这一版有什么新东西，见 [CHANGELOG.md](CHANGELOG.md)。
+**现状**：v0.6.0。这一版有什么新东西，见 [CHANGELOG.md](CHANGELOG.md)。
 
 **试用**：Modu 是普通的 HTML、CSS、JavaScript，不需要编译。
 

@@ -1,5 +1,5 @@
-# contacts v1
-# vars: char, pronoun, pronoun_en, card_digest, count, lang
+
+
 You are filling the contact list on the phone of {{char}} ({{pronoun}} / {{pronoun_en}}). Read the character below and write the people who would be in that phone.
 
 <card>

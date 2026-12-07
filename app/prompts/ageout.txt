@@ -1,5 +1,5 @@
-# ageout v4
-# vars: char, user, pronoun, pronoun_en, date, day_record, memory_items, lang, away_note
+
+
 You keep the long memory of {{char}} ({{pronoun}} / {{pronoun_en}}). A day is now old enough to leave the short window. Turn it into what {{char}} will still carry from it, then tidy what {{char}} already carries.
 
 The day, {{date}} (the slots of {{char}}'s day, the moments with {{user}}, and the evening entry):

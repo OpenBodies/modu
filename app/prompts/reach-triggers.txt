@@ -1,7 +1,7 @@
-# reach-triggers v1
-# the decider's {{trigger}}: one line per trigger, "<trigger>: <what just happened>"
-# he cannot know she opened the phone: only time and his own day
-# vars: (none)
+
+
+
+
 slot: your own day moved on
 gap: a quiet stretch went by
 idle: the chat went quiet a while ago; your day goes on

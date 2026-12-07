@@ -10,7 +10,7 @@
   "terms": "这里只放 Modu 自己做的东西。",
   "report": ""
  },
- "updated": "2026-11-29T04:04:18Z",
+ "updated": "2026-12-07T23:09:32Z",
  "items": [
   {
    "format": "modu-item/0.1",
@@ -270,6 +270,520 @@
    "preview_url": "previews/modu.look.type.png",
    "added": "2026-11-20",
    "changed": "2026-11-21"
+  },
+  {
+   "format": "modu-item/0.1",
+   "id": "modu.game.cangbao",
+   "kind": "game",
+   "version": "1.0.1",
+   "title": {
+    "zh": "藏宝图"
+   },
+   "words": {
+    "zh": "你看得到宝在哪，只能给他指方向；他来挖。你们是一队。一局最多问他六次。"
+   },
+   "author": "Modu",
+   "terms": "可自用、可二改；不可商用",
+   "min_modu": "0.5.4",
+   "requires": [
+    "box/0.1",
+    "door/0.1"
+   ],
+   "needs": [
+    "ask-him",
+    "tell-him"
+   ],
+   "wants": [
+    "store",
+    "words",
+    "chat-line"
+   ],
+   "with_him": {
+    "seat": "plays",
+    "ask": "game-move",
+    "without": "stand-in"
+   },
+   "rating": "all",
+   "tags": [
+    "合作"
+   ],
+   "x": {},
+   "fingerprint": "sha256:013d426c0927e3da376a2f063be93fe733d227614657896bc043a9f91ad1b190",
+   "size": 19115,
+   "package_url": "items/modu.game.cangbao-1.0.1.modu.json",
+   "preview_url": "previews/modu.game.cangbao.png",
+   "added": "2026-11-22",
+   "changed": "2026-12-07"
+  },
+  {
+   "format": "modu-item/0.1",
+   "id": "modu.game.hetang",
+   "kind": "game",
+   "version": "1.0.1",
+   "title": {
+    "zh": "荷塘摘星"
+   },
+   "words": {
+    "zh": "轮流翻荷叶摘星星，翻到青蛙这回合就白摘。一局最多问他四次。"
+   },
+   "author": "Modu",
+   "terms": "可自用、可二改；不可商用",
+   "min_modu": "0.5.4",
+   "requires": [
+    "box/0.1",
+    "door/0.1"
+   ],
+   "needs": [
+    "ask-him",
+    "tell-him"
+   ],
+   "wants": [
+    "store",
+    "words",
+    "chat-line"
+   ],
+   "with_him": {
+    "seat": "plays",
+    "ask": "game-move",
+    "without": "stand-in"
+   },
+   "rating": "all",
+   "tags": [
+    "运气"
+   ],
+   "x": {},
+   "fingerprint": "sha256:f2bc1195609226abf7deedc8038c460486c0231b0def524e2d4acd3f2b59b1e5",
+   "size": 19757,
+   "package_url": "items/modu.game.hetang-1.0.1.modu.json",
+   "preview_url": "previews/modu.game.hetang.png",
+   "added": "2026-11-22",
+   "changed": "2026-12-07"
+  },
+  {
+   "format": "modu-item/0.1",
+   "id": "modu.game.yiju",
+   "kind": "game",
+   "version": "1.0.1",
+   "title": {
+    "zh": "一人一句"
+   },
+   "words": {
+    "zh": "你一句，他一句，六句拼成一首小诗，收进这次的诗册。一首问他三次。"
+   },
+   "author": "Modu",
+   "terms": "可自用、可二改；不可商用",
+   "min_modu": "0.5.4",
+   "requires": [
+    "box/0.1",
+    "door/0.1"
+   ],
+   "needs": [
+    "ask-him",
+    "tell-him"
+   ],
+   "wants": [
+    "store",
+    "words",
+    "chat-line"
+   ],
+   "with_him": {
+    "seat": "plays",
+    "ask": "game-move",
+    "without": "wait"
+   },
+   "rating": "all",
+   "tags": [
+    "文字"
+   ],
+   "x": {},
+   "fingerprint": "sha256:43c1478231f1f40d7333090a2ed17e8a4a13603cd85adbafdf795020c19667c3",
+   "size": 19546,
+   "package_url": "items/modu.game.yiju-1.0.1.modu.json",
+   "preview_url": "previews/modu.game.yiju.png",
+   "added": "2026-11-22",
+   "changed": "2026-12-07"
+  },
+  {
+   "format": "modu-item/0.1",
+   "id": "modu.game.zuoyou",
+   "kind": "game",
+   "version": "1.0.1",
+   "title": {
+    "zh": "左还是右"
+   },
+   "words": {
+    "zh": "五道二选一，他先悄悄选好，你来猜他选哪边。一轮问他一次。"
+   },
+   "author": "Modu",
+   "terms": "可自用、可二改；不可商用",
+   "min_modu": "0.5.4",
+   "requires": [
+    "box/0.1",
+    "door/0.1"
+   ],
+   "needs": [
+    "ask-him",
+    "tell-him"
+   ],
+   "wants": [
+    "store",
+    "words",
+    "chat-line"
+   ],
+   "with_him": {
+    "seat": "plays",
+    "ask": "game-move",
+    "without": "wait"
+   },
+   "rating": "all",
+   "tags": [
+    "猜",
+    "默契"
+   ],
+   "x": {},
+   "fingerprint": "sha256:f75b749ab7b1448fc10a6da2e5eb1eddfbc71f97f24fe4de2f09607dc17324ad",
+   "size": 18719,
+   "package_url": "items/modu.game.zuoyou-1.0.1.modu.json",
+   "preview_url": "previews/modu.game.zuoyou.png",
+   "added": "2026-11-22",
+   "changed": "2026-12-07"
+  },
+  {
+   "format": "modu-item/0.1",
+   "id": "modu.look.font-caveat",
+   "kind": "look",
+   "version": "1.0.0",
+   "title": {
+    "zh": "Caveat",
+    "en": "Caveat"
+   },
+   "words": {
+    "zh": "英文手写体 Caveat（The Caveat Project Authors），只换英文字母和数字。"
+   },
+   "author": "Modu",
+   "terms": "随 Modu 免费提供，不单独出售；许可全文随包。",
+   "min_modu": "0.5.5",
+   "requires": [
+    "look/0.6",
+    "parts/0.1"
+   ],
+   "needs": [],
+   "wants": [],
+   "rating": "all",
+   "tags": [
+    "字体",
+    "英文"
+   ],
+   "x": {},
+   "fingerprint": "sha256:f664ade4bbb2a85ef78a25e5144a33be050a95f2d17fe14139cec55453839421",
+   "size": 237665,
+   "package_url": "items/modu.look.font-caveat-1.0.0.modu.json",
+   "preview_url": "previews/modu.look.font-caveat.png",
+   "added": "2026-12-03",
+   "changed": "2026-12-03",
+   "parts": [
+    "font"
+   ],
+   "covers": "latin"
+  },
+  {
+   "format": "modu-item/0.1",
+   "id": "modu.look.font-kuaile",
+   "kind": "look",
+   "version": "1.0.0",
+   "title": {
+    "zh": "站酷快乐体",
+    "en": "ZCOOL KuaiLe"
+   },
+   "words": {
+    "zh": "源自「站酷快乐体」（站酷），圆润活泼。收 GB 2312 全部 6763 个字。"
+   },
+   "author": "Modu",
+   "terms": "随 Modu 免费提供，不单独出售；许可全文随包。",
+   "min_modu": "0.5.5",
+   "requires": [
+    "look/0.6",
+    "parts/0.1"
+   ],
+   "needs": [],
+   "wants": [],
+   "rating": "all",
+   "tags": [
+    "字体",
+    "中文"
+   ],
+   "x": {},
+   "fingerprint": "sha256:91e6a08592adab1e4ea64f67fa49d45f710f9e14af032d008efe2c6cbe3483b2",
+   "size": 1147500,
+   "package_url": "items/modu.look.font-kuaile-1.0.0.modu.json",
+   "preview_url": "previews/modu.look.font-kuaile.png",
+   "added": "2026-12-03",
+   "changed": "2026-12-03",
+   "parts": [
+    "font"
+   ]
+  },
+  {
+   "format": "modu-item/0.1",
+   "id": "modu.look.font-maiyuan",
+   "kind": "look",
+   "version": "1.0.0",
+   "title": {
+    "zh": "荆南麦圆体",
+    "en": "KN Maiyuan"
+   },
+   "words": {
+    "zh": "源自「荆南麦圆体」（Maiyuan 项目），软软的圆体。收 GB 2312 全部 6763 个字。"
+   },
+   "author": "Modu",
+   "terms": "随 Modu 免费提供，不单独出售；许可全文随包。",
+   "min_modu": "0.5.5",
+   "requires": [
+    "look/0.6",
+    "parts/0.1"
+   ],
+   "needs": [],
+   "wants": [],
+   "rating": "all",
+   "tags": [
+    "字体",
+    "中文"
+   ],
+   "x": {},
+   "fingerprint": "sha256:75d34649e51f990ac9f86577e6b9eb1f935810ae8bdde0ef89a5abb16fc23cf9",
+   "size": 1764238,
+   "package_url": "items/modu.look.font-maiyuan-1.0.0.modu.json",
+   "preview_url": "previews/modu.look.font-maiyuan.png",
+   "added": "2026-12-03",
+   "changed": "2026-12-03",
+   "parts": [
+    "font"
+   ]
+  },
+  {
+   "format": "modu-item/0.1",
+   "id": "modu.look.font-mksans",
+   "kind": "look",
+   "version": "1.0.0",
+   "title": {
+    "zh": "猫啃黑",
+    "en": "MK Sans"
+   },
+   "words": {
+    "zh": "改小的猫啃黑体（ZERO子、Umihotaru 制作），收 GB 2312 全部 6763 个字；包内名为 Modu MK Sans。"
+   },
+   "author": "Modu",
+   "terms": "随 Modu 免费提供，不单独出售；许可全文随包。",
+   "min_modu": "0.5.5",
+   "requires": [
+    "look/0.6",
+    "parts/0.1"
+   ],
+   "needs": [],
+   "wants": [],
+   "rating": "all",
+   "tags": [
+    "字体",
+    "中文"
+   ],
+   "x": {},
+   "fingerprint": "sha256:9ba93163a3ff8b9b037b823a358709c4d43d29abaedac56ad116dc7836407532",
+   "size": 1853109,
+   "package_url": "items/modu.look.font-mksans-1.0.0.modu.json",
+   "preview_url": "previews/modu.look.font-mksans.png",
+   "added": "2026-12-03",
+   "changed": "2026-12-03",
+   "parts": [
+    "font"
+   ]
+  },
+  {
+   "format": "modu-item/0.1",
+   "id": "modu.look.font-pinyon",
+   "kind": "look",
+   "version": "1.0.0",
+   "title": {
+    "zh": "Pinyon",
+    "en": "Pinyon"
+   },
+   "words": {
+    "zh": "英文花体 Pinyon Script（The Pinyon Project Authors），只换英文字母和数字，中文照旧。"
+   },
+   "author": "Modu",
+   "terms": "随 Modu 免费提供，不单独出售；许可全文随包。",
+   "min_modu": "0.5.5",
+   "requires": [
+    "look/0.6",
+    "parts/0.1"
+   ],
+   "needs": [],
+   "wants": [],
+   "rating": "all",
+   "tags": [
+    "字体",
+    "英文"
+   ],
+   "x": {},
+   "fingerprint": "sha256:bdd311654521915ebdf0e0da85beed3f3e9f619b2d50679caab7ca66f694f1dd",
+   "size": 83651,
+   "package_url": "items/modu.look.font-pinyon-1.0.0.modu.json",
+   "preview_url": "previews/modu.look.font-pinyon.png",
+   "added": "2026-12-03",
+   "changed": "2026-12-03",
+   "parts": [
+    "font"
+   ],
+   "covers": "latin"
+  },
+  {
+   "format": "modu-item/0.1",
+   "id": "modu.look.font-rubikmono",
+   "kind": "look",
+   "version": "1.0.0",
+   "title": {
+    "zh": "Rubik Mono",
+    "en": "Rubik Mono"
+   },
+   "words": {
+    "zh": "英文粗体 Rubik Mono One（The Rubik Project Authors），只换英文字母和数字。"
+   },
+   "author": "Modu",
+   "terms": "随 Modu 免费提供，不单独出售；许可全文随包。",
+   "min_modu": "0.5.5",
+   "requires": [
+    "look/0.6",
+    "parts/0.1"
+   ],
+   "needs": [],
+   "wants": [],
+   "rating": "all",
+   "tags": [
+    "字体",
+    "英文"
+   ],
+   "x": {},
+   "fingerprint": "sha256:e7feba0ad88a19ff44e139428fd402a6209284f83b9a9cc1f0c9c174dbd617f7",
+   "size": 50764,
+   "package_url": "items/modu.look.font-rubikmono-1.0.0.modu.json",
+   "preview_url": "previews/modu.look.font-rubikmono.png",
+   "added": "2026-12-03",
+   "changed": "2026-12-03",
+   "parts": [
+    "font"
+   ],
+   "covers": "latin"
+  },
+  {
+   "format": "modu-item/0.1",
+   "id": "modu.look.font-vibes",
+   "kind": "look",
+   "version": "1.0.0",
+   "title": {
+    "zh": "Great Vibes",
+    "en": "Great Vibes"
+   },
+   "words": {
+    "zh": "英文花体 Great Vibes（The Great Vibes Pro Project Authors），只换英文字母和数字。"
+   },
+   "author": "Modu",
+   "terms": "随 Modu 免费提供，不单独出售；许可全文随包。",
+   "min_modu": "0.5.5",
+   "requires": [
+    "look/0.6",
+    "parts/0.1"
+   ],
+   "needs": [],
+   "wants": [],
+   "rating": "all",
+   "tags": [
+    "字体",
+    "英文"
+   ],
+   "x": {},
+   "fingerprint": "sha256:cf10139e5d45f47514ed6f3af264cce960c84d0e7a439cd567acc28b52f93a72",
+   "size": 222535,
+   "package_url": "items/modu.look.font-vibes-1.0.0.modu.json",
+   "preview_url": "previews/modu.look.font-vibes.png",
+   "added": "2026-12-03",
+   "changed": "2026-12-03",
+   "parts": [
+    "font"
+   ],
+   "covers": "latin"
+  },
+  {
+   "format": "modu-item/0.1",
+   "id": "modu.look.font-youqu",
+   "kind": "look",
+   "version": "1.0.0",
+   "title": {
+    "zh": "游趣体",
+    "en": "Child Fun"
+   },
+   "words": {
+    "zh": "源自「游趣体」（Des-Magmeta），由 Fontworks 的 Stick 改来；本包内名为 Modu 游趣。"
+   },
+   "author": "Modu",
+   "terms": "随 Modu 免费提供，不单独出售；许可全文随包。",
+   "min_modu": "0.5.5",
+   "requires": [
+    "look/0.6",
+    "parts/0.1"
+   ],
+   "needs": [],
+   "wants": [],
+   "rating": "all",
+   "tags": [
+    "字体",
+    "中文"
+   ],
+   "x": {},
+   "fingerprint": "sha256:cde2da7fe189531cbca911726041384fccfbcb433d11c508d3e1354abc963bee",
+   "size": 1046916,
+   "package_url": "items/modu.look.font-youqu-1.0.0.modu.json",
+   "preview_url": "previews/modu.look.font-youqu.png",
+   "added": "2026-12-03",
+   "changed": "2026-12-03",
+   "parts": [
+    "font"
+   ]
+  },
+  {
+   "format": "modu-item/0.1",
+   "id": "modu.look.font-zhimang",
+   "kind": "look",
+   "version": "1.0.0",
+   "title": {
+    "zh": "志莽行书",
+    "en": "ZhiMang Xing"
+   },
+   "words": {
+    "zh": "源自「钟齐志莽行书」（钟齐），毛笔行书，适合大字。收最常用的 3755 个字，其余用手机自己的字。"
+   },
+   "author": "Modu",
+   "terms": "随 Modu 免费提供，不单独出售；许可全文随包。",
+   "min_modu": "0.5.5",
+   "requires": [
+    "look/0.6",
+    "parts/0.1"
+   ],
+   "needs": [],
+   "wants": [],
+   "rating": "all",
+   "tags": [
+    "字体",
+    "中文"
+   ],
+   "x": {},
+   "fingerprint": "sha256:83df3564df220fb3490023854eb34829aeaf4774d47aba664d513dcd2be07a3b",
+   "size": 1654918,
+   "package_url": "items/modu.look.font-zhimang-1.0.0.modu.json",
+   "preview_url": "previews/modu.look.font-zhimang.png",
+   "added": "2026-12-03",
+   "changed": "2026-12-03",
+   "parts": [
+    "font"
+   ]
   }
  ],
  "next": null,

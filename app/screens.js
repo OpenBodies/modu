@@ -1,66 +1,66 @@
-window.ModuScreens = 1;   // the page's guard after <script src="screens.js"> looks for this (a file that did not arrive)
-// app/screens.js: the page's screens in one file, loaded by app/index.html. It is the files in app/screens/ joined,
-// in the order of app/screens/index.json, inside the one function they share. Do not edit it here: edit the
-// file in app/screens/ and join the files again the same way.
+window.ModuScreens = 1;   
+
+
+
 (function(){
-if (window.ModuBootFailed) return;   // a file above did not arrive; the line above says so
+if (window.ModuBootFailed) return;   
 const M = window.ModuCore, S = M.store;
-// Page-2 apps live in apps/<id>/ and register with window.ModuApps (apps/registry.js).
+
 const A = window.ModuApps;
-// 草稿: what she typed and has not sent yet, kept per companion and per box (drafts.js)
+
 const D = window.ModuDrafts;
 const $ = id => document.getElementById(id);
 const qs = new URLSearchParams(location.search);
 const DEMO = qs.has('demo');
-// The build version, from its one place: <meta name="modu-version"> above (设置 → 关于 → 版本).
+
 const VERSION = (document.querySelector('meta[name="modu-version"]') || {}).content || '';
-// 开发者选项. Off by default. Seven taps on 设置 → 关于 → 版本 turn it on (or off),
-// kept on this device (localStorage modu-dev); ?dev=1 / ?dev=0 for one visit. With it on, every element
-// marked data-dev shows: 本机 (the local model server), 设置 → 高级 with the face page, the VRM file in 身体, the call's note.
+
+
+
 let DEV = qs.has('dev') ? qs.get('dev') === '1' : (() => { try { return localStorage.getItem('modu-dev') === '1'; } catch { return false; } })();
 function applyDev(){ for (const el of document.querySelectorAll('[data-dev]')) el.hidden = !DEV; }
-function setDev(on){ DEV = !!on; try { if (DEV) localStorage.setItem('modu-dev', '1'); else localStorage.removeItem('modu-dev'); } catch {} applyDev(); holdBeta(); watchApps(); }
-// the unfinished apps are held (开发中) unless the switch is on; turning it on gives them back
+function setDev(on){ DEV = !!on; try { if (DEV) localStorage.setItem('modu-dev', '1'); else localStorage.removeItem('modu-dev'); } catch {} applyDev(); holdBeta(); watchApps(); if (typeof showVoice === 'function') showVoice(); }
+
 function holdBeta(){ if (A && A.hold) for (const id of BETA_APPS) A.hold(id, !DEV); }
-// Where a new companion's folder goes: a folder she picks (computer Chrome / Edge), or this browser's
-// own storage (phones; also ?store=phone for testing on a computer). The demo keeps nothing.
+
+
 const PICK = !DEMO && M.canPickFolder() && qs.get('store') !== 'phone';
 if (DEMO) M.ephemeral = true;
-if (DEMO) D.tabOnly = true;   // the demo saves nothing: her drafts last for this tab only
+if (DEMO) D.tabOnly = true;   
 if (qs.has('shot')) document.documentElement.dataset.shot = '1';
-// Skins: one CSS file each (skins/<id>.css) over layout.css, each with a preview picture
-// (skins/<id>.webp). Modu 柔光 is the default.
+
+
 const SKINS = ['rouguang', 'modu'];
-// Page 2 of the home screen: the apps still being built, in this order.
+
 const SOON_APPS = [['moments','i-moments'], ['diary','i-diary'], ['mail','i-mail'], ['album','i-album'], ['music','i-music'], ['shop','i-bag'], ['food','i-food'], ['wallet','i-wallet'],
   ['home','i-house'], ['theme','i-shirt'], ['game','i-game'], ['stickers','i-smile'], ['calendar','i-cal'], ['todo','i-check'], ['weather','i-weather'], ['peek','i-peek']];
-// What is not finished yet, behind the developer switch. Outside developer mode each of these
-// opens the one 开发中 page (#s-soon) instead: 形象 (身体, the 形象 tile), 视频通话 (the call screen, and the app `call`:
-// the dock), 游戏 (the app `game`; 五子棋 is its own app and stays) and 信箱 (the app `mail`; real paper-and-ink letters
-// later). The three apps are also held in the registry (ModuApps.hold): no ＋ action, no ··· entry, no invite from him,
-// not on his phone, and 信箱 writes and announces no letter. go: where its one button takes her, if anywhere.
+
+
+
+
+
 const BETA_SOON = { 'body': 'body', 'call': 'call', 'app:call': 'call', 'app:game': 'game', 'app:mail': 'mail' };
 const BETA_APPS = ['call', 'game', 'mail'];
 const SOON_PAGE = { body: { icon:'i-body' }, call: { icon:'i-video', go:'chat' }, game: { icon:'i-game', go:'app:gomoku' }, mail: { icon:'i-mail' } };
 const SOON_ICON = Object.assign({ call:'i-phone', proactive:'i-moon', more:'i-dots', pack:'i-palette', music:'i-music' }, Object.fromEntries(SOON_APPS));
 
-// ---------- words: every line of text lives in words.txt (edited by hand); English in words.en.txt ----------
+
 let WORDS = {};
-// the English lines (words.en.txt, the same names): read only when the phone is in English. A name missing there
-// shows its Chinese line, never the raw name (INTERFACES §3, words 0.3)
+
+
 let WORDS_EN = {}, wordsEnRead = false;
-// the phone's own words in 中文 or English: prefs modu-lang. It may hold 'zh', 'en' or 'system' (follow the phone's own
-// language, to come later), so no rename is needed when those are offered. Anything else counts as nothing kept.
-// What he says follows the chat (the core's context), never this.
+
+
+
 const LANGS = ['zh', 'en'], CHOICES = ['zh', 'en', 'system'];
-// English is NOT offered in words 0.3: the loader, words.en.txt and the
-// placeholders are built and checked, but nothing switches the phone to English until part 2 has taken every line written
-// for him at its sink in the base language. This constant is the one switch, and only part 2 sets it; no URL, hash,
-// storage, pref, import, page call or navigator.language can. While it is false the phone is 中文 whatever modu-lang
-// holds, modu-lang is neither read nor written, and words.en.txt is never fetched.
+
+
+
+
+
 const ENGLISH_READY = false;
-// the first start is 中文, always: nothing kept never reads the phone.
-// langOfPhone stays for 'system'.
+
+
 const LANG_FROM_PHONE = false;
 function langOfPhone(nav){ return /^zh/i.test(String(nav || '')) ? 'zh' : 'en'; }
 const phoneLang = () => langOfPhone(typeof navigator !== 'undefined' && navigator.language);
@@ -69,10 +69,10 @@ let CHOICE = !ENGLISH_READY ? '' : (() => { let kept = null; try { kept = localS
 let LANG = langOfChoice(CHOICE);
 function setPageLang(){ try { document.documentElement.lang = LANG === 'en' ? 'en' : 'zh-CN'; } catch {} }
 setPageLang();
-function wordsLang(){ return LANG; }   // what the phone shows: 'zh' | 'en'
-function wordsChoice(){ return CHOICE || 'zh'; }   // what she chose: 'zh' | 'en' | 'system' ('zh' while English is not offered)
-// one words file into an object: name = text, # notes, \n a new line; in words.en.txt only, \s a space kept at either end
-// (a Chinese line may one day quote a regex)
+function wordsLang(){ return LANG; }   
+function wordsChoice(){ return CHOICE || 'zh'; }   
+
+
 function readWordsText(t, into, en){
   for (const line of t.split(/\r?\n/)){
     if (!line.trim() || line.trim().startsWith('#')) continue;
@@ -81,8 +81,8 @@ function readWordsText(t, into, en){
     if (en) into[line.slice(0, i).trim()] = into[line.slice(0, i).trim()].replace(/\\s/g, ' ');
   }
 }
-// a busy phone or server can drop the request once (a refused words.txt leaves raw keys on every screen),
-// and an error page is not words: asked up to three times before going on without
+
+
 async function fetchWords(file, into, en){
   for (let n = 1; n <= 3; n++){
     try {
@@ -96,9 +96,9 @@ async function fetchWords(file, into, en){
 }
 async function loadWordsEn(){ if (!ENGLISH_READY) return false; if (!wordsEnRead) wordsEnRead = await fetchWords('words.en.txt', WORDS_EN, true); return wordsEnRead; }
 async function loadWords(){ await Promise.all([fetchWords('words.txt', WORDS), LANG === 'en' ? loadWordsEn() : null]); }
-// 设置 → 语言 (part 2): reads the file, keeps it, draws the words again; nothing else changes. English that cannot be
-// read (offline, refused) keeps the language she had and says so in one line. While English is not offered it refuses
-// to leave 中文 and keeps nothing.
+
+
+
 async function setWordsLang(lang){
   if (!ENGLISH_READY || !CHOICES.includes(lang)) return LANG;
   const to = langOfChoice(lang);
@@ -108,7 +108,7 @@ async function setWordsLang(lang){
   setPageLang(); redrawWords();
   return LANG;
 }
-// the words on screen again: every data-t, home's second page, and the screen she is on (设置, where she switched)
+
 function redrawWords(){
   applyWords();
   try {
@@ -117,11 +117,11 @@ function redrawWords(){
     else if (current === 'home') renderHome();
     else if (current === 'lock') renderLock();
     else if (current === 'chats') renderChats();
-    if (typeof renderPresence === 'function') renderPresence();   // the chat's 他在 line, at once rather than at the next clock beat
+    if (typeof renderPresence === 'function') renderPresence();   
   } catch(e){ console.error(e); }
 }
-// the words say 他 for him; when his pronoun is 她 or TA (pronouns.json, or her answer in 搬家 before he is
-// saved) every word says that instead. 其他 is not him; the 他 / 她 / TA choices themselves stay as they are.
+
+
 function heWord(){
   let p = '';
   try {
@@ -130,17 +130,17 @@ function heWord(){
   } catch {}
   return /^she/i.test(p) ? '她' : /^they/i.test(p) ? 'TA' : '他';
 }
-// English cannot swap one word: he / she / they change other words too. An English line says {he} {him} {his}
-// {he_is} ({He} {Him} {His} {He_is} with a capital), filled from the same pronoun. A var of the same name that the
-// caller passes wins (a game's score {her} {his} is a count, not him), unless what it passes is the Chinese word itself
-// (日历 and 清单 pass him: 他 / 她 / TA for their Chinese lines): an English line then says him in English.
+
+
+
+
 const HE_KEYS = /^(he|him|his|he_is|He|Him|His|He_is)$/, HE_ZH = /^(他|她|TA)$/;
 const HE_EN = { '他': { he:'he', him:'him', his:'his', he_is:'he is' }, '她': { he:'she', him:'her', his:'her', he_is:'she is' }, 'TA': { he:'they', him:'them', his:'their', he_is:'they are' } };
 function T(key, vars){
   const en = ENGLISH_READY && LANG === 'en' && key in WORDS_EN;
   let s = en ? WORDS_EN[key] : key in WORDS ? WORDS[key] : key;
   if (!en && s.includes('他') && !/\.pronoun\.(he|she|they)$/.test(key)){ const h = heWord(); if (h !== '他') s = s.replace(/(其)?他/g, (m, q) => q ? m : h); }
-  if (s.includes('{code}') && window.ModuLock) s = s.split('{code}').join(window.ModuLock.DEFAULT);  // the lock's first code, kept in lock.js only
+  if (s.includes('{code}') && window.ModuLock) s = s.split('{code}').join(window.ModuLock.DEFAULT);  
   if (vars) s = s.replace(/\{(\w+)\}/g, (m, k) => !(k in vars) || (en && HE_KEYS.test(k) && HE_ZH.test(String(vars[k]))) ? m : vars[k]);
   if (en && /\{(he|him|his|he_is|He|Him|His|He_is)\}/.test(s)){
     const w = HE_EN[heWord()];
@@ -148,61 +148,63 @@ function T(key, vars){
   }
   return s;
 }
-// the page's face for the words (INTERFACES §3): a host or a check reads the choice (and, once English is offered,
-// switches it); apps get T as ctx.T. A frozen object: no caller can change what it holds.
+
+
 window.ModuWords = Object.freeze({ T: (k, v) => T(k, v), wordsLang, wordsChoice, setWordsLang, langOfPhone, fromPhone: LANG_FROM_PHONE, englishReady: ENGLISH_READY });
-// a word drawn into the page by data-t is drawn again when his pronoun changes, unless the page has since put its own text there
+
 function applyWords(){
   for (const el of document.querySelectorAll('[data-t]')){ if (el._tw !== undefined && el.textContent !== el._tw) continue; el.textContent = el._tw = T(el.dataset.t); }
   for (const el of document.querySelectorAll('[data-tp]')) el.placeholder = T(el.dataset.tp);
   for (const el of document.querySelectorAll('[data-ta]')) el.setAttribute('aria-label', T(el.dataset.ta));
 }
 let settings = M.loadSettings();
-// Modu's own defaults (他, memories in Simplified Chinese, the banned words) are settings the
-// page gives the core; the core alone is neutral. settings.defaults, if she ever saves her own, wins.
+
+
 M.setDefaults(Object.assign({}, M.MODU_DEFAULTS, settings.defaults || {}));
-// her name, picture and pronoun (聊天设置), read from her own store once, before anything is sent
+
 M.loadHerProfile().catch(() => {});
-// ?bridge= from a link: a localhost address connects at once; any other address waits
-// until she allows it in a sheet, so a crafted link cannot send the chat somewhere else unseen.
+
+
 function bridgeIsLocal(url){ try { const u = new URL(url); return /^wss?:$/.test(u.protocol) && ['127.0.0.1', 'localhost', '[::1]'].includes(u.hostname); } catch { return false; } }
 let bridgeAsk = '';
 if (qs.get('bridge')) { if (bridgeIsLocal(qs.get('bridge'))) settings.bridge = qs.get('bridge'); else bridgeAsk = qs.get('bridge'); }
-// Safe mode (safe.js): the saved look is left out for this visit, and nothing here saves over it.
+
 const SAFE = !!(window.ModuSafe && window.ModuSafe.on);
 const look = Object.assign({ skin:'rouguang', night:'auto', wall:'', chatBg:'', bubble:'round', font:'system', sticker:'line', inner:'tap', actions:'on', voice:false, voiceName:'', rate:1 }, window.ModuSafe ? window.ModuSafe.saved() : readLocal('modu-look'));
 if (!SAFE && qs.get('skin')) look.skin = qs.get('skin');
-if (qs.get('night')) look.night = qs.get('night');   // day or night from the address cannot break the page, so safe mode keeps it
+if (qs.get('night')) look.night = qs.get('night');   
 if (!SAFE && qs.get('wall')) look.wall = qs.get('wall');
-if (!SAFE && qs.get('sticker')) look.sticker = qs.get('sticker');   // ?sticker=line|kaomoji|both, for trying (not saved)
+if (!SAFE && qs.get('sticker')) look.sticker = qs.get('sticker');   
+
+for (const k of ['style', 'icons', 'frame', 'font']) if (!SAFE && qs.has(k)) look[k] = qs.get(k);
 function readLocal(k){ try { return JSON.parse(localStorage.getItem(k) || 'null') || {}; } catch { return {}; } }
 function writeLocal(k, v){ try { localStorage.setItem(k, JSON.stringify(v)); } catch {} }
-// URL switches (?skin= ?night= ?wall=) are for trying a look; they are not saved
-const lookFromURL = SAFE || qs.has('skin') || qs.has('night') || qs.has('wall') || qs.has('sticker');
-function saveLook(){ if (!lookFromURL) writeLocal('modu-look', look); applyLook(); if (window.ModuLook) window.ModuLook.applyUserCSS(); }   // her CSS is measured again for the new look (readable text)
 
-// ---------- navigation ----------
+const lookFromURL = SAFE || qs.has('skin') || qs.has('night') || qs.has('wall') || qs.has('sticker') || ['style', 'icons', 'frame', 'font'].some(k => qs.has(k));
+function saveLook(){ if (!lookFromURL) writeLocal('modu-look', look); applyLook(); if (window.ModuLook) window.ModuLook.applyUserCSS(); }   
+
+
 let current = '';
-let soonKey = '', soonFrom = '';   // which 开发中 page shows, and the address she came from (#app:music@<his id> keeps him)
+let soonKey = '', soonFrom = '';   
 const ON_WALL = ['lock', 'home'];
-// Where she came from. The way she came is the page's own history: one entry per step forward, pushed as she
-// taps (stack[i] = the address at history depth i, depth = where she is; each entry's state is { moduBack: i, addr }). A
-// back button on a screen is an "up" step, never a step forward: a back that says home (设置, 记忆, 聊天, 美化, 声音, 身体,
-// every app's) goes one entry back, so 设置 → 记忆 → back is 设置 and 聊天 → ⋯ → 记忆 → back is the chat; a back that names a
-// screen (the chat's 聊天) goes back to it if it is on the way, else takes the place of the screen she leaves. Android's back
-// (and a browser's) moves through the same entries (popstate), so it always agrees, and nothing is ever pushed from popstate.
-// Coming to a screen already on the way goes back to it (no loops; hanging up goes back to the chat under the call); home is
-// the start of every way; the lock screen and 搬家 take the place of the one they cover. Above the screen's own entry there
-// may be small steps that are not screens (`extra`): an open sheet, an app's inner view (ctx.inner); the system back undoes
-// the top one only (closes the sheet, leaves the letter), and they are taken away when she leaves the screen.
-let stack = [], depth = 0, booted = false, extra = [];   // extra: [{ undo, pushed }], oldest first
+
+
+
+
+
+
+
+
+
+
+let stack = [], depth = 0, booted = false, extra = [];   
 let popping = false, landDepth = 0, landTimer = 0, landTries = 0;
 const baseOf = a => String(a || '').split('@')[0];
 function hist(kind, addr){
-  // while a move back of the page's own is on its way, the way is written here only; history is brought up to it when the
-  // move lands (finish): pushed at once, an entry would be under the move back, and the move could leave the page
+  
+  
   const url = location.pathname + location.search + '#' + addr;
-  // (the address bar shows the screen at once all the same: only the URL of the entry it stands on now, its state kept)
+  
   if (popping){ if (kind === 'push'){ depth++; stack.length = depth; } stack[depth] = addr; try { history.replaceState(history.state, '', url); } catch {} return; }
   try {
     if (kind === 'push'){ depth++; stack.length = depth; history.pushState({ moduBack: depth, addr }, '', url); }
@@ -210,12 +212,12 @@ function hist(kind, addr){
     stack[depth] = addr;
   } catch {}
 }
-// Where history really stands: the depth in the entry's state, plus its place among the extra steps above the screen
+
 function physNow(){ const st = history.state; return st && typeof st.moduBack === 'number' ? st.moduBack + (st.extra || 0) : null; }
 const pushedExtras = () => extra.filter(x => x.pushed).length;
-// Bring history to the page's way (the page shows it already): back to landDepth plus the extra steps still standing. Only
-// ever one move on its way: a browser may drop a move asked for while another is still going, or take its time. A move goes
-// on from where a popstate shows history has landed; a moment without one only looks again (history.state) and waits.
+
+
+
 function stepBack(){
   landDepth = popping ? Math.min(landDepth, depth) : depth;
   if (popping) return;
@@ -223,7 +225,7 @@ function stepBack(){
   if (at != null && at > want) moveBack(at - want); else finish();
 }
 function moveBack(n){ popping = true; landTries = 0; armLand(); try { history.go(-n); } catch { finish(); } }
-// (after 10 s with history still where it was, the move was lost, not slow: it is asked for once more)
+
 function armLand(){
   clearTimeout(landTimer);
   landTimer = setTimeout(() => {
@@ -231,15 +233,15 @@ function armLand(){
     if (at == null || at <= want) landedAt(); else if (++landTries >= 20) moveBack(at - want); else armLand();
   }, 500);
 }
-function landedAt(){   // a popstate while a move was on its way: where it has landed
+function landedAt(){   
   const at = physNow(), want = landDepth + pushedExtras();
   if (at != null && at > want){ clearTimeout(landTimer); moveBack(at - want); return; }
-  if (at != null && at < want){ for (const x of extra) x.pushed = false; landDepth = Math.min(landDepth, Math.max(0, at)); }   // went further (her own back too)
+  if (at != null && at < want){ for (const x of extra) x.pushed = false; landDepth = Math.min(landDepth, Math.max(0, at)); }   
   finish();
 }
 function finish(){
   clearTimeout(landTimer); popping = false;
-  if (!pushedExtras()){   // standing on the screen's own entry: its address, then the steps she took forward meanwhile
+  if (!pushedExtras()){   
     const later = stack.slice(landDepth + 1, depth + 1); depth = landDepth;
     hist('replace', stack[depth] || current);
     for (const a of later) hist('push', a);
@@ -247,14 +249,14 @@ function finish(){
   extra.forEach((x, i) => { if (!x.pushed) try { history.pushState({ moduBack: depth, addr: stack[depth], extra: i + 1 }, '', location.href); x.pushed = true; } catch {} });
 }
 function cutTo(i){ extra = []; depth = Math.min(depth, i); stack.length = depth + 1; stepBack(); }
-// an extra step (a sheet, an app's inner view): pushed now, or when a move on its way has landed
+
 function pushExtra(undo){
   if (!booted) return false;
   const x = { undo, pushed: false }; extra.push(x);
   if (!popping) try { history.pushState({ moduBack: depth, addr: stack[depth], extra: extra.length }, '', location.href); x.pushed = true; } catch {}
   return true;
 }
-// an extra step taken away wherever it stands: the ones above it are put back after it (finish)
+
 function dropExtraAt(i){
   if (i < 0 || i >= extra.length) return;
   const moved = extra.slice(i).some(x => x.pushed);
@@ -263,9 +265,9 @@ function dropExtraAt(i){
   if (moved) stepBack();
 }
 const lastExtra = test => { for (let i = extra.length - 1; i >= 0; i--) if (test(extra[i])) return i; return -1; };
-// ctx.inner(on, undo): an app says, each time it draws, whether it stands in an inner view (外卖's 东西, an open letter);
-// going in adds one entry (the system back calls undo, which brings the app back to its first view), coming out by
-// itself takes the entry away
+
+
+
 function innerStep(on, undo){
   const i = lastExtra(x => x.inner);
   if (on && i < 0){ pushExtra(() => undo()); extra[extra.length - 1].inner = true; }
@@ -273,66 +275,69 @@ function innerStep(on, undo){
 }
 function below(name){ for (let i = depth - 1; i >= 0; i--) if (baseOf(stack[i]) === name) return i; return -1; }
 function navStep(from, name, addr, opts){
-  if (opts.nav === 'pop'){ if (stack[depth] !== addr) hist('replace', addr); return; }   // history has moved already
-  // the first screen of this load: an entry an earlier load of this tab left (a reload) is used again, never one more pushed
+  if (opts.nav === 'pop'){ if (stack[depth] !== addr) hist('replace', addr); return; }   
+  
   if (!booted){ booted = true; const st = history.state; depth = st && typeof st.moduBack === 'number' ? st.moduBack : 0; stack = []; hist('replace', addr); return; }
-  if (extra.length){ extra = []; stepBack(); }   // a sheet or an app's inner step on top goes with the screen she leaves
+  if (extra.length){ extra = []; stepBack(); }   
   if (name === 'home'){ stack[0] = addr; if (depth > 0) cutTo(0); else hist('replace', addr); return; }
-  // the page let go of the screen first (switching person in an app, a call from 通话): the same app for someone else takes its place
+  
   if (!from && baseOf(stack[depth]) === name){ hist('replace', addr); return; }
   if (opts.nav === 'replace' || name === 'lock' || from === 'lock' || from === name){ hist('replace', addr); return; }
   const i = below(name); if (i >= 0){ stack[i] = addr; cutTo(i); return; }
-  // a 开发中 page is a dead end that takes no place on the way: its one button (先去聊天, 五子棋) takes its place, so back from
-  // there never comes to it again and goes on to where she was before it (视频通话 → 先去聊天 → back was 聊天 ↔ 开发中)
+  
+  
   if (from === 'import' || from === 'call' || from === 'soon'){ hist('replace', addr); return; }
   hist('push', addr);
 }
-// a back button on a screen (data-go names where it leads when there is no way back), and an app's ctx.back(). The page
-// shows the screen at once and lets history follow (stepBack), so a tap that comes before history has moved is not lost
-const usable = a => a && (S.name || ['chats', 'home', 'settings', 'report'].includes(baseOf(a)));   // his screens are gone with him
+
+
+const usable = a => a && (S.name || ['chats', 'home', 'settings', 'report'].includes(baseOf(a)));   
 function barBack(to = 'home'){
   let i = to === 'home' ? depth - 1 : below(to);
   if (to === 'home') while (i >= 0 && stack[i] && !usable(stack[i])) i--;
   if (i < 0){ go(to, { nav: 'replace' }); return; }
-  if (!stack[i] && !popping){ history.go(i - depth - pushedExtras()); return; }   // an entry an earlier load left: history knows where it leads
+  if (!stack[i] && !popping){ history.go(i - depth - pushedExtras()); return; }   
   const addr = stack[i] || 'home'; cutTo(i); go(addr, { nav: 'pop' });
 }
 addEventListener('popstate', e => {
   if (popping){ landedAt(); return; }
   const k = lastExtra(x => x.pushed);
-  if (k >= 0){ const [x] = extra.splice(k, 1); try { x.undo(); } catch(err){ console.error(err); } return; }   // a sheet, an app's inner step
+  if (k >= 0){ const [x] = extra.splice(k, 1); try { x.undo(); } catch(err){ console.error(err); } return; }   
   const st = e.state && typeof e.state.moduBack === 'number' ? e.state : null;
   const d = st ? st.moduBack : 0, addr = st ? st.addr : (location.hash.slice(1) || 'home');
   depth = d; stack.length = d + 1; stack[d] = addr; extra = [];
   if ($('scrim').classList.contains('open')) closeSheet();
-  if (current === 'lock'){ lockTarget = addr; return; }   // locked: the keypad stays; behind it she has stepped back
+  if (current === 'lock'){ lockTarget = addr; return; }   
   if (!usable(addr)){ if (d > 0) history.back(); else go('home'); return; }
   go(addr, { nav: 'pop' });
 });
 const NOBODY_OK = ['import', 'chats', 'lock', 'home', 'settings', 'soon', 'nobody', 'report'];
 function go(name, opts = {}){
-  if (name === 'avatar') name = 'body';   // an old 虚拟形象 address opens 身体
-  // outside developer mode, 形象 / 视频通话 / 游戏 / 信箱 open the 开发中 page; the address keeps
-  // what she asked for, so a reload comes back to the same page
+  if (name === 'avatar') name = 'body';   
+  
+  
   const asked = name, held = !DEV && BETA_SOON[name.replace(/@.*$/, '')];
-  // with nobody open, the phone itself still works: lock, home, 聊天 (添加联系人), 搬家 and 设置. His chat is
-  // 聊天 with 添加联系人, as before; any other screen that is his (记忆, 身体, 美化, his apps) says in one line that nobody is
-  // here yet and leads to 搬家
+  
+  
+  
   if (!held && !S.name && name === 'chat') name = 'chats';
   else if (!held && !S.name && !NOBODY_OK.includes(name)) name = 'nobody';
   if (held){ if (current !== 'soon') soonFrom = current && current !== 'lock' ? (location.hash.slice(1) || current) : 'home'; soonKey = held; name = 'soon'; }
-  else if (name === 'soon') name = 'home';   // a bare #soon (no page named): home, never an empty 开发中 page
-  // 'app:<id>@<contact id>' (the address of a contact-scoped app) or go('app:<id>', { contact })
+  else if (name === 'soon') name = 'home';   
+  
   const route = /^app:([a-z][a-z0-9-]*)(?:@([A-Za-z0-9_-]+))?$/.exec(name);
   if (route){
     name = 'app:' + route[1];
     const a = A.get(route[1]);
     if (a && a.status === 'ready' && a.scope === 'contact' && !forApp(a, opts.contact || route[2] || '', opts)) return;
   }
-  // 视频通话 for someone (the 通话 app's 联系人 / 最近通话): he is opened first, then called
+  
   if (name === 'call' && opts.contact && opts.contact !== M.currentId && M.contacts.some(c => c.id === opts.contact)) { callFor(opts.contact); return; }
+  
+  if (name === 'call' && !held && current !== 'call' && S.name && typeof callNoVoice === 'function' && callNoVoice()) return;
   if (current === 'call' && name !== 'call') endCall();
   if (current === 'body' && name !== 'body') leaveBody();
+  if (current === 'chat' && name !== 'chat' && typeof vbLeave === 'function') vbLeave();   
   if (current.startsWith('app:') && name !== current) closeApp(current.slice(4));
   const app = name.startsWith('app:') && A.get(name.slice(4));
   if (name.startsWith('app:') && !(app && app.status === 'ready')) name = 'home';
@@ -356,10 +361,10 @@ function go(name, opts = {}){
   if (name === 'call') startCall();
   if (name === 'soon') renderSoon();
   if (app) mountApp(app);
-  // a contact-scoped app's address names him too (#app:<id>@<contact id>), so a reload comes back to the same person
+  
   const addr = held ? asked : app && app.scope === 'contact' && M.currentId ? name + '@' + M.currentId : name;
   navStep(from, name, addr, opts);
-  // the first screen appears at once; later ones slide in
+  
   if (!$('phone').classList.contains('ready')) setTimeout(() => $('phone').classList.add('ready'), 50);
 }
 document.addEventListener('click', e => {
@@ -368,32 +373,32 @@ document.addEventListener('click', e => {
   const ap = e.target.closest('[data-app]'); if (ap) { e.preventDefault(); go('app:' + ap.dataset.app); return; }
   const p = e.target.closest('[data-pick]'); if (p) { e.preventDefault(); pick(p.dataset.pick); }
 });
-// the island locks the phone, like a side button (with the passcode on, it is asked again)
+
 $('island').onclick = () => { if (current === 'lock') return; Lk.markLocked(); lockTarget = current === 'import' ? 'home' : current; go('lock'); };
 
-// what the page gives an app: to mount(el, ctx), and to card(msg, ctx) / cardTap(msg, ctx)
-// ctx.drafts: what she half-typed in an app, per companion and per field (drafts.js)
-// ctx.contact (the companion it is for: { id, name, avatar }, read-only, fixed for the mount) and
-// ctx.mine (her phone's records: the core's myRecords); for a mount also ctx.session, ctx.action, ctx.withChip
+
+
+
+
 function contactNow(){
   const c = M.current();
   if (c) return Object.freeze({ id: c.id, name: c.name || S.name, avatar: c.avatar || '' });
   return S.name ? Object.freeze({ id: M.currentId || '', name: S.name, avatar: S.avatarURL || '' }) : null;
 }
-// her store is handed on as it is (its calls are awaited where they are made, in the app)
+
 const herStore = () => M.myRecords;
 function appCtx(){ return { core: M, T, go, toast, sheet, closeSheet, back: () => barBack('home'), inner: innerStep, drafts: D, contact: contactNow(), mine: herStore() }; }
 
-// ---------- app sessions and contact-scoped apps ----------
-// ctx.session.begin({ title }) → s: s.turn(told, opts) (the core's turn, his words never into the chat),
-// s.log({ who, what, line, title?, detail? }), s.hold(line) (what his chat
-// turns see while it is open: the activity block), s.end({ card }) (closes it; card { line (or mes), id?,
-// type?, title? } adds one neutral grey line to the chat). The page ends every session a mount began
-// when the app is closed, whichever way she leaves (back, home bar, switching person), so the
-// app's own unmount may call s.end({ card }) first and nothing is ever left open.
+
+
+
+
+
+
+
 let appOpts = { action:'', from:'' };
-const appSessions = new Map();   // app id → Set of the sessions its mount began
-function newSession(appId, o = {}, key = appId){   // key: whose set it is in (the call screen's call is not the 通话 app's mount)
+const appSessions = new Map();   
+function newSession(appId, o = {}, key = appId){   
   const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 6), title = String(o.title || '').slice(0, 20);
   const set = appSessions.get(key) || new Set(); appSessions.set(key, set);
   let open = true, ended = null;
@@ -422,13 +427,13 @@ function mountApp(app){
     withChip: () => withChip(app),
   });
   A.open(app.id, el, ctx);
-  // a contact-scoped app's header shows his face and 和 <name>; a tap switches person (ending the session first)
+  
   if (app.scope === 'contact' && !el.querySelector('[data-with]')){ const bar = el.querySelector('.bar'); if (bar) bar.insertAdjacentHTML('beforeend', withChip(app)); }
 }
-// → a Promise that settles when every session of that mount has ended (its card, if any, is in the chat)
+
 function closeApp(id){
   const set = appSessions.get(id), all = set ? [...set] : [];
-  A.close(id);   // the app's own unmount runs first, so it can end its session with a card
+  A.close(id);   
   appSessions.delete(id);
   return Promise.all(all.map(s => s.end()));
 }
@@ -436,20 +441,20 @@ function withChip(app){
   const c = contactNow(); if (!c) return '';
   return `<button class="withchip" type="button" data-with="${esc(app.id)}" aria-label="${esc(T('apps.with.switch'))}"><span class="av xs"${c.avatar ? ` style="background-image:url(&quot;${esc(c.avatar)}&quot;)"` : ''}></span><span class="wn">${esc(T('apps.with', { name: c.name }))}</span></button>`;
 }
-// a contact-scoped app opened for someone: → true to open it now (he is the one open); otherwise this
-// opens him first, or shows the picker (more than one companion, none named), and returns false
+
+
 function forApp(a, want, opts){
   if (!want){
     if (M.contacts.length > 1 && !opts.picked) { pickContact(a, opts); return false; }
     return true;
   }
   if (want === M.currentId) return true;
-  if (!M.contacts.some(c => c.id === want)) return true;   // not one of hers (an old address): the one open now
+  if (!M.contacts.some(c => c.id === want)) return true;   
   switchFor(a, want, opts);
   return false;
 }
 async function switchFor(a, id, opts){
-  // switching person ends the session first (its summary card goes into the chat of the one she was with)
+  
   if (current === 'app:' + a.id) { const ending = closeApp(a.id); current = ''; await ending; }
   let ok = false;
   try { ok = await M.openContact(id); } catch {}
@@ -462,7 +467,7 @@ function pickContact(a, opts = {}){
     el.querySelector('h3').textContent = T('apps.pick.title');
     el.querySelectorAll('[data-who]').forEach(b => b.onclick = () => {
       const c = list[Number(b.dataset.who)]; closeSheet(); if (!c) return;
-      if (current === 'app:' + a.id && c.id === M.currentId) return;   // the one she is already with
+      if (current === 'app:' + a.id && c.id === M.currentId) return;   
       go('app:' + a.id, Object.assign({}, opts, { contact: c.id, picked: true }));
     });
   });
@@ -471,10 +476,10 @@ document.addEventListener('click', e => {
   const w = e.target.closest('[data-with]'); if (!w) return;
   e.preventDefault(); const a = A.get(w.dataset.with); if (a) pickContact(a, appOpts);
 });
-// An app may keep watch while it is closed. watch(ctx) is called once, when the page is up, with
-// the mount ctx plus badge(n) (a count on its tile; 0 = none) and notify(text, { tag }) (the phone's own notice;
-// while the page is out of sight, the system notification instead, but only if she already allowed it for this
-// page: Modu never asks for it).
+
+
+
+
 const badges = new Map(), watched = new Set();
 function drawBadge(id){
   const t = document.querySelector(`#soonGrid [data-app="${id}"]`), n = badges.get(id) || 0; if (!t) return;
@@ -483,7 +488,7 @@ function drawBadge(id){
 }
 function setBadge(id, n){ n = Math.max(0, Math.floor(Number(n) || 0)); if ((badges.get(id) || 0) === n && document.querySelector(`#soonGrid [data-app="${id}"] .badge`)) return; badges.set(id, n); drawBadge(id); }
 function notify(text, o = {}){
-  if (window.ModuScheduler && ModuScheduler.hold && ModuScheduler.hold(text, o, notify)) return;   // held through her quiet hours
+  if (window.ModuScheduler && ModuScheduler.hold && ModuScheduler.hold(text, o, notify)) return;   
   if (document.visibilityState !== 'visible'){
     try { if ('Notification' in window && Notification.permission === 'granted') { new Notification(S.name || 'Modu', { body: text, tag: o.tag || undefined, icon: 'brand/modu-icon-192.png' }); return; } } catch {}
   }
@@ -496,12 +501,12 @@ function watchApps(){
   }
 }
 
-// ---------- small shared bits ----------
+
 function toast(t){ const el = $('toast'); el.textContent = t; el.classList.add('show'); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove('show'), 1800); }
-// a sheet slides up under her finger, so the second tap of a fast double tap (on 开始) would land on whatever
-// button is passing. Every sheet takes no tap for SHEET_GUARD ms after it opens (a tap that began then is dropped whole);
-// a button that cannot be undone (data-danger: 替换, 删除) takes only a tap that began on it (or a keyboard / screen-reader
-// press, which has no pointer), and is never put where the tap that opened the sheet was. Only her own taps are held (isTrusted): a page's own .click() goes through.
+
+
+
+
 const SHEET_GUARD = 350;
 let sheetAt = -1e9, sheetDown = null, downEarly = false, lastTap = null;
 const sheetFresh = () => performance.now() - sheetAt < SHEET_GUARD;
@@ -515,11 +520,11 @@ $('scrim').addEventListener('click', e => {
   const early = downEarly; downEarly = false;
   if (!e.isTrusted) return;
   const danger = e.target.closest && e.target.closest('[data-danger]');
-  // after the guard, a click with no pointer (e.detail 0: Enter / Space, a screen reader) is her own deliberate press
+  
   if (sheetFresh() || early || (danger && e.detail !== 0 && !(sheetDown && danger.contains(sheetDown)))){ e.stopImmediatePropagation(); e.preventDefault(); }
 }, true);
-// the danger button is moved off the spot of the opening tap (above the other buttons, else below them): measured where the
-// sheet will stop, not where it is in its slide
+
+
 function dangerAway(el){
   const tap = lastTap && performance.now() - lastTap.t < 1500 ? lastTap : null;
   if (!tap) return;
@@ -533,28 +538,39 @@ function dangerAway(el){
   }
 }
 function sheet(html, onReady){
-  if (!$('scrim').classList.contains('open')) pushExtra(sheetUndo);   // the system back closes the sheet only
+  if (!$('scrim').classList.contains('open')) pushExtra(sheetUndo);   
+  clearTimeout(sheetGone); sheetShut = false;   
   $('sheet').innerHTML = html; $('scrim').classList.add('open');
   sheetAt = performance.now(); sheetDown = null; downEarly = false;
   if (onReady) onReady($('sheet'));
   dangerAway($('sheet'));
 }
-// a sheet nobody asked for just now (the keep-him line, the default char's question) never replaces an open
-// one: it waits until that one is closed
+
+
 const sheetQueue = [];
 function sheetLater(html, onReady){ sheetQueue.push([html, onReady]); nextSheet(); }
 function nextSheet(){ if (!sheetQueue.length || $('scrim').classList.contains('open')) return; const [h, f] = sheetQueue.shift(); sheet(h, f); }
-function sheetUndo(){ $('scrim').classList.remove('open'); if (sheetQueue.length) setTimeout(nextSheet, 260); }
-function closeSheet(){ dropExtraAt(lastExtra(x => x.undo === sheetUndo)); sheetUndo(); }   // its history entry goes too, wherever it stands
+
+
+
+let sheetGone = 0, sheetShut = false;
+function sheetFramesOut(){ if (sheetShut && !$('scrim').classList.contains('open')) for (const f of $('sheet').querySelectorAll('iframe')) f.remove(); }
+new MutationObserver(sheetFramesOut).observe($('sheet'), { childList: true, subtree: true });
+function sheetUndo(){
+  $('scrim').classList.remove('open');
+  clearTimeout(sheetGone); sheetGone = setTimeout(() => { sheetShut = true; sheetFramesOut(); }, 300);
+  if (sheetQueue.length) setTimeout(nextSheet, 260);
+}
+function closeSheet(){ dropExtraAt(lastExtra(x => x.undo === sheetUndo)); sheetUndo(); }   
 $('scrim').addEventListener('click', e => { if (e.target === $('scrim') || e.target.closest('[data-close]')) closeSheet(); });
 function esc(s){ return String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
 function soonCard(k){
-  if (SOON_PAGE[k] && BETA_SOON['app:' + k]) { go('app:' + k); return; }   // a held app's tile opens its 开发中 page
+  if (SOON_PAGE[k] && BETA_SOON['app:' + k]) { go('app:' + k); return; }   
   if (!SOON_ICON[k]) return;
   sheet(`<h3><svg class="ic"><use href="#${SOON_ICON[k]}"/></svg>${esc(T('soon.' + k + '.title'))}<span class="tag">${esc(T('tag.soon'))}</span></h3><p>${esc(T('soon.' + k + '.text'))}</p><button class="btn" data-close>${esc(T('ok'))}</button>`);
 }
-// the 开发中 page: the thing's name and icon, 这个功能还在开发中, one line on what it will be, and
-// (for 游戏 and 视频通话) one button to what she can do now (五子棋, the chat)
+
+
 function renderSoon(){
   const p = SOON_PAGE[soonKey] || {}, name = S.name || '';
   $('soonTitle').textContent = T('soon.page.' + soonKey + '.title');
@@ -563,15 +579,15 @@ function renderSoon(){
   $('soonGo').hidden = !p.go;
   if (p.go){ $('soonGo').textContent = T('soon.page.' + soonKey + '.go', { name }); $('soonGo').onclick = () => go(p.go); }
   $('s-soon').dataset.what = soonKey;
-  // 信箱: when they have letters, one line that every one is kept (they are in his folder; the app is only held)
+  
   $('soonKept').hidden = true;
-  if (soonKey === 'mail') Promise.resolve().then(() => M.records.list('letter')).then(l => {   // (a remote core's records are calls: never read as a value)
+  if (soonKey === 'mail') Promise.resolve().then(() => M.records.list('letter')).then(l => {   
     if (current !== 'soon' || soonKey !== 'mail' || !(Array.isArray(l) && l.some(r => r && r.text))) return;
     $('soonKept').textContent = T('soon.page.mail.kept'); $('soonKept').hidden = false;
-  }).catch(() => {});   // not data-soon: that is a 开发中 tile's tap
+  }).catch(() => {});   
 }
 $('soonBack').onclick = () => go(soonFrom && soonFrom !== 'soon' ? soonFrom : 'home');
-// One sheet with choices; returns via cb(value).
+
 function choose(title, items, value, cb){
   sheet(`<h3>${esc(title)}</h3><div class="opts">${items.map(([v, label, dim]) => `<button data-v="${esc(v)}" class="${v === value ? 'on' : ''}" ${dim ? 'disabled style="opacity:.45"' : ''}>${esc(label)}</button>`).join('')}</div><button class="btn2" data-close>${esc(T('cancel'))}</button>`,
     el => el.querySelectorAll('[data-v]').forEach(b => b.onclick = () => { closeSheet(); cb(b.dataset.v); }));
@@ -590,21 +606,22 @@ function stampText(d){
 }
 function dayText(isoDay){ const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(isoDay || ''); if (!m) return ''; return `${Number(m[2])}月${Number(m[3])}日`; }
 function plain(t){ return t.replace(/\*([^*]+)\*/g, '').replace(/\s+/g, ' ').trim() || t; }
-// a preview (lock screen, home, chat list) shows his photo tag as [照片], never the tag's raw text
-const preview = t => plain(M.photoTags ? M.photoTags(t, T('chat.photo')).text : t);
+
+const preview = t => { t = M.photoTags ? M.photoTags(t, T('chat.photo')).text : t; return plain(window.ModuStickers ? ModuStickers.tags(t, T('chat.sticker')).text : t); };
 function setAvatars(){
   for (const el of document.querySelectorAll('[data-av]')) el.style.backgroundImage = S.avatarURL ? `url("${S.avatarURL}")` : '';
   for (const el of document.querySelectorAll('[data-name]')) el.textContent = S.name;
 }
-function lastHis(){ return [...S.msgs].reverse().find(m => !m.is_user && !cardKind(m)); }
+
+function lastHis(){ return [...S.msgs].reverse().find(m => !m.is_user && !cardKind(m) && !(m.extra && m.extra.modu_deleted)); }
 function greeting(h){ return T(h < 5 ? 'greet.night' : h < 11 ? 'greet.morning' : h < 13 ? 'greet.noon' : h < 18 ? 'greet.afternoon' : h < 23 ? 'greet.evening' : 'greet.night'); }
 
-// ---------- clock ----------
-// ?at=15:20 pins the clock (for screenshots); otherwise the phone's own time
+
+
 if (/^\d{1,2}:\d{2}$/.test(qs.get('at') || '')) { const [h, m] = qs.get('at').split(':').map(Number); M.setClock(() => { const d = new Date(); d.setHours(h, m, 0, 0); return d; }); }
-// ?at=2026-11-02T12:00:05 (for tests): the clock starts at that moment (her local time) and runs on from there, so a
-// test that reloads the page keeps one day whatever the hour it runs at (it passes the time it has reached each load).
-// Only with ?demo or ?shot (a test's page): a real page load never writes her data under a date years off
+
+
+
 else if ((DEMO || qs.has('shot')) && /^\d{4}-\d\d-\d\dT\d\d:\d\d(:\d\d)?$/.test(qs.get('at') || '')) { const t0 = +new Date(qs.get('at')), base = Date.now(); if (t0) M.setClock(() => new Date(t0 + (Date.now() - base))); }
 function tick(){
   const d = M.now();
@@ -614,35 +631,35 @@ function tick(){
   $('greet').textContent = greeting(d.getHours());
   $('wxIcon').setAttribute('href', d.getHours() >= 6 && d.getHours() < 18 ? '#i-sun' : '#i-moon');
 }
-M.clock.on(tick); tick();   // the face moves with the one clock (app/core/clock.js), no timer of its own
+M.clock.on(tick); tick();   
 
-// ---------- presence: 他在 / 睡着了 / 在忙, from the body seam (core.js presence) ----------
+
 let replyComing = false;
 function renderPresence(){
-  // never 他在 while he cannot be reached (her last message did not get to him)
-  // the labels come from his own state (presence({ own: true })), never from "a turn is running": sending shows
-  // nothing; the chat's top bar says 对方正在输入… only while a reply of his is actually coming in (replyComing)
+  
+  
+  
   const own = M.presence({ own: true }), p = unreachable() ? 'away' : own;
   $('presence').dataset.state = p; $('presenceText').textContent = T('presence.' + p);
   $('homePresence').textContent = T('presence.' + p);
   $('chatPresence').textContent = replyComing ? T('chat.typing') : T('presence.' + p);
 }
 function setReplyComing(on){ if (replyComing !== on){ replyComing = on; renderPresence(); } }
-// every label, on every screen, on every beat: lock, home and chat header are one reading of presence at now()
+
 M.clock.on(() => renderPresence());
 
-// ---------- 锁屏 ----------
+
 function renderLock(){
   setAvatars(); renderPresence();
   const last = lastHis();
-  $('lkLine').textContent = last ? preview(hisLine(last.mes)) || T('chat.raw.empty', { name: S.name }) : '';   // cleaned as his bubbles; nothing left: the chat's grey words
+  $('lkLine').textContent = last ? preview(hisLine(last.mes)) || T('chat.raw.empty', { name: S.name }) : '';   
   const d = last && M.msgDate(last); $('lkWhen').textContent = d ? stampText(d) : '';
   $('lkNote').hidden = !last;
   $('presence').hidden = !S.name;
   showCode(qs.get('lock') === '1' && needCode());
 }
-// 锁屏密码 (lock.js). Cosmetic: it makes Modu open like a phone; nothing is encrypted.
-// Asked once per visit when it is on; never in the demo or in screenshots (?shot=1), unless ?lock=1.
+
+
 const Lk = window.ModuLock;
 let lockTarget = '', code = '';
 function needCode(){ return Lk.on() && !Lk.unlocked() && (qs.get('lock') === '1' || (!DEMO && !qs.has('shot'))); }
@@ -660,22 +677,22 @@ function keyIn(k){
   code += k; drawCode();
   if (code.length < Lk.LEN) return;
   if (Lk.check(code)) { Lk.markUnlocked(); setTimeout(unlock, 120); return; }
-  // wrong: the dots shake and empty; no lockout
+  
   const dots = $('lkDots'); dots.classList.remove('shake'); void dots.offsetWidth; dots.classList.add('shake');
   $('lkAsk').textContent = T('lock.code.wrong');
   setTimeout(() => { code = ''; drawCode(); }, 380);
 }
-// back after a while without a reload: the phone asks again, and opens where she was (lock.js AWAY)
+
 document.addEventListener('visibilitychange', () => { if (!document.hidden && current && current !== 'lock' && needCode()) { lockTarget = current; go('lock'); } });
 $('lkKeys').addEventListener('click', e => { const b = e.target.closest('[data-k]'); if (b) keyIn(b.dataset.k); });
 $('lkCancel').onclick = () => showCode(false);
-// 忘记密码. The lock is a phone's look, not a safe (lock.js), so a forgotten code never shuts her out of Modu: the
-// sheet says so, and puts the first code back behind a deliberate step: a press held for FORGOT_HOLD ms while the button
-// fills (one let go early, or a finger slid off, does nothing; a tap that began while the sheet was opening never reaches it,
-// SHEET_GUARD). Any finished press (a tap, a keyboard, VoiceOver / TalkBack, which send a click after a short down / up) only
-// asks again (再按一次); a second press, at least FORGOT_GAP and at most FORGOT_WAIT ms later, does it, so a fast double tap
-// cannot (and a page's own single .click() never can).
-// Then she is let in, as with her code. Nothing else changes: his chats, memories and settings stay as they are.
+
+
+
+
+
+
+
 const FORGOT_HOLD = 1500, FORGOT_GAP = 500, FORGOT_WAIT = 5000;
 $('lkForgot').onclick = () => sheet(`<h3>${esc(T('lock.forgot.title'))}</h3><p>${esc(T('lock.forgot.text'))}</p>
   <button class="btn hold" id="lkReset" data-danger aria-describedby="lkHow"><i></i><span>${esc(T('lock.forgot.hold'))}</span></button>
@@ -690,27 +707,27 @@ $('lkForgot').onclick = () => sheet(`<h3>${esc(T('lock.forgot.title'))}</h3><p>$
   };
   b.addEventListener('pointerdown', e => { if (e.button > 0) return; stop(); void b.offsetWidth; b.classList.add('filling'); t = setTimeout(done, FORGOT_HOLD); });
   for (const ev of ['pointerup', 'pointerleave', 'pointercancel']) b.addEventListener(ev, () => { if (t) stop(); });
-  // a touch stays with the button it began on (pointer capture), so sliding off is measured, not left to pointerleave
+  
   b.addEventListener('pointermove', e => { if (!t) return; const r = b.getBoundingClientRect(); if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) stop(); });
   b.addEventListener('contextmenu', e => e.preventDefault());
   b.addEventListener('click', () => {
     const now = performance.now(), since = now - armedAt;
     if (armedAt && since >= FORGOT_GAP && since <= FORGOT_WAIT){ done(); return; }
-    if (armedAt && since < FORGOT_GAP) return;   // the second tap of a fast double tap: still only asked
+    if (armedAt && since < FORGOT_GAP) return;   
     armedAt = now; b.querySelector('span').textContent = T('lock.forgot.again');
   });
 });
 document.addEventListener('keydown', e => { if (current !== 'lock' || $('lkCode').hidden || $('scrim').classList.contains('open')) return; if (/^\d$/.test(e.key)) keyIn(e.key); else if (e.key === 'Backspace') keyIn('del'); else if (e.key === 'Escape') showCode(false); });
-// unlock: a tap, or a swipe up; with the passcode on, the keypad comes first
-// A swipe counts as soon as the finger has gone up far enough, not when it lifts: Safari and via浏览器 can take the
-// gesture for themselves mid-way, and then the page hears pointercancel and never pointerup. Touch events are heard too (the
-// browser is told to leave the gesture alone), and the first of the two to arrive decides; y0 cleared means it is decided.
-// The tap that opens the keypad must not also type, and the tap that opens the phone (passcode off) must not also open
-// what is under it on home: the page changes on the finger's lift, and the click the browser sends after that lift lands
-// on whatever is now under the finger. Only that one click is caught: when a finger or pen (never a mouse) lifted to open,
-// a click within 700 ms at the same spot (12 px) that lands on a key (or, opening the phone, on a screen but the lock).
-// The next press (pointerdown) or key (keydown) ends the catch. Any other click (her next tap, a screen reader's, the
-// page's own, a click somewhere else) goes on as ever.
+
+
+
+
+
+
+
+
+
+
 let lkEat = null, lkWhere = null;
 const lkDone = () => { lkEat = null; };
 addEventListener('pointerdown', lkDone, true);
@@ -724,7 +741,7 @@ addEventListener('click', e => {
 }, true);
 (() => {
   const lk = $('lk'); let y0 = null;
-  // lift: { x, y } where a finger or pen lifted to open, or null (a mouse, a swipe that opened mid-way)
+  
   const open = lift => { y0 = null; lkEat = null;
     if (lift) lkEat = { t: performance.now(), x: lift.x, y: lift.y };
     if (needCode()){ lkWhere = t => !!t.closest('#lkKeys'); showCode(true); }
@@ -741,8 +758,8 @@ addEventListener('click', e => {
   lk.addEventListener('touchend', e => { const t = e.changedTouches[0]; up(t.clientY, { x: t.clientX, y: t.clientY }); });
 })();
 
-// ---------- 搬家 ----------
-// the chips under the drop box: a tap on c.ai or 酒馆 shows how to bring him from there (the note under them)
+
+
 const HOW = { cai: 'import.caiapp.how', st: 'import.st.how' };
 function pickSource(c){
   if (!c || !HOW[c.dataset.src]) return;
@@ -758,27 +775,27 @@ const drop = $('drop');
 drop.addEventListener('drop', e => takeFiles([...e.dataTransfer.files]));
 $('files').onchange = e => { takeFiles([...e.target.files]); e.target.value = ''; };
 let pending = [];
-// the files may arrive together or one at a time, and are kept by name: two pictures or two chats are both kept, and the
-// core takes the png that has a card and asks which card / chat when there are two. A new card after a card starts
-// afresh, so one companion's regex or 世界书 never moves in with another. Picks run one after another.
+
+
+
 let taking = Promise.resolve();
-// her choice in the 用哪一份 / 搬哪一个 picker ({ card | chat: file }); every file stays picked, so she can
-// change it (换一个 opens the list again)
+
+
 let chosen = {}, pickOpen = false;
 function takeFiles(files){ taking = taking.then(() => takeNow(files)).catch(e => console.error(e)); return taking; }
 async function takeNow(files){
   if (!files.length) return;
-  if (!pending.length){ delete chosen.opening; delete chosen.as; openSeen = ''; }   // a new pick: what she chose for the one before is not his
+  if (!pending.length){ delete chosen.opening; delete chosen.as; openSeen = ''; }   
   const before = staged && staged.card && !staged.caiApp ? staged.card : null, names = new Set(files.map(f => f.name));
   for (const f of files){ pending = pending.filter(p => p.f.name !== f.name); pending.push({ kind: 'file:' + f.name, f }); }
   await restage();
-  // a card of another companion in this pick: start afresh with this pick alone (read again only then, and only these files)
+  
   const p = staged && staged.report && staged.report.pick;
   const other = before && p && (p.cards || []).some(c => names.has(c.file) && c.name !== before.name);
   if (other){ pending = pending.filter(q => names.has(q.f.name)); chosen = {}; await restage(); if (staged) note(T('import.fresh')); }
 }
-// stage what is pending. Nothing in it usable → say which file and why (never a raw error) and keep none of it; but a picture
-// alone (a png with no card in it) is kept: the card or chat may come in the next pick and take it as his picture
+
+
 const PICTURE_ONLY = new Set(['no-card', 'photo']);
 async function restage(){
   note(''); offerBackup(null);
@@ -786,11 +803,11 @@ async function restage(){
   try {
     for (const k of Object.keys(chosen)) if (k !== 'opening' && k !== 'as' && !pending.some(p => p.f.name === chosen[k])) delete chosen[k];
     staged = await M.stageImport(pending.map(p => p.f), { pick: chosen });
-    // the card she made in 新建一个 (st.made: its manifest says so, and 搬家 says 新建的 rather than 来自 酒馆)
+    
     { const mine = pending.find(p => p.kind.startsWith('new:')); if (mine && staged.card && staged.report && staged.report.card && !staged.caiApp && staged.card.name === JSON.parse(await mine.f.text()).data.name){ staged.made = true; staged.source = 'Modu'; } }
-    // more files of the same c.ai export (the picture after the chats): what she already chose stays
+    
     if (staged.caiApp && was) staged = await M.chooseCaiChat(staged, was);
-    // files a card folder brings, picked on their own with nobody open: say where they belong
+    
     if (staged.report && staged.report.loose) note(T('import.addon.nobody'), true);
     const bk = ((staged.report && staged.report.failed) || []).find(x => x.why === 'backup');
     if (bk) offerBackup((pending.find(p => p.f.name === bk.file) || {}).f);
@@ -800,7 +817,7 @@ async function restage(){
     const list = e.failed || [{ file: e.file, why: e.code }];
     const bk = list.find(x => x.why === 'backup');
     const f = bk && (pending.find(p => p.f.name === bk.file) || {}).f;
-    // a picture picked before a broken file stays too (e.pictures), for the card or chat that comes next
+    
     const pics = new Set(e.pictures || []);
     const keep = pending.filter(p => pics.has(p.f.name) || list.some(x => x.file === p.f.name && x.why === 'no-card'));
     staged = null; pending = keep; showStaged();
@@ -809,16 +826,16 @@ async function restage(){
     offerBackup(f);
   }
 }
-// a refusal in her words: each file and why (words.txt import.why.*), or one plain line
+
 const whyKey = code => 'import.why.' + String(code || '').replace(/-/g, '.');
 function whyText(e){
   const list = e.failed && e.failed.length ? e.failed : e.code && WORDS[whyKey(e.code)] ? [{ file: e.file || '', why: e.code }] : null;
   return list ? list.map(x => x.said || T(whyKey(x.why), { file: x.file, max: x.max || 50 }) + doText(x.why)).concat(lateLines(e.kindLate)).join('\n') : T('import.error.read') + plainError(e);
 }
-// our own errors are plain Chinese; anything else (a browser's English) becomes one plain line
+
 const plainError = e => /[\u4e00-\u9fff]/.test(String(e && e.message || '')) ? e.message : T('import.error.plain');
-// a backup picked here is handed to 设置 → 导入备份 itself (its input and its own handler: the same restore, the
-// same questions and clean-up), never a copy of it
+
+
 let backupFile = null;
 function offerBackup(f){ backupFile = f || null; $('impBackup').hidden = !backupFile; }
 $('impBackup').onclick = () => {
@@ -829,15 +846,15 @@ $('impBackup').onclick = () => {
   staged = null; pending = []; offerBackup(null); note(''); showStaged();
 };
 function note(t, err){ $('impNote').textContent = t; $('impNote').classList.toggle('err', !!err); $('impDiag').hidden = true; }
-// what went wrong, as one line she can copy to us: no guess needed, and nothing of hers in it (core saveFailure)
-const failLine = e => (M.saveFailure ? M.saveFailure(e) : String(e && e.name || ''));   // a core of her own may not have it
+
+const failLine = e => (M.saveFailure ? M.saveFailure(e) : String(e && e.name || ''));   
 function copyLine(t){
   const told = () => toast(T('diag.copied'));
   try { navigator.clipboard.writeText(t).then(told, () => toast(T('diag.hold'))); } catch { toast(T('diag.hold')); }
 }
 $('impDiag').querySelector('button').onclick = () => copyLine($('impDiag').querySelector('span').textContent);
 function showDiag(e){ const t = failLine(e); $('impDiag').querySelector('span').textContent = t; $('impDiag').hidden = !t; }
-// a failure too long for a toast: what happened, the line to copy, and (o.remove) the way to take a dead row out
+
 function problem(title, text, line, o = {}){
   (o.later ? sheetLater : sheet)(`<h3></h3><p></p>${line ? `<div class="diag"><span></span></div><button class="btn2" id="pbCopy">${esc(T('diag.copy'))}</button>` : ''}${o.remove ? `<button class="btn2" id="pbRemove">${esc(T('chats.delete'))}</button>` : ''}<button class="btn" data-close>${esc(T('ok'))}</button>`, el => {
     el.querySelector('h3').textContent = title; el.querySelector('p').textContent = text;
@@ -845,8 +862,8 @@ function problem(title, text, line, o = {}){
     if (o.remove) el.querySelector('#pbRemove').onclick = () => { closeSheet(); setTimeout(o.remove, 300); };
   });
 }
-// his row would not open: the core's sentence and what the browser really said, never only 无法打开. Files that are gone
-// can only be taken out of the list, and only by her
+
+
 function cannotOpen(c, e){
   const why = /[\u4e00-\u9fff]/.test(e && e.message || '') ? e.message.replace('\u8fd9\u4e2a\u6587\u4ef6\u5939', '\u8fd9\u4e2a\u8054\u7cfb\u4eba') : T('import.toast.notopened');
   problem(T('open.fail.title', { name: c.name }), why, e && e.code !== 'files-missing' && e.code !== 'card-missing' ? failLine(e) : '', e && (e.code === 'files-missing' || e.code === 'card-missing') ? { remove: () => deleteSheet(c) } : {});
@@ -864,9 +881,9 @@ function showStaged(){
     : has ? [T(gotCard ? 'import.drop.card.ok' : 'import.drop.card'), T(gotChat ? 'import.drop.chat.ok' : 'import.drop.chat')].concat(gotLore ? [T('import.drop.lore.ok')] : [], gotMem ? [T('import.drop.memory.ok')] : []).join(' · ')
     : [T('import.drop.both')].concat(gotPic ? [T('import.drop.picture.ok')] : []).join(' · ');
   renderCaiPick(); renderPronPick(); renderManyPick(); renderOpenPick(); renderAsPick(); $('impName').hidden = true;
-  $('start').textContent = T(starting ? 'import.saving' : 'import.start');   // a pick made while he moves in keeps 正在搬…
+  $('start').textContent = T(starting ? 'import.saving' : 'import.start');   
   $('impName').placeholder = T('import.name.type');
-  // only files another module's kind took (stageImport.addKind: a 美化包 file): what it says came in, and its button
+  
   const items = (staged && staged.report && staged.report.items) || [];
   if (!has && items.length && !(staged && staged.addOn)){
     $('dropSub').textContent = items.map(x => x.title || x.file).join(' · ');
@@ -878,7 +895,7 @@ function showStaged(){
     $('cardAv').style.backgroundImage = '';
     return;
   }
-  // no card or chat, only files a card folder brings: they go beside the open companion's card (never into it)
+  
   const addOn = !has && staged && staged.addOn;
   if (addOn){
     $('dropSub').textContent = T('import.drop.addon', { name: S.name });
@@ -890,32 +907,32 @@ function showStaged(){
     return;
   }
   if (!has && staged && staged.report && (staged.report.unknown || []).length) note(T('import.unknown.only', { names: staged.report.unknown.join('、') }), true);
-  // memories or a 世界书 picked with no card or chat: say what was read and what is still needed
+  
   if (!has && staged && (gotMem || gotLore)){
     $('dropSub').textContent = [gotLore ? T('import.drop.lore.ok') : '', gotMem ? T('import.card.memory', { n: staged.memory.length }) : ''].filter(Boolean).join(' · ');
     note([T(S.name && S.card ? 'import.memory.alone.open' : 'import.memory.alone', { name: S.name })].concat(failedLines(staged.report)).join('\n'));
   } else if (!has && staged && staged.report && (staged.report.failed || []).length) note(failedLines(staged.report).join('\n'), true);
-  else if (!has && staged && staged.image) note(T('import.picture.only'));   // a picture first: his card or chat may come next
-  // a chat that never says his name: she gives one before he moves in (never "companion")
+  else if (!has && staged && staged.image) note(T('import.picture.only'));   
+  
   const noName = has && !cai && !staged.name;
   $('impName').hidden = !noName; if (!noName) $('impName').value = '';
   const ready = has && !(cai && cai.needs.length) && !(noName && !$('impName').value.trim());
   $('card').hidden = !(has && (!cai || gotChat || gotCard)); $('start').hidden = !ready;
   $('caiSwap').hidden = !(cai && gotChat);
-  // what the c.ai export left unused (a 酒馆 card picked with it) is said even before his card shows
+  
   if (cai && $('card').hidden && failedLines(staged.report).length) note(failedLines(staged.report).join('\n'), true);
-  if ($('card').hidden){ $('cardName').textContent = $('cardCount').textContent = $('cardFrom').textContent = ''; return; }   // no stale lines
+  if ($('card').hidden){ $('cardName').textContent = $('cardCount').textContent = $('cardFrom').textContent = ''; return; }   
   $('cardName').textContent = staged.name || $('impName').value.trim() || T('import.card.noname');
   $('cardCount').textContent = receipt(staged).join('\n');
   $('cardFrom').textContent = staged.sample ? T('import.card.from.sample') : staged.persona ? T('import.card.from.persona', { file: staged.persona.file }) : staged.made ? T('import.card.from.new') : T('import.card.from', { source: staged.source });
   $('cardAv').style.backgroundImage = staged.image ? `url("${URL.createObjectURL(staged.image)}")` : '';
 }
-// what 搬家 understood, one line each, before 开始聊天 (core's staged.report)
+
 function longDay(ms, year){ const d = new Date(ms); return (year === false ? '' : d.getFullYear() + '年') + `${d.getMonth() + 1}月${d.getDate()}日`; }
 function receipt(st){
   const r = st.report || {}, out = [];
   if (r.card) out.push(T('import.card.card'));
-  // which parts of his card go into who he is here, and the opening he starts with
+  
   if (r.card && Array.isArray(r.used)){
     const parts = r.used.filter(k => k !== 'first_mes' || !r.openings).map(k => T('import.part.' + k.replace(/_/g, '.')));
     if (r.cardLore) parts.push(T('import.part.lore', { n: r.cardLore }));
@@ -939,15 +956,15 @@ function receipt(st){
   for (const b of r.lore || []) out.push(T('import.card.lore', { name: b.name, n: b.entries }));
   const mem = r.memory || { n: (st.memory || []).length, dated: 0 };
   if (mem.n) out.push(T('import.card.memory', { n: mem.n }) + (mem.dated ? T('import.card.memory.dated', { n: mem.dated }) : ''));
-  // the c.ai app's export does not say who said what: say so (the swap is under the card)
+  
   if (r.caiApp && r.caiApp.guessed) out.push(T(r.caiApp.swapped ? 'import.caiapp.swapped' : 'import.caiapp.guess'));
   if (r.caiApp && r.caiApp.user) out.push(T('import.caiapp.user'));
-  // each file that came beside the card and what it became (counts only: no block, script or person names)
+  
   out.push(...folderLines(r.folderParts, true));
   if (r.stateBad) out.push(T('import.state.bad', { n: r.stateBad }));
-  // the parts of the card kept as they are but never run or used here (scripts, front-ends, links, the
-  // author's notes, other openings), and files that were not recognised; or that everything was used
-  // the other openings are chosen above when she can choose (r.openings), never "unused" then
+  
+  
+  
   const u0 = r.unused, u = u0 && r.openings && u0.greetings ? Object.assign({}, u0, { greetings: 0, none: !(u0.script || u0.mvu || u0.html || u0.link || u0.sampling || u0.notes) }) : u0, unknown = r.unknown || [];
   if ((u && !u.none) || unknown.length){
     out.push(T('import.unused.title') + '：');
@@ -960,30 +977,30 @@ function receipt(st){
     if (u && u.greetings) out.push(T('import.unused.greetings', { n: u.greetings }));
     if (unknown.length) out.push(T('import.unused.files', { names: unknown.join('、') }));
     if (r.depthPrompt) out.push(T('import.unused.depth'));
-  } else if (r.depthPrompt) out.push(T('import.unused.title') + '：', T('import.unused.depth'));   // never 都用上了 then
+  } else if (r.depthPrompt) out.push(T('import.unused.title') + '：', T('import.unused.depth'));   
   else if (u && u.none) out.push(T('import.unused.none'));
-  // a picture with no card in it (from 相册: the card is stripped), and each file that could not be used, and why
+  
   if (r.photo) out.push(T('import.photo.nocard'));
   out.push(...itemLines(r.items), ...lateLines(r.kindLate));
   out.push(...failedLines(r));
   return out;
 }
-// a file another module's kind took: its title, then the lines that kind says came in
-// a file another module's kind did not decide about in time: read as usual, and said (never silent)
+
+
 const lateLines = late => (late || []).map(x => T('import.kind.late', { file: x.file }));
 const itemLines = items => [].concat(...(items || []).map(x => [x.title || x.file].concat(x.lines || [])));
-// a file an added kind refused carries its own sentence (said); the built-in refusals are worded here
-// each with what to do next where words.txt has it (import.do.<code>): what happened alone leaves her stuck
+
+
 const failedLines = r => ((r && r.failed) || []).map(x => x.said || T(whyKey(x.why), { file: x.file, max: x.max || 50 }) + doText(x.why));
 const doText = code => { const k = 'import.do.' + String(code || '').replace(/-/g, '.'); return k in WORDS ? T(k) : ''; };
-// her yes for the files an added kind took: each kind's apply; what each says back, or why it did not go in
+
 async function applyKinds(st){
-  if (!(st && st.items && st.items.length) || typeof M.stageImport.apply !== 'function') return [];   // a core of her own may not have the hook
+  if (!(st && st.items && st.items.length) || typeof M.stageImport.apply !== 'function') return [];   
   const res = await M.stageImport.apply(st);
   return res.map(x => x.ok ? (x.lines && x.lines.length ? x.lines.join('，') : T('import.items.done', { file: x.file })) : (x.said || T('import.items.failed', { file: x.file })));
 }
-// two cards or two chats in one pick: the one taken is marked; a tap on another takes that one instead
-// (the others are put back out of the pick); every file stays picked; once she has chosen, the choice is shown with 换一个, which opens the list again
+
+
 function renderManyPick(){
   const p = staged && staged.report && staged.report.pick, box = $('manyBtns');
   $('manyPick').hidden = !p; box.innerHTML = ''; if (!p) return;
@@ -1004,16 +1021,16 @@ function renderManyPick(){
     box.appendChild(b);
   }
 }
-// a card with several openings and no chat beside it: she picks the one he starts with (core: pick.opening); the others
-// stay in the card as they came. The box is made here, beside the other pickers, the first time it is needed
+
+
 function openPickBox(){
   let b = $('openPick'); if (b) return b;
   b = document.createElement('div'); b.className = 'caipick openpick'; b.id = 'openPick'; b.hidden = true;
   b.innerHTML = '<div class="gtitle" id="openAsk"></div><div class="picks" id="openBtns"></div><div class="note" id="openFoot"></div>';
-  $('pronPick').before(b); return b;   // above 他 / 她 / TA: the first thing she is asked about this card
+  $('pronPick').before(b); return b;   
 }
-// bring an element to the top of 搬家's own scrolling box: only that box moves, never the page or the phone frame (an
-// ancestor she cannot scroll back: scrollIntoView moved it, and his chat then opened shifted)
+
+
 function scrollOwn(el){
   try {
     let sc = el.parentElement;
@@ -1022,8 +1039,8 @@ function scrollOwn(el){
     sc.scrollTop += el.getBoundingClientRect().top - sc.getBoundingClientRect().top - 8;
   } catch {}
 }
-let openSeen = '';   // the card whose openings were last brought into view (once per card, not on every pick)
-// an opening as she reads it on the button: no *action* marks, her name for {{user}}, his for {{char}}, one line
+let openSeen = '';   
+
 const openingText = (t, name) => String(t || '').replace(/\{\{char\}\}/gi, name || 'TA').replace(/\{\{user\}\}/gi, T('import.open.you')).replace(/[*_]+/g, '').replace(/\s+/g, ' ').trim();
 function renderOpenPick(){
   const p = staged && !staged.caiApp && staged.report && staged.report.openings;
@@ -1034,31 +1051,31 @@ function renderOpenPick(){
   p.list.forEach((o, k) => {
     const b = document.createElement('button'); b.className = 'pick' + (o.i === p.taken ? ' on' : ''); b.dataset.opening = o.i;
     b.setAttribute('aria-pressed', String(o.i === p.taken));
-    // one line each, so all of them fit on a small phone at once: its number, then how it begins
+    
     const t = openingText(o.text, staged.name);
     b.innerHTML = '<b></b>'; b.querySelector('b').textContent = T('import.open.n', { n: k + 1 }) + '  ' + (t.length > 60 ? t.slice(0, 60) + '…' : t);
     b.title = t;
     b.onclick = () => {
       if (o.i === p.taken || starting) return;
-      // what she already answered (his pronoun) stays when the pick is read again
+      
       const pron = staged && staged.pronoun && staged.pronoun.from === 'her' ? staged.pronoun.pronouns : '';
       chosen = Object.assign({}, chosen, { opening: o.i });
       taking = taking.then(restage).then(() => { if (pron && staged){ staged = M.answerPronoun(staged, pron); showStaged(); applyWords(); } }).catch(e => console.error(e));
     };
     btns.appendChild(b);
   });
-  // a new card with openings: the question is brought into view (below the drop box it would sit under the fold)
+  
   const key = (staged.report.pick && staged.report.pick.taken) || staged.name || '?';
   if (openSeen !== key){ openSeen = key; requestAnimationFrame(() => scrollOwn(box)); }
 }
-// a .txt or Word file picked with no card: 搬家 read it as his 人设 or as their memories, and she can say it is the other
+
 function renderAsPick(){
   const list = (staged && staged.report && staged.report.asText) || [];
   let box = $('impAs');
   if (!list.length){ if (box) box.hidden = true; return; }
   if (!box){ box = document.createElement('div'); box.id = 'impAs'; (($('openPick') || $('manyPick'))).after(box); }
   box.hidden = false; box.innerHTML = '';
-  for (const a of list){   // one switch per .txt / .docx she picked
+  for (const a of list){   
     const b = document.createElement('button'); b.className = 'link'; b.dataset.file = a.file;
     const other = a.as === 'persona' ? 'memory' : 'persona';
     b.textContent = T('import.as.' + other, { file: a.file });
@@ -1067,29 +1084,29 @@ function renderAsPick(){
   }
 }
 $('impName').addEventListener('input', () => { if (!staged) return; $('start').hidden = !$('impName').value.trim(); $('cardName').textContent = $('impName').value.trim() || T('import.card.noname'); });
-// one line per file of a card folder: what it became. With the card, its 世界书 already has its own line above.
-// A preset picked later on its own is hers (its switches are in 设置), not the card's.
+
+
 function folderLines(parts, withCard){
-  // her pronoun note says which word; her params, how many hidden settings it brings and how many cannot be used
-  // (counts only, never their names)
+  
+  
   const PW = { 'he/him': 'he', 'she/her': 'she', 'they/them': 'they' };
   return (parts || []).filter(p => !(withCard && p.kind === 'lore')).map(p => T('import.folder.' + p.kind + (!withCard && p.kind === 'preset' ? '.mine' : ''), { file: p.file, n: p.n, p: p.pronouns ? T('import.pronoun.' + PW[p.pronouns]) : '' }) +
     (p.kind === 'params' && p.state ? T('import.folder.params.state', { n: p.state }) : '') + (p.kind === 'params' && p.bad ? T('import.folder.params.bad', { n: p.bad }) : ''));
 }
-// 他 / 她 / TA, asked once when the card does not say; her answer is kept beside the card, never in it
+
 function renderPronPick(){
   const p = staged && staged.report && staged.report.pronoun;
   $('pronPick').hidden = !(p && p.ask); if ($('pronPick').hidden) return;
   $('pronAsk').textContent = T('import.pronoun.ask', { name: staged.name || 'TA' });
-  $('pronFoot').textContent = T('import.pronoun.foot', { name: staged.name || 'TA' });   // with his name, never a raw {name}
+  $('pronFoot').textContent = T('import.pronoun.foot', { name: staged.name || 'TA' });   
   const box = $('pronBtns'); box.innerHTML = '';
   for (const [v, w] of [['he/him', 'import.pronoun.he'], ['she/her', 'import.pronoun.she'], ['they/them', 'import.pronoun.they']]){
     const b = document.createElement('button'); b.className = 'pick' + (staged.pronoun && staged.pronoun.from === 'her' && staged.pronoun.pronouns === v ? ' on' : ''); b.dataset.pronoun = v;
-    b.textContent = T(w); b.onclick = () => { staged = M.answerPronoun(staged, v); showStaged(); applyWords(); };   // the receipt says it at once
+    b.textContent = T(w); b.onclick = () => { staged = M.answerPronoun(staged, v); showStaged(); applyWords(); };   
     box.appendChild(b);
   }
 }
-// the c.ai app's export: which chat is his, who he is, his picture (core's staged.caiApp)
+
 function chatSpan(c){
   if (!c.first) return T('import.caiapp.chat.undated', { n: c.n });
   const y = new Date(c.first).getFullYear() !== new Date(c.last).getFullYear();
@@ -1133,12 +1150,12 @@ let caiTyping = null;
 $('caiName').addEventListener('input', () => { clearTimeout(caiTyping); caiTyping = setTimeout(() => chooseCai({ name: $('caiName').value }), 300); });
 $('caiName').addEventListener('change', () => { clearTimeout(caiTyping); chooseCai({ name: $('caiName').value }); });
 $('caiSwap').onclick = () => chooseCai({ swap: !(staged && staged.caiApp && staged.caiApp.choice.swap) });
-let starting = false, movingName = '';   // a second tap while the first is still moving him in does nothing
-// while he moves in the button says so and takes no tap; a big chat takes seconds on a phone
+let starting = false, movingName = '';   
+
 function moving(on){ const b = $('start'); b.disabled = on; if (on) b.setAttribute('aria-busy', 'true'); else b.removeAttribute('aria-busy'); if (on) b.textContent = T('import.saving'); }
 $('start').onclick = () => startImport();
-// the chat is someone else's than the card (周野's chat, 温叙's card): she says whether they move in together,
-// only the card moves in (the chat is put out of this pick), or neither yet
+
+
 function askMismatch(mm, o){
   sheet(`<h3></h3><p></p><button class="btn" id="mmBoth"></button><button class="btn2" id="mmCard">${esc(T('import.mismatch.card'))}</button><button class="btn2" data-close>${esc(T('cancel'))}</button>`, el => {
     el.querySelector('h3').textContent = T('import.mismatch.title', { chat: mm.chat, card: mm.card });
@@ -1153,20 +1170,28 @@ function askMismatch(mm, o){
     };
   });
 }
-// a companion of the same name is already here: she says replace (he goes once the new one is in), keep both, or
-// cancel, before anything is saved
-function askTwin(twin, o = {}){
-  // keeping both is the safe choice and the primary button; 替换 says it cannot be undone
+
+
+let twinAsking = false;   
+async function askTwin(twin, o = {}){
+  if (twinAsking) return;
+  
+  
+  let edits = false;
+  twinAsking = true;
+  try { edits = 'cardLayer' in M ? await M.cardLayer.has(twin.id) : false; } catch { edits = null; } finally { twinAsking = false; }
+  
   sheet(`<h3></h3><p></p><button class="btn" id="twinBoth">${esc(T('import.twin.both'))}</button><button class="btn2" id="twinNew" data-danger>${esc(T('import.twin.replace'))}</button><button class="btn2" id="twinCancel" data-close>${esc(T('cancel'))}</button>`, el => {
     el.querySelector('h3').textContent = T('import.twin.title', { name: twin.name });
-    // on her computer the old one only leaves the list (his folder stays, as 删除 says); on the phone he is gone
+    
     const onDisk = twin.where === 'folder';
     el.querySelector('p').textContent = T(onDisk ? 'import.twin.text.folder' : 'import.twin.text', { name: twin.name });
-    // which one goes: with two of that name she must see who she is agreeing to lose, as 聊天 shows him
+    
     const same = M.contacts.filter(c => c.name === twin.name).length, said = twin.last ? preview(twin.last).split('\n').pop() : '';
     const who = document.createElement('p'); who.dataset.twinGoes = '';
     who.textContent = [T(same > 1 ? 'import.twin.goes.many' : 'import.twin.goes', { n: same }), twin.lastAt ? stampText(new Date(twin.lastAt)) : '', said].filter(Boolean).join(' · ');
     el.querySelector('p').after(who);
+    if (edits !== false){ const e = document.createElement('p'); e.dataset.twinEdits = ''; e.textContent = T(edits === null ? 'import.twin.edits.maybe' : onDisk ? 'import.twin.edits.folder' : 'import.twin.edits', { name: twin.name }); who.after(e); }
     el.querySelector('#twinNew').textContent = T(onDisk ? 'import.twin.replace.folder' : 'import.twin.replace');
     el.querySelector('#twinNew').onclick = () => { closeSheet(); startImport(Object.assign({}, o, { replace: twin })); };
     el.querySelector('#twinBoth').onclick = () => { closeSheet(); startImport(Object.assign({}, o, { both: true })); };
@@ -1176,7 +1201,7 @@ async function startImport(o = {}){
   if (!staged || starting) return;
   if (!staged.name && $('impName').value.trim()) staged = Object.assign({}, staged, { name: $('impName').value.trim() });
   const addOn = !staged.card && !staged.msgs.length && staged.addOn;
-  // only files another module's kind took: applied on this yes, nothing of a companion is saved
+  
   if (!addOn && !staged.card && !staged.msgs.length && !staged.caiApp && staged.items && staged.items.length){
     starting = true; moving(true);
     const mine = staged;
@@ -1192,20 +1217,20 @@ async function startImport(o = {}){
   const twin = !addOn && !DEMO && !o.replace && !o.both && M.contacts.find(c => c.name === staged.name);
   if (twin) { askTwin(twin, o); return; }
   starting = true; moving(true);
-  // a slow phone: after a while she is told it is still saving (no outcome is claimed, nothing to tap: the button stays
-  // 正在搬…, and he opens by himself once the storage answers)
+  
+  
   const slow = setTimeout(() => { if (starting) note(T('import.saving.slow')); }, SLOW_SAVE_MS);
   const mine = staged, name = staged.name; movingName = name;
   try {
-    // files picked on their own for the open companion: beside his card, then back to his chat
+    
     if (addOn){
       await M.addBesideCard(mine);
       if (staged === mine){ staged = null; pending = []; } moving(false); showStaged(); toast(T('import.addon.done', { name: S.name })); go('chat');
       return;
     }
     const firstBefore = DEMO ? null : await M.firstCompanion();
-    // a companion leaves only on her own yes: here, the one she said 替换 for. He goes once the new one is safely in;
-    // the core keeps that plan in her kv before saving and finishes it at the next start if a reload cuts in
+    
+    
     const remove = o.replace ? [{ id: o.replace.id }] : [];
     if (DEMO) await M.loadStaged(mine);
     else if (PICK){
@@ -1213,17 +1238,17 @@ async function startImport(o = {}){
       const root = await window.showDirectoryPicker({ mode:'readwrite', id:'modu' });
       await M.saveImport(mine, root, { remove });
     } else await M.saveImport(mine, M.phoneRoot(), { remove });
-    // files another module's kind took, picked with him: applied once he is safely in
+    
     if (mine.items && mine.items.length) applyKinds(mine).then(said => { if (said.length) toast(said.join('\n')); }, e => console.error(e));
     for (const x of remove) if (!M.contacts.some(c => c.id === x.id)) D.forget(x.id);
-    // one calibration call reads his card into params.json (never for a hand-made params file, never twice)
+    
     if (!DEMO) Promise.resolve().then(() => M.calibrate()).catch(() => {});
-    // a pick she made while he moved in is hers to keep: only what was saved is cleared
+    
     if (staged === mine){ staged = null; pending = []; }
     moving(false); showStaged();
-    // she went back while he moved in: she stays where she is and is told, never pulled into his chat later
+    
     if (current === 'import' && !staged) go('chat'); else toast(T('import.saved.away', { name }));
-    // the default companion she wrote to: she is asked whether to keep him. One she never wrote to simply stays in 聊天
+    
     if (firstBefore && firstBefore.used && firstBefore.id !== M.currentId && !(o.replace && o.replace.id === firstBefore.id)){
       const c = M.contacts.find(x => x.id === firstBefore.id); if (c) deleteSheet(c, { first: true });
     }
@@ -1239,10 +1264,10 @@ $('openOld').onclick = async () => {
 };
 $('appMove').onclick = () => openImport();
 
-// ---------- 聊天 list ----------
+
 function renderChats(){
   const box = $('clist'); box.innerHTML = '';
-  // 添加联系人: always the first row; it opens 搬家
+  
   const add = document.createElement('button'); add.className = 'citem add'; add.id = 'addRow';
   add.innerHTML = `<div class="av"><svg class="ic"><use href="#i-plus"/></svg></div><div class="cmid"><b></b></div>`;
   add.querySelector('b').textContent = T('chats.add.row'); add.onclick = openImport; box.appendChild(add);
@@ -1252,7 +1277,7 @@ function renderChats(){
     const d = c.lastAt ? new Date(c.lastAt) : null;
     b.innerHTML = `<div class="av"></div><div class="cmid"><b></b><small></small></div><small class="t"></small>`;
     b.querySelector('.av').style.backgroundImage = c.avatar ? `url("${c.avatar}")` : '';
-    b.querySelector('b').textContent = c.name; b.querySelector('.cmid small').textContent = c.filesMissing ? T('chats.missing') : c.last ? preview(hisLine(c.last, { other: true, name: c.name })).split('\n').pop() || T('chat.raw.empty', { name: c.name }) : '';   // cleaned as his bubbles; nothing left: the chat's grey words
+    b.querySelector('b').textContent = c.name; b.querySelector('.cmid small').textContent = c.filesMissing ? T('chats.missing') : c.last ? preview(hisLine(c.last, { other: true, name: c.name })).split('\n').pop() || T('chat.raw.empty', { name: c.name }) : '';   
     b.querySelector('.t').textContent = d ? stampText(d) : '';
     b.dataset.id = c.id;
     b.onclick = async () => {
@@ -1260,7 +1285,7 @@ function renderChats(){
       try { if (await M.openContact(c.id)) go('chat'); else toast(T('import.toast.notopened')); }
       catch(e){ cannotOpen(c, e); }
     };
-    // a long press (or a right click) asks to delete him
+    
     let held = null;
     b.addEventListener('pointerdown', () => { held = setTimeout(() => { b.dataset.held = '1'; deleteSheet(c); }, 600); });
     for (const t of ['pointerup', 'pointerleave', 'pointercancel']) b.addEventListener(t, () => clearTimeout(held));
@@ -1268,12 +1293,12 @@ function renderChats(){
     box.appendChild(b);
   }
 }
-// back in 搬家 while he is still moving in: said, so she does not pick his files again
+
 function openImport(){ staged = null; pending = []; chosen = {}; pickOpen = false; offerBackup(null); note(''); showStaged(); if (starting) note(T('import.moving', { name: movingName })); go('import'); }
 $('addContact').onclick = openImport;
 $('nobodyGo').onclick = openImport;
-// the first start could not put the default companion here: one line on 搬家 with the reason, never silent, and a way
-// to try again. The phone also tries by itself, a few times, while she is here (firstRunAgain)
+
+
 function showFirstRun(){
   const why = !M.contacts.length && M.firstRunError;
   $('impFirst').hidden = !why; $('impFirst').textContent = why ? T('import.first.fail', { why }) : '';
@@ -1292,8 +1317,8 @@ function firstRunAgain(n = 0){
   }, FIRST_AGAIN[n]);
 }
 $('impFirstAgain').onclick = async () => { await seedFirst(); afterFirst(); if (M.firstRunError) toast(M.firstRunError); };
-// this browser cannot keep what she brings: said once a visit, once she is past the lock, and on 搬家 for as long as it is
-// so. A picture-sized write that only took too long is no reason to alarm her (another tab may be saving)
+
+
 let storageTold = false;
 function storageWarn(r){
   if (!r || r.ok || (r.small === 'ok' && r.big === 'no-answer')) return;
@@ -1304,8 +1329,8 @@ function storageWarn(r){
   const tell = () => { if (current === 'lock' || !current) return setTimeout(tell, 800); problem(T('storage.title'), text, r.why === 'no-indexeddb' ? '' : line, { later: true }); };
   tell();
 }
-// 新建一个: his name, one line about him, a greeting (optional) and a few lines of personality. core newCard makes a
-// V2 card of it, and it is staged like a card she picked (pending, restage), so 开始聊天 saves him the same way
+
+
 $('impNew').onclick = () => {
   if (starting) { note(T('import.moving', { name: movingName })); return; }
   sheet(`<h3></h3><input type="text" id="nwName" maxlength="60" autocomplete="off" enterkeyhint="next"><input type="text" id="nwDesc" autocomplete="off" enterkeyhint="next">
@@ -1322,7 +1347,7 @@ $('impNew').onclick = () => {
       if (!o.description.trim()) { toast(T('import.new.nodesc')); q('nwDesc').focus(); return; }
       let f; try { f = M.newCard(o); } catch(e){ toast(T('import.new.noname')); return; }
       closeSheet();
-      // a new companion starts afresh: nothing picked before moves in with him
+      
       pending = [{ kind: 'new:' + f.name, f }]; chosen = {}; pickOpen = false;
       taking = taking.then(restage).catch(e => console.error(e));
       await taking;
@@ -1330,12 +1355,12 @@ $('impNew').onclick = () => {
     setTimeout(() => q('nwName').focus(), 50);
   });
 };
-// 删除联系人: asked first. His in-browser folder goes with him; a folder on her computer stays there.
-// o.first: the default companion, asked about once her own has moved in: 留着 is remembered, and she stays where she is
+
+
 function deleteSheet(c, o = {}){
   const why = o.first ? 'import.first.text' : c.where === 'phone' ? 'chats.delete.text.phone' : c.where === 'folder' ? 'chats.delete.text.folder' : 'chats.delete.text.demo';
-  // 删除 cannot be undone (data-danger: a tap of its own, never under the finger); the default char's question comes by
-  // itself after a move, so it waits for an open sheet to close
+  
+  
   (o.first ? sheetLater : sheet)(`<h3></h3><p></p><button class="btn" id="delGo" data-danger>${esc(T('chats.delete'))}</button><button class="btn2" ${o.first ? 'id="delKeep"' : 'data-close'}>${esc(T(o.first ? 'import.first.keep' : 'cancel'))}</button>`, el => {
     el.querySelector('h3').textContent = T(o.first ? 'import.first.title' : 'chats.delete.title', { name: c.name });
     el.querySelector('p').textContent = T(why, { name: c.name });
@@ -1349,14 +1374,14 @@ function deleteSheet(c, o = {}){
   });
 }
 
-// ---------- 桌面 ----------
+
 function renderHome(){
   setAvatars(); renderPresence();
   const last = lastHis();
-  // nobody open is not always nobody here: she may have contacts that did not open, a list that would not read, or a
-  // default companion that did not arrive
+  
+  
   const empty = M.contactsUnread ? 'home.unread' : M.contacts.length ? 'home.closed' : M.firstRunError ? 'home.first.fail' : 'home.nobody';
-  $('lastLine').textContent = last ? preview(M.splitBubbles(hisLine(last.mes)).pop() || hisLine(last.mes)) || T('chat.raw.empty', { name: S.name }) : S.name ? '' : T(empty + '.sub');   // cleaned as his bubbles; nothing left: the chat's grey words
+  $('lastLine').textContent = last ? preview(M.splitBubbles(hisLine(last.mes)).pop() || hisLine(last.mes)) || T('chat.raw.empty', { name: S.name }) : S.name ? '' : T(empty + '.sub');   
   if (!S.name) document.querySelector('.w.him b').textContent = T(empty);
   const d = last && M.msgDate(last); $('lastTime').textContent = d ? stampText(d) : '';
   const since = M.togetherSince();
@@ -1366,20 +1391,23 @@ function renderHome(){
   renderMusic();
   renderCal(); renderTodo();
 }
-// page 2 and the dots. An app from apps/<id>/ that says it is ready takes its tile; the rest stay 开发中.
+
+
+const lineUse = ic => { const l = 'l' + String(ic || '').slice(1); return /^i-[a-z]+$/.test(ic) && document.getElementById(l) ? `<use class="ln" href="#${l}"/>` : ''; };
+
 function renderPage2(){
   for (const a of A.list(2)) if (!SOON_ICON[a.id]) { SOON_APPS.push([a.id, a.icon]); SOON_ICON[a.id] = a.icon; }
-  // the apps that work come first; the 开发中 ones share one row at the bottom of the page
+  
   const ready = SOON_APPS.filter(([k]) => { const a = A.get(k); return a && a.status === 'ready'; });
   const soon = SOON_APPS.filter(x => !ready.includes(x));
   $('soonGrid').innerHTML = ready.map(([k]) => { const a = A.get(k);
-    return `<button class="app" data-app="${k}"><i><svg class="ic"><use href="#${a.icon}"/></svg></i><span data-t="${esc(a.title)}"></span></button>`; }).join('');
+    return `<button class="app" data-app="${k}"><i><svg class="ic"><use href="#${a.icon}"/>${lineUse(a.icon)}</svg></i><span data-t="${esc(a.title)}"></span></button>`; }).join('');
   $('soonRow').innerHTML = soon.map(([k, ic]) =>
-    `<button class="app soon" data-soon="${k}"><i><svg class="ic"><use href="#${ic}"/></svg></i><span data-t="app.${k}"></span><span class="tag" data-t="tag.soon"></span></button>`).join('');
+    `<button class="app soon" data-soon="${k}"><i><svg class="ic"><use href="#${ic}"/>${lineUse(ic)}</svg></i><span data-t="app.${k}"></span><span class="tag" data-t="tag.soon"></span></button>`).join('');
   for (const el of document.querySelectorAll('#soonGrid [data-t], #soonRow [data-t]')) el.textContent = T(el.dataset.t);
   for (const id of badges.keys()) drawBadge(id);
 }
-// an app's screen: an empty <section> made the first time it opens
+
 function appScreen(id){
   let el = $('s-app-' + id);
   if (!el){ el = document.createElement('section'); el.className = 'screen appscreen'; el.id = 's-app-' + id; el.hidden = true; $('s-home').parentNode.appendChild(el); }
@@ -1388,9 +1416,9 @@ function appScreen(id){
 renderPage2(); A.on(ev => { if (ev === 'apps') renderPage2(); });
 $('pages').addEventListener('scroll', () => { const i = Math.round($('pages').scrollLeft / $('pages').clientWidth); $('dots').querySelectorAll('button').forEach((b, j) => b.classList.toggle('on', i === j)); }, { passive:true });
 $('dots').onclick = e => { const b = e.target.closest('[data-page]'); if (b) $('pages').scrollTo({ left: Number(b.dataset.page) * $('pages').clientWidth, behavior:'smooth' }); };
-// 一起听 (home widget): a ready app with the id 'music' and a widget(ctx) fills this
-// widget ({ title, sub, playing, at, dur }, seconds) and gets her taps (widgetTap('prev'|'play'|'next', ctx));
-// without one, the widget is a demo picture.
+
+
+
 function musicApp(){ const a = A.get('music'); return a && a.status === 'ready' && typeof a.widget === 'function' ? a : null; }
 const mmss = n => { n = Math.max(0, Math.round(Number(n) || 0)); return Math.floor(n / 60) + ':' + String(n % 60).padStart(2, '0'); };
 function renderMusic(){
@@ -1410,28 +1438,28 @@ for (const b of document.querySelectorAll('[data-music]')) b.onclick = async e =
   try { await a.widgetTap(b.dataset.music, appCtx()); } catch(err){ console.error(err); }
   renderMusic();
 };
-var musicTimer = 0;   // the song moves on while the home screen shows (a timer only then; the core's one clock is for everything else)
+var musicTimer = 0;   
 function musicTick(on){ clearInterval(musicTimer); musicTimer = on ? setInterval(() => { if (current === 'home' && musicApp()) renderMusic(); }, 1000) : 0; }
 
-// 日历 and 清单: her calendar and her list are on HER phone, records in her own store
-// (myRecords) that the apps 日历 (apps/calendar) and 清单 (apps/todo) own. The page keeps no copy of
-// them and no code of its own for them: each widget is drawn from its app's widget(ctx); a tap on a task
-// ticks it (widgetTap('tick:<id>')), any other tap opens the app's quick sheet (widgetTap('open'), drawn
-// by the app), or the app if it has none.
-// Without the app (taken out of index.json) the widget just says it is empty.
+
+
+
+
+
+
 function homeApp(id){ const a = A.get(id); return a && a.status === 'ready' && typeof a.widget === 'function' ? a : null; }
 const widgetSeq = {};
 async function fromApp(id){
   const a = homeApp(id), my = widgetSeq[id] = (widgetSeq[id] || 0) + 1;
   let v = null; if (a) { try { v = await a.widget(appCtx()); } catch(e){ console.error(e); } }
-  return my === widgetSeq[id] ? v || {} : null;   // null: a newer draw is on its way
+  return my === widgetSeq[id] ? v || {} : null;   
 }
 async function renderCal(){
   const d = M.now(), v = await fromApp('calendar'); if (!v) return;
   const items = (Array.isArray(v.items) ? v.items : []).slice(0, 2);
   $('cal').innerHTML = `<div class="wd">${esc(WEEK[d.getDay()])}</div><div class="dd">${d.getDate()}</div>` +
     (items.length ? items.map(it => `<div class="ev"><span><small>${esc(it.label || '')}</small><b>${esc(it.what || '')}</b></span></div>`).join('') : `<span class="empty">${esc(T('cal.empty'))}</span>`) +
-    // this week as a strip along the bottom, today ringed; with two plans there is no room for it
+    
     (items.length > 1 ? '' : `<div class="wk">${[0,1,2,3,4,5,6].map(i => { const x = new Date(d); x.setDate(d.getDate() - d.getDay() + i); return `<i class="${i === d.getDay() ? 'on' : ''}">${x.getDate()}</i>`; }).join('')}</div>`);
 }
 async function widgetOpen(id){
@@ -1452,16 +1480,16 @@ $('todo').onclick = async e => {
   if (b && typeof a.widgetTap === 'function') { try { await a.widgetTap('tick:' + b.dataset.ti, appCtx()); } catch(err){ console.error(err); } renderTodo(); return; }
   widgetOpen('todo');
 };
-// her phone changed (in an app, or on the backup's restore): draw the two widgets again
+
 M.on((ev, d) => { if (ev === 'records' && d && d.owner === 'her'){ if (d.type === 'calendar') renderCal(); if (d.type === 'todo') renderTodo(); } });
 
-// ---------- 聊天 ----------
+
 const STICKERS = { joy:'m-joy', sadness:'m-sadness', anger:'m-anger', surprise:'m-surprise', relief:'m-relief' };
-// each of his moods is a standard phone emoji, not a drawn sticker (words.txt mood.<mood>.emoji; empty = none)
+
 const moodEmoji = e => STICKERS[e] ? T('mood.' + e + '.emoji') : null;
 function bubble(text, me){
   const d = document.createElement('div'); d.className = 'b ' + (me ? 'me' : 'ta');
-  // c.ai and 酒馆 write actions between asterisks; show them quieter, without the asterisks
+  
   for (const part of text.split(/(\*[^*]+\*)/)){
     if (!part) continue;
     if (/^\*[^*]+\*$/.test(part)) { const s = document.createElement('span'); s.className = 'act'; s.textContent = part.slice(1, -1); d.appendChild(s); }
@@ -1469,19 +1497,19 @@ function bubble(text, me){
   }
   return d;
 }
-// 美化 → 表情: 'line' (the line-drawn sticker), 'kaomoji' (颜文字 from kaomoji.txt), 'both'
+
 function sticker(e){
   const id = STICKERS[e]; if (!id || look.sticker === 'kaomoji') return null;
   const em = moodEmoji(e); if (em === '') return null;
-  // an emoji is shown at text size (.sticker.emo), not as a big tile; only a drawn sticker stays big
+  
   const d = document.createElement('div'); d.className = em ? 'sticker emo' : 'sticker'; d.dataset.emotion = e;
   if (em) { const s = document.createElement('span'); s.className = 'emoji'; s.textContent = em; d.appendChild(s); }
   else d.innerHTML = `<svg class="ic"><use href="#${id}"/></svg>`;
   return d;
 }
-// every reply carries his mood (for the body and his face), but the chat shows it as a sticker (or
-// kaomoji) only now and then: when his mood changed since his reply before, and with at least three replies of his
-// between two stickers. Read in chat order (renderChat starts it again), so the same chat always shows the same ones.
+
+
+
 let moodPrev = '', moodGap = 9;
 function moodTurn(m){
   const e = m.extra && m.extra.modu_emotion; if (!e) return false;
@@ -1489,15 +1517,15 @@ function moodTurn(m){
   moodPrev = e; moodGap = show ? 0 : moodGap + 1;
   return show;
 }
-// his mood as a kaomoji under his bubbles (kaomoji.js; the same reply always gets the same one)
+
 function kao(m){
   const e = m.extra && m.extra.modu_emotion;
   if (!STICKERS[e] || (look.sticker !== 'kaomoji' && look.sticker !== 'both') || !window.ModuKaomoji) return null;
   const t = window.ModuKaomoji.pick(e, `${m.send_date}|${m.mes}`); if (!t) return null;
   const d = document.createElement('div'); d.className = 'kao'; d.dataset.emotion = e; d.textContent = t; return d;
 }
-// 心声: what he thinks and does not say (extra.modu_inner), a quiet line under his reply,
-// closed until she taps it. 聊天 ⋯ → 心声 switches it off (then it is not asked for either).
+
+
 function inner(m){
   const t = m.extra && m.extra.modu_inner; if (!t || look.inner === 'off') return null;
   const d = document.createElement('button'); d.type = 'button'; d.className = 'inner';
@@ -1506,10 +1534,10 @@ function inner(m){
   d.onclick = () => { const open = d.getAttribute('aria-expanded') !== 'true'; d.setAttribute('aria-expanded', String(open)); d.querySelector('.inner-t').textContent = open ? t : ''; };
   return d;
 }
-// Chat cards: a message with extra.modu_card = { app, … } is drawn by that app.
-// Its card(msg, ctx) gives { icon, title, sub, foot, done } (or a Promise of it); the page draws the card
-// and redraws it when a record of the app's types changes; a tap calls its cardTap(msg, ctx). Without the
-// app, or when card() gives nothing, the message is a plain bubble.
+
+
+
+
 function cardApp(m){ const c = m && m.extra && m.extra.modu_card, a = c && typeof c.app === 'string' && A.get(c.app); return a && typeof a.card === 'function' ? a : null; }
 function appCard(m){
   const a = cardApp(m); if (!a) return null;
@@ -1525,16 +1553,16 @@ async function fillCard(d){
   d.querySelector('.ac-t').textContent = v.title || ''; d.querySelector('.ac-s').textContent = v.sub || ''; d.querySelector('.ac-f').textContent = v.foot || '';
   d.classList.toggle('done', !!v.done);
 }
-// A neutral card (a 酒馆 system message with extra.modu_card.kind) is a grey line in the middle of the chat,
-// not her bubble and not his: 'summary' (an app session's end) and 'invite' (his invitation)
+
+
 function cardKind(m){ const c = m && m.is_system && m.extra && m.extra.modu_card; return c && (c.kind === 'summary' || c.kind === 'invite') ? c.kind : ''; }
 function neutralCard(m){
   const k = cardKind(m); if (!k) return null;
   const d = document.createElement('div'); d.className = 'sysline cardline ' + k; d.dataset.kind = k;
   const c = m.extra.modu_card, a = c.app && A.get(c.app); if (a) d.dataset.app = a.id;
   d.textContent = m.mes;
-  if (k === 'invite' && window.ModuScheduler) return ModuScheduler.inviteCard(d, m);   // 好啊 / 下次吧
-  // an app with cardTap may open its card (通话's transcript): the line is then a button
+  if (k === 'invite' && window.ModuScheduler) return ModuScheduler.inviteCard(d, m);   
+  
   if (a && typeof a.cardTap === 'function'){
     d.classList.add('tap'); d.setAttribute('role', 'button'); d.tabIndex = 0;
     d.onclick = () => { try { const r = a.cardTap(m, appCtx()); if (r && r.catch) r.catch(e => console.error(e)); } catch(e){ console.error(e); } };
@@ -1546,70 +1574,84 @@ let lastStampAt = 0;
 function stamp(m, to = $('log')){
   const d = M.msgDate(m);
   if (d && (!lastStampAt || lastStampAt === -1 || d - lastStampAt > 5 * 60 * 1000)) { const s = document.createElement('div'); s.className = 'stamp'; s.textContent = stampText(d); to.appendChild(s); }
-  // a message with no time (or only one that cannot be true) is marked once as 时间不详, never given a time
+  
   if (!d && lastStampAt !== -1) { const s = document.createElement('div'); s.className = 'stamp'; s.textContent = T('chat.stamp.undated'); to.appendChild(s); }
   lastStampAt = d || -1;
 }
-// what he does is a quiet line in the chat with no bubble (美化 → 他的动作 off: not shown, not asked for)
+
 function actLine(t){ const d = document.createElement('div'); d.className = 'actline'; d.textContent = t; return d; }
-// a photo he sends (a tag in his words, core photoTags; his greeting too) is a bubble of its own, [照片] and what it
-// shows, never the raw "[照片: …]" text. The tag is lifted out first, before the display regex (which breaks lines after a 。)
-// and before the reply is cut into bubbles, so a 。 inside it cannot split it
-const PHOTO_MARK = '\u0001';
+
+
+
+const PHOTO_MARK = '\u0001', STICKER_MARK = '\u0003';   
 function hisParts(m){
   const ph = M.photoTags ? M.photoTags(m.mes, `\n${PHOTO_MARK}\n`) : { text: m.mes, photos: [] };
-  ph.text = shown(ph.text, 'him');
-  let k = 0;
+  
+  const sk = window.ModuStickers ? ModuStickers.tags(ph.text, `\n${STICKER_MARK}\n`) : { text: ph.text, names: [] };
+  
+  if (window.ModuStickers) ph.photos = ph.photos.map(c => ModuStickers.tags(c, n => `「${n}」`).text);
+  ph.text = shown(sk.text, 'him');
+  let k = 0, j = 0;
   return M.splitParts(ph.text, { name: S.name, pronoun: M.pronouns().zh, actions: look.actions !== 'off' })
-    .map(p => p.text === PHOTO_MARK ? { kind: 'photo', text: ph.photos[k++] || '' } : p.text.includes(PHOTO_MARK) ? { kind: p.kind, text: p.text.split(PHOTO_MARK).join(T('chat.photo')) } : p);
+    .map(p => p.text === PHOTO_MARK ? { kind: 'photo', k, text: ph.photos[k++] || '' } : p.text.includes(PHOTO_MARK) ? (k += p.text.split(PHOTO_MARK).length - 1, { kind: p.kind, text: p.text.split(PHOTO_MARK).join(T('chat.photo')) }) : p)
+    
+    .map(p => { if (p.text === STICKER_MARK) return { kind: 'sticker', text: sk.names[j++] || '' }; if (!p.text.includes(STICKER_MARK)) return p; const bits = p.text.split(STICKER_MARK); j += bits.length - 1; return { kind: p.kind, text: bits.join(T('chat.sticker')) }; })
+    
+    
+    .filter(p => p.kind !== 'sticker' || (p.text && (!window.ModuStickers || !ModuStickers.loaded || ModuStickers.find(p.text, { his: true }))));
 }
-function photoEl(cap){
+function photoEl(cap, m, k){
   const d = bubble(T('chat.photo'), false); d.dataset.photo = '';
   if (cap) { const s = document.createElement('span'); s.className = 'act'; s.textContent = ' ' + cap; d.appendChild(s); }
+  if (m && typeof photoFill === 'function') photoFill(d, m, k, cap);   
   return d;
 }
-// display-side regex (the card's own, else Modu's default) changes only what the screen shows, as text;
-// the stored chat stays as it is. Its markers are read here: the mood is already his sticker, an unknown marker is dropped
-// Nothing left of his words: what Modu's own cleaning leaves of
-// them, perhaps nothing (then no bubble), never the raw text with a card's machinery in it; hers falls back to as she typed it
+
+
+
+
 function shown(t, who){
   if (!M.regex || !t) return t;
   const r = M.regex.markers(M.regex.display(t, { who }));
   if (r.text || who !== 'him' || !M.regex.clean) return r.text || t;
   return M.regex.markers(M.regex.clean(t)).text;
 }
-// His last words as a preview shows them (home, the lock screen, the 聊天 list, the call's caption and voice): cleaned as his
-// bubbles are, '' when nothing of his is left. other: a companion who is not open (no script of his card's runs here,
-// Modu's own cleaning only, with his name for {{char}})
+
+
+
 function hisLine(mes, o = {}){
   const t = String(mes == null ? '' : mes);
   if (!t || !M.regex) return t;
   return o.other ? (M.regex.clean ? M.regex.markers(M.regex.clean(t, { char: o.name || '' })).text : t) : shown(t, 'him');
 }
-// a reply of his with nothing left to show once a card's machinery is out: a grey line in the phone's words, drawn from
-// his saved message each time (so after a reload too), never saved itself and never his bubble
+
+
 function emptyLine(){ const d = document.createElement('div'); d.className = 'sysline rawempty'; d.textContent = T('chat.raw.empty', { name: S.name }); return d; }
-const partEl = p => p.kind === 'act' ? actLine(p.text) : p.kind === 'photo' ? photoEl(p.text) : bubble(p.text, false);
-// ----- 线下: a scene turn drawn as prose -----
-// His turn in 线下 (extra.modu_where 'scene', ModuCore.scene) is prose: one paragraph per line he wrote, never cut into
-// bubbles. No mark is carried through the cleaning (a mark can be in his text, and a card's display regex can cut it).
-// Each line is cleaned on its own, as his bubbles are (shown), and a line the regex breaks at a 。 is put back together;
-// the whole turn is cleaned too, and a line is kept only when what is left of it is still in what is left of the whole, so
-// a block that spans lines (a card's status panel in a code fence) goes even where no line of it looks like machinery.
-// Drawn as text only (bubble's own text nodes and action spans), never as HTML.
-// → the paragraphs left ([] when nothing of his is left: then the grey line, as for a bubble)
+const partEl = (p, m) => p.kind === 'act' ? actLine(p.text) : p.kind === 'photo' ? photoEl(p.text, m, p.k) : p.kind === 'sticker' ? stickerEl(p.text, false) : bubble(p.text, false);
+
+const partWords = p => p.kind === 'photo' ? (T('chat.photo') + (p.text ? ' ' + p.text : '')) : p.kind === 'sticker' ? T('chat.sticker') : plain(String(p.text || ''));
+
+
+
+
+
+
+
+
 const isSceneMsg = m => !!(m && M.scene && typeof M.scene.isScene === 'function' && M.scene.isScene(m));
 const flatOf = t => String(t == null ? '' : t).replace(/\s+/g, '');
-// cleaned as his bubbles are (shown: the display regex, and Modu's cleaning when nothing is left), the lines the regex
-// breaks put back together; his *actions* and his 。 stay, as prose has them. → one string
+
+
 const sceneClean = t => String(shown(t, 'him') || '').split('\n').map(x => x.trim()).filter(Boolean).join('');
 function sceneParas(m){
-  const lines = M.scene.paragraphs(m.mes); if (!lines.length) return [];
-  const whole = sceneClean(m.mes), all = flatOf(whole);   // as he wrote it, blank lines and all: the cleaning reads paragraphs
+  
+  const mes = window.ModuStickers ? ModuStickers.strip(m.mes) : m.mes;
+  const lines = M.scene.paragraphs(mes); if (!lines.length) return [];
+  const whole = sceneClean(mes), all = flatOf(whole);   
   if (!all) return [];
   const out = [];
   for (const l of lines){ const p = sceneClean(l); if (p && all.includes(flatOf(p))) out.push(p); }
-  // nothing matched line by line (the whole was rewritten in another way): what is left of the whole, as one paragraph
+  
   return out.length ? out : [whole];
 }
 function proseEl(paras){
@@ -1617,7 +1659,7 @@ function proseEl(paras){
   for (const p of paras){ const q = document.createElement('p'); q.append(...bubble(p, false).childNodes); d.appendChild(q); }
   return d;
 }
-// his scene turn: the prose (or the grey line), his 心声; his mood is read for the sticker order but no sticker is drawn
+
 function sceneTurnEls(m){
   moodTurn(m);
   const ps = sceneParas(m), out = [ps.length ? proseEl(ps) : null].filter(Boolean);
@@ -1625,11 +1667,11 @@ function sceneTurnEls(m){
   const n = inner(m); if (n) out.push(n);
   return out;
 }
-// the quiet mark where texting turns into a scene and back (chat cards and app cards left out); lastWhere is read in chat
-// order, as the stamps are (chatStateAt sets it for a window). The line is `.sysline.scenemark.in` into the scene and
-// `.sysline.scenemark.out` back to texting (INTERFACES, "The chat (the page)"). Never 'chat' or 'scene': 'chat' is the
-// chat log's own class (.chat: padding, overflow, flex:1), and on the line it cut the text in half or grew a tall blank
-// block; 'scene' is her scene bubble's class (.b.me.scene), so a rule for her bubble would land on the line too
+
+
+
+
+
 let lastWhere = 'chat';
 function sceneMark(m, log){
   if (!m || cardKind(m) || cardApp(m) || m.is_system) return;
@@ -1637,27 +1679,61 @@ function sceneMark(m, log){
   if (w !== lastWhere){ const s = document.createElement('div'); s.className = 'sysline scenemark ' + (w === 'scene' ? 'in' : 'out'); s.textContent = T(w === 'scene' ? 'chat.scene.mark.in' : 'chat.scene.mark.out', { name: S.name }); log.appendChild(s); }
   lastWhere = w;
 }
-// ----- end: 线下 -----
-// His reply is shown as several short bubbles and action lines (core.js splitParts); history appears at once.
-// drawn: the messages on screen now. Her message joins the chat before it is saved and is announced after, so a redraw
-// during a slow save (已读 arriving, on a long chat) has drawn it already, and the announcement must not draw it again.
+
+
+
+
 let drawn = new WeakSet();
+
+
+
+
+const isGone = m => !!(m && m.extra && (m.extra.modu_recalled || m.extra.modu_deleted));
+
+function own(el, m, part){ if (el){ el.moduMsg = m; el.moduOf = m; if (part !== undefined) el.moduPart = part; } return el; }
+const ofMsg = (el, m) => { if (el) el.moduOf = m; return el; };
+function quotedEl(m){
+  const q = m.extra && m.extra.modu_quote; if (!q || !(q.text || q.gone)) return null;
+  const d = document.createElement('div'); d.className = 'quoted';
+  
+  d.textContent = !q.text ? T('chat.edit.quoted.gone') : T(q.who === 'her' ? 'chat.edit.quoting.her' : 'chat.edit.quoting.him', { name: S.name, text: preview(String(q.text)) });
+  return d;
+}
+function recalledLine(m){
+  const s = document.createElement('div'); s.className = 'sysline recalled'; s.textContent = T('chat.edit.recalled');
+  if (typeof reEditFor === 'function') reEditFor(s, m);   
+  return s;
+}
+
 function addMsg(m, log = $('log')){
   drawn.add(m);
+  if (isGone(m) && !(m.is_user && m.extra.modu_recalled)) return;   
   stamp(m, log); sceneMark(m, log);
+  if (isGone(m)) { log.appendChild(recalledLine(m)); return; }
   const nc = neutralCard(m); if (nc) { log.appendChild(nc); return; }
   const card = appCard(m); if (card) { log.appendChild(card); return; }
-  if (!m.is_user && isSceneMsg(m)) { for (const e of sceneTurnEls(m)) log.appendChild(e); return; }   // 线下: prose
-  if (m.is_user) { const hb = bubble(shown(m.mes, 'her'), true); if (isSceneMsg(m)) hb.classList.add('scene'); log.appendChild(hb); if (unsent(m)) log.appendChild(unsentLine('', doorFailed(m))); const rm = window.ModuScheduler && ModuScheduler.readMark(m); if (rm) log.appendChild(rm); return; }
+  if (!m.is_user && isSceneMsg(m)) { for (const e of sceneTurnEls(m)) log.appendChild(own(e, m)); return; }   
+  if (m.is_user) {
+    
+    
+    const pe = typeof herPhotoEl === 'function' ? herPhotoEl(m) : null; if (pe) log.appendChild(own(pe, m));
+    if (!pe || String(m.mes || '').trim()) { const sn = window.ModuStickers && ModuStickers.only(m.mes), hb = sn ? stickerEl(sn, true) : bubble(shown(m.mes, 'her'), true); if (isSceneMsg(m)) hb.classList.add('scene'); log.appendChild(own(hb, m)); }
+    const qd = quotedEl(m); if (qd) log.appendChild(own(qd, m));
+    const pn = pe ? picNote(m) : null; if (pn) log.appendChild(ofMsg(pn, m));
+    if (unsent(m)) log.appendChild(unsentLine('', doorFailed(m))); const rm = window.ModuScheduler && ModuScheduler.readMark(m); if (rm) log.appendChild(rm); return; }
   const parts = hisParts(m);
-  for (const part of parts) log.appendChild(partEl(part));
-  if (!parts.length && m.mes) log.appendChild(emptyLine());
+  
+  const vb = typeof voiceEls === 'function' ? voiceEls(m, parts) : null;
+  if (vb) for (const e of vb) log.appendChild(e);
+  else for (const part of parts) log.appendChild(own(partEl(part, m), m, partWords(part)));
+  if (!parts.length && m.mes) log.appendChild(own(emptyLine(), m, ''));
   const mood = moodTurn(m);
-  const st = mood && sticker(m.extra.modu_emotion); if (st) log.appendChild(st);
-  const k = mood && kao(m); if (k) log.appendChild(k);
-  const n = inner(m); if (n) log.appendChild(n);
+  
+  const st = mood && !parts.some(p => p.kind === 'sticker') && sticker(m.extra.modu_emotion); if (st) log.appendChild(ofMsg(st, m));
+  const k = mood && kao(m); if (k) log.appendChild(ofMsg(k, m));
+  const n = inner(m); if (n) log.appendChild(ofMsg(n, m));
 }
-// A new reply arrives one bubble after another, with his typing between them.
+
 let playing = Promise.resolve();
 function playMsg(m){
   setReplyComing(true);
@@ -1665,29 +1741,31 @@ function playMsg(m){
     const log = $('log'); stamp(m); sceneMark(m, log);
     const nc = neutralCard(m); if (nc) { nc.classList.add('pop'); log.appendChild(nc); log.scrollTop = 1e9; return; }
     const card = appCard(m); if (card) { card.classList.add('pop'); log.appendChild(card); log.scrollTop = 1e9; return; }
-    // 线下: his scene turn comes as one piece of prose, no typing between parts
-    if (isSceneMsg(m)) { for (const [i, e] of sceneTurnEls(m).entries()) { if (i && e.classList.contains('inner')) await wait(400); e.classList.add('pop'); log.appendChild(e); log.scrollTop = 1e9; } return; }
+    
+    if (isSceneMsg(m)) { for (const [i, e] of sceneTurnEls(m).entries()) { if (i && e.classList.contains('inner')) await wait(400); e.classList.add('pop'); log.appendChild(own(e, m)); log.scrollTop = 1e9; } return; }
     const parts = hisParts(m), mood = moodTurn(m);
-    if (!parts.length && m.mes) { const e = emptyLine(); e.classList.add('pop'); log.appendChild(e); log.scrollTop = 1e9; }
-    for (let i = 0; i < parts.length; i++){
-      if (i) { showTyping(true); await wait(Math.min(1500, 450 + parts[i].text.length * 35)); showTyping(false); }
-      const b = partEl(parts[i]); b.classList.add('pop'); log.appendChild(b); log.scrollTop = 1e9;
+    if (!parts.length && m.mes) { const e = own(emptyLine(), m, ''); e.classList.add('pop'); log.appendChild(e); log.scrollTop = 1e9; }
+    
+    const vb = typeof voiceEls === 'function' ? voiceEls(m, parts) : null;
+    for (let i = 0; i < (vb ? vb.length : parts.length); i++){
+      if (i && !(vb && vb[i].vbQuiet)) { showTyping(true); await wait(Math.min(1500, 450 + (vb ? String(vb[i].moduPart || '') : parts[i].text).length * 35)); showTyping(false); }
+      const b = vb ? vb[i] : own(partEl(parts[i], m), m, partWords(parts[i])); b.classList.add('pop'); log.appendChild(b); log.scrollTop = 1e9;
     }
-    const st = mood && sticker(m.extra.modu_emotion); if (st) { await wait(300); st.classList.add('pop'); log.appendChild(st); log.scrollTop = 1e9; }
-    const k = mood && kao(m); if (k) { await wait(st ? 150 : 300); k.classList.add('pop'); log.appendChild(k); log.scrollTop = 1e9; }
-    const n = inner(m); if (n) { await wait(400); n.classList.add('pop'); log.appendChild(n); log.scrollTop = 1e9; }
+    const st = mood && !parts.some(p => p.kind === 'sticker') && sticker(m.extra.modu_emotion); if (st) { await wait(300); st.classList.add('pop'); log.appendChild(ofMsg(st, m)); log.scrollTop = 1e9; }
+    const k = mood && kao(m); if (k) { await wait(st ? 150 : 300); k.classList.add('pop'); log.appendChild(ofMsg(k, m)); log.scrollTop = 1e9; }
+    const n = inner(m); if (n) { await wait(400); n.classList.add('pop'); log.appendChild(ofMsg(n, m)); log.scrollTop = 1e9; }
   }).finally(() => setReplyComing(false));
   return playing;
 }
 const wait = ms => new Promise(r => setTimeout(r, ms));
-// a long chat (a 20k-message import) is drawn as a window, the latest CHAT_WIN messages, and earlier
-// ones in small batches (CHAT_MORE, one per task, so a slow phone never freezes for long) while she is within CHAT_NEAR of
-// the top, her place kept. Stamps and stickers read the chat in order, so a window starts from the state a full draw would
-// have had there, and looks the same. go('chat') starts at the latest window; a redraw (心声 switched, 已读 arriving) keeps
-// what was drawn and where she was.
+
+
+
+
+
 const CHAT_WIN = 100, CHAT_MORE = 25, CHAT_NEAR = 1500;
 const chatWin = { msgs: null, start: 0, armed: false, mood: [], more: 0 };
-// the sticker state before message i is read once per chat and kept (mood[i]), so a batch starts at no cost
+
 function chatStateAt(i){
   const mood = chatWin.mood; if (!mood.length) mood.push(['', 9]);
   if (mood.length <= i){
@@ -1696,7 +1774,7 @@ function chatStateAt(i){
   }
   [moodPrev, moodGap] = mood[i];
   lastStampAt = i ? M.msgDate(S.msgs[i - 1]) || -1 : 0;
-  // 线下: where the message before the window happened, so its first quiet mark is right
+  
   lastWhere = 'chat'; for (let k = i - 1; k >= 0; k--){ const m = S.msgs[k]; if (!m || m.is_system || cardKind(m) || cardApp(m)) continue; lastWhere = isSceneMsg(m) ? 'scene' : 'chat'; break; }
 }
 function chatMore(){
@@ -1704,15 +1782,15 @@ function chatMore(){
   const from = Math.max(0, to - CHAT_MORE), after = [lastStampAt, moodPrev, moodGap, lastWhere], box = document.createDocumentFragment();
   chatStateAt(from);
   for (let i = from; i < to; i++) addMsg(S.msgs[i], box);
-  [lastStampAt, moodPrev, moodGap, lastWhere] = after;   // 线下: the next mark reads the newest message drawn, not the older chunk
+  [lastStampAt, moodPrev, moodGap, lastWhere] = after;   
   const h = log.scrollHeight, top = log.scrollTop;
   log.prepend(box); chatWin.start = from; log.dataset.from = from;
-  // her place is kept by hand from the measured growth (scroll anchoring is off on #log: Safari has none, so every browser
-  // behaves the same), and set, not added
+  
+  
   log.scrollTop = top + log.scrollHeight - h;
 }
-// arming does not wait for the scroll event of the pin to the end (it may never come, and then scrolling to the top
-// would load nothing): it is set as soon as she is pinned there, or put back mid-chat by a redraw
+
+
 function chatArm(){ if ($('log').scrollTop > CHAT_NEAR) chatWin.armed = true; }
 function chatPin(){ $('log').scrollTop = 1e9; chatArm(); }
 const chatNeed = () => { const log = $('log'); return chatWin.start && chatWin.msgs === S.msgs && log.clientHeight && log.scrollTop < CHAT_NEAR; };
@@ -1723,34 +1801,34 @@ function chatPull(){
 }
 $('log').style.overflowAnchor = 'none';
 $('log').addEventListener('scroll', () => {
-  if ($('log').scrollTop > CHAT_NEAR) chatWin.armed = true;   // armed once she has been away from the top (the first pin to the end)
+  if ($('log').scrollTop > CHAT_NEAR) chatWin.armed = true;   
   else if (chatWin.armed) chatPull();
 }, { passive: true });
 function renderChat(fresh){
   const log = $('log'), same = !fresh && chatWin.msgs === S.msgs;
-  const fromEnd = same && log.clientHeight ? log.scrollHeight - log.scrollTop : null;   // a redraw puts her back where she was
+  const fromEnd = same && log.clientHeight ? log.scrollHeight - log.scrollTop : null;   
   setAvatars(); renderPresence(); log.innerHTML = ''; drawn = new WeakSet();
   restoreDraft();
   if (!same) { clearTimeout(chatWin.more); Object.assign(chatWin, { msgs: S.msgs, start: Math.max(0, S.msgs.length - CHAT_WIN), armed: false, mood: [], more: 0 }); }
-  chatWin.start = Math.min(chatWin.start, S.msgs.length); log.dataset.from = chatWin.start;   // the first message drawn (for checks)
+  chatWin.start = Math.min(chatWin.start, S.msgs.length); log.dataset.from = chatWin.start;   
   chatStateAt(chatWin.start);
   const box = document.createDocumentFragment();
   for (let i = chatWin.start; i < S.msgs.length; i++) addMsg(S.msgs[i], box);
   log.appendChild(box);
-  // a window too short to scroll gets earlier messages at once (nothing to scroll means no scroll to ask for them)
+  
   while (chatWin.start && log.clientHeight && log.scrollHeight - log.clientHeight < CHAT_NEAR) chatMore();
   if (fromEnd != null) { log.scrollTop = log.scrollHeight - fromEnd; chatArm(); }
-  else if (!fresh && !same && current === 'chat') chatPin();   // his chat was read again under her (another array): at the end, as on opening
-  // the sign is his who is answering: back in his chat it is up again, in another companion's chat it is not (L2)
+  else if (!fresh && !same && current === 'chat') chatPin();   
+  
   if (typingFor) { const his = typingFor === M.currentId; setReplyComing(his); if (his) showTyping(true); }
   else if (replyComing) showTyping(true);
   $('voiceIcon').setAttribute('href', look.voice ? '#i-sound' : '#i-mute');
   renderScene();
 }
-// ----- 线下: the switch in the chat -----
-// 聊天 ⋯ → 线下 turns it on for him (ModuCore.scene, kept in his folder); while it is on a bar over the type box says so and
-// takes her back to texting with a tap. Both are disabled while a reply of his is coming (the core holds on its own too).
-// A core with no ModuCore.scene: no row, no bar.
+
+
+
+
 function sceneBar(){
   let b = $('sceneBar');
   if (!b && M.scene){ b = document.createElement('button'); b.type = 'button'; b.id = 'sceneBar'; b.className = 'scenebar'; b.hidden = true;
@@ -1770,7 +1848,7 @@ async function sceneFlip(on){
   renderScene();
 }
 if (M.scene && M.scene.on) M.scene.on(() => renderScene());
-// ----- end: 线下 -----
+
 function showTyping(on){
   let t = $('typing');
   const log = current === 'call' ? $('s-call') : $('log');
@@ -1778,9 +1856,9 @@ function showTyping(on){
   if (!on && t) t.remove();
 }
 let busy = false;
-var typingFor = null;   // whose turn is on its way (the companion's id), so his sign shows in his chat only; var: renderChat may run first
-// The type box: grows with what she types up to about five lines, then scrolls inside; the send
-// button stays at its foot. Her half-typed message is kept for this companion (drafts.js).
+var typingFor = null;   
+
+
 const TEXT_MAX = 5;
 function fitText(){
   const t = $('text'), cs = getComputedStyle(t), line = parseFloat(cs.lineHeight) || 22;
@@ -1793,36 +1871,36 @@ function fitText(){
 function textChanged(){ $('sendBtn').hidden = !$('text').value.trim(); $('plusBtn').hidden = !$('sendBtn').hidden; fitText(); }
 function restoreDraft(){ $('text').value = D.get('chat'); textChanged(); }
 $('text').addEventListener('input', () => { D.set('chat', $('text').value); textChanged(); });
-// Enter sends; Shift+Enter, or Enter while choosing characters (拼音), is not a send
+
 $('text').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && e.keyCode !== 229) { e.preventDefault(); const f = $('sendForm'); if (f.requestSubmit) f.requestSubmit(); else f.onsubmit({ preventDefault(){} }); } });
-// the phone's keyboard: the phone fits the part of the screen the keyboard leaves, so the box and
-// its send button stay in sight (visualViewport; Android also resizes by itself, interactive-widget)
+
+
 function fitViewport(){
   const v = window.visualViewport, r = document.documentElement;
-  // a short computer window (a laptop at 200% scaling) shrinks the whole phone, like zooming the page out,
-  // instead of squashing it into a short wide box
+  
+  
   if (window.innerWidth > 500) r.style.setProperty('--fit', Math.max(.5, Math.min(1, (window.innerHeight - 32) / 862)).toFixed(3));
   else r.style.removeProperty('--fit');
   if (!v || window.innerWidth > 500) { r.style.removeProperty('--vvh'); r.style.removeProperty('--vvt'); delete r.dataset.kbd; return; }
-  // zoomed in with two fingers, the phone stays as it was (following the zoomed view would squash it)
+  
   if (v.scale > 1.01) return;
-  // only the keyboard shrinks the phone (more than 40 px: a hardware keyboard's shortcut bar counts too);
-  // otherwise it is pinned to the screen's edges (layout.css), since an iPhone home-screen app can say the screen is
-  // shorter than it is and the phone would stop short of the bottom
+  
+  
+  
   const a = document.activeElement, typing = a && a.matches && a.matches('input,textarea,select,[contenteditable]');
   if (!typing || v.height > window.innerHeight - 40) { r.style.removeProperty('--vvh'); r.style.removeProperty('--vvt'); delete r.dataset.kbd; return; }
-  // data-kbd while the keyboard is up: the home indicator is under it, no room left for it (layout.css)
+  
   r.style.setProperty('--vvh', Math.round(v.height) + 'px'); r.style.setProperty('--vvt', Math.round(v.offsetTop) + 'px'); r.dataset.kbd = '';
   if (current === 'chat' && document.activeElement === $('text')) $('log').scrollTop = 1e9;
 }
 if (window.visualViewport) { visualViewport.addEventListener('resize', fitViewport); visualViewport.addEventListener('scroll', fitViewport); }
 window.addEventListener('resize', fitViewport);
-// a message of hers that did not reach him (core: extra.modu_unsent, kept in her chat file) says so
-// under it, in the phone's own words, also after a reload; what went wrong is for developers only.
-// A later message that gets through takes the earlier ones with it, and the mark comes off.
-function unsent(m){ return !!(m && m.is_user && m.extra && m.extra.modu_unsent); }   // hoisted: renderPresence may run first
-// code: the door's code when his mind is outside (extra.modu_door_failed.code, or the error's): 'version' says why in the
-// phone's words; every other failure stays 消息发送失败
+
+
+
+function unsent(m){ return !!(m && m.is_user && m.extra && m.extra.modu_unsent); }   
+
+
 function unsentLine(detail, code){
   const s = document.createElement('div'); s.className = 'sysline unsent';
   s.textContent = code === 'version' ? T('door.version', { name: S.name }) : T('chat.unsent');
@@ -1830,10 +1908,10 @@ function unsentLine(detail, code){
   if (detail) { const d = document.createElement('small'); d.dataset.dev = ''; d.hidden = !DEV; d.textContent = ' ' + detail; s.appendChild(d); }
   return s;
 }
-function doorFailed(m){ return (m && m.extra && m.extra.modu_door_failed && m.extra.modu_door_failed.code) || ''; }   // hoisted, as unsent
-// The door's word on her chat turn, from his mind outside (a card's turn sends no 'door' event): he cannot take a turn
-// (door.unsupported), or he would not (a 'refused' turn, with his why). A grey line in the phone's own words, never his
-// bubble and never a toast; drawn as it happens, not kept in her chat
+function doorFailed(m){ return (m && m.extra && m.extra.modu_door_failed && m.extra.modu_door_failed.code) || ''; }   
+
+
+
 function doorLine(text){ const s = document.createElement('div'); s.className = 'sysline door'; s.textContent = text; return s; }
 function doorSaid(d){
   if (!d || d.call !== 'turn') return;
@@ -1842,64 +1920,70 @@ function doorSaid(d){
     : d.op === 'refused' ? (why ? T('door.refused', { name: S.name, why }) : T('chat.door.refused', { name: S.name })) : '';
   if (text) { $('log').appendChild(doorLine(text)); $('log').scrollTop = 1e9; }
 }
-// he cannot be reached right now: her last message did not get to him, and nothing came after it
+
 function unreachable(){ const last = S.msgs[S.msgs.length - 1]; return unsent(last); }
-// 线下: whose turn is on its way ({ id, name }, taken when she sends), so the switch's wait names him, and her words go back
-// to his own draft if the switch refuses to send (code 'moved')
+
+
 let sayingFor = null;
 function keepDraftFor(who, text){
   try {
     const k = D.key('chat', who.id), s = D.tabOnly ? window.sessionStorage : window.localStorage, was = s.getItem(k) || '';
     s.setItem(k, was.trim() ? was + '\n' + text : text);
   } catch(e){ console.error(e); }
-  if (M.currentId === who.id && current === 'chat') restoreDraft();   // still (or again) his chat: back in the box
+  if (M.currentId === who.id && current === 'chat') restoreDraft();   
 }
-async function say(text){
-  if (!text || busy) return;
-  busy = true; sayingFor = { id: M.currentId, name: S.name }; const mine = sayingFor; renderScene();   // 线下: the switch waits while she is sending
+
+async function say(text, more){
+  if ((!text && !(more && more.pic)) || busy) return;
+  busy = true; sayingFor = { id: M.currentId, name: S.name }; const mine = sayingFor; renderScene();   
   try {
-    const o = Object.assign({ window: settings.window, inner: look.inner !== 'off', actions: look.actions !== 'off', call: current === 'call' }, window.ModuScheduler ? ModuScheduler.sendOptions() : {});
-    if (M.scene) await M.scene.send(text, settings, o);   // 线下: her turn through the switch (texting when it is off)
+    
+    
+    const pics = more ? more : typeof herPicCarry === 'function' ? await herPicCarry() : {};
+    if (!pics) { keepDraftFor(mine, text); return; }
+    const o = Object.assign({ window: settings.window, inner: look.inner !== 'off', actions: look.actions !== 'off', call: current === 'call' }, window.ModuScheduler ? ModuScheduler.sendOptions() : {}, pics);
+    { const q = current === 'chat' ? takeQuote() : null; if (q) o.quote = q; }   
+    if (M.scene) await M.scene.send(text, settings, o);   
     else await M.send(text, settings, o);
   }
   catch(err){
     showTyping(false); renderPresence();
-    // 线下: she opened someone else before this first message could go: it went nowhere, and she is told so
+    
     if (err && err.code === 'moved') { keepDraftFor(mine, text); toast(T('chat.scene.moved', { name: mine.name })); return; }
-    if (current === 'call') { $('caption').textContent = T('chat.unsent') + (DEV ? ' ' + err.message : ''); return; }
-    // for developers, the plain reason (errWords: 模型名可能不对, 没有余额 …) and the service's number
+    if (current === 'call') { $('caption').textContent = callUnsent(err); return; }
+    
     $('log').appendChild(unsentLine(err && err.code ? errWords(err) + (err.status ? ` (HTTP ${err.status})` : '') : err.message, err && M.door && M.door.outside() ? err.code : '')); $('log').scrollTop = 1e9;
   }
   finally {
     busy = false; typingFor = null; sayingFor = null; showTyping(false); renderScene();
-    // the header's 对方正在输入… comes down too, once his bubbles (if any) have played: no reply, a failure, 已读 only
+    
     const p = playing; p.then(() => { if (!busy && p === playing) setReplyComing(false); });
   }
 }
 $('sendForm').onsubmit = e => {
   e.preventDefault();
-  // while he is still answering her last one, what she typed stays in the box (say would drop it, and it would be gone)
+  
   const text = $('text').value.trim(); if (!text || busy) return;
   $('text').value = ''; D.clear('chat'); textChanged();
   say(text);
 };
 M.on((ev, data) => {
-  if (ev === 'message' && cardKind(data)) { if (current === 'chat') { addMsg(data); $('log').scrollTop = 1e9; } return; }   // a neutral card: nobody's words
+  if (ev === 'message' && cardKind(data)) { if (current === 'chat') { addMsg(data); $('log').scrollTop = 1e9; } return; }   
   if (ev === 'message' && current === 'chat') { showTyping(false); if (data.is_user) { if (!drawn.has(data)) addMsg(data); $('log').scrollTop = 1e9; } else playMsg(data); }
   if (ev === 'message' && !data.is_user) { for (const s of document.querySelectorAll('#log .sysline.unsent')) s.remove(); renderPresence(); }
-  // the lock screen (and home) follow what came while she was away: the catch-up's messages arrive after the
-  // screen is drawn, so it is drawn again then (his newest message as the notification), never the old one until she unlocks
+  
+  
   if ((ev === 'message' && !data.is_user && !cardKind(data)) || ev === 'loaded') { if (current === 'lock' && !$('lk').hidden) renderLock(); else if (current === 'home') renderHome(); }
-  if (ev === 'message' && !data.is_user && look.voice && current !== 'call' && !cardApp(data)) { const t = hisParts(data).filter(p => p.kind === 'say').map(p => p.text).join('\n'); if (t) speak(t); }
+  if (ev === 'message' && !data.is_user && look.voice && current !== 'call' && !cardApp(data)) { const t = hisParts(data).filter(p => p.kind === 'say').map(p => p.text).join('\n'); if (t) speak(t, { from: data }); }
   if (ev === 'records' && current === 'chat') for (const d of $('log').querySelectorAll('.appcard')) { const a = A.get(d.dataset.card); if (a && (a.records || []).includes(data.type)) fillCard(d); }
   if (ev === 'message' && current === 'call') callHears(data);
   if (ev === 'phase' && data === 'speaking' && (current === 'chat' || current === 'call') && (!typingFor || typingFor === M.currentId)) { showTyping(true); if (current === 'chat') setReplyComing(true); }
-  // her own turn (busy: say() is waiting) while his mind thinks: the typing sign is up from then on, not only once the
-  // answer is in (R05). An app's turn and a reply he books for later (asleep: no 'thinking') show nothing
+  
+  
   if (ev === 'phase' && data === 'thinking' && busy && current === 'chat') { typingFor = M.currentId; showTyping(true); setReplyComing(true); }
   if (ev === 'door' && busy && current === 'chat') doorSaid(data);
   if (ev === 'phase' && current === 'call') $('noface').dataset.phase = data;
-  // 线下: the switch waits while he answers, and is free again once his reply has played
+  
   if ((ev === 'phase' || ev === 'message') && current === 'chat') { renderScene(); playing.then(() => setTimeout(renderScene, 0)); }
   if (ev === 'loaded' && M.scene) M.scene.ready().then(() => { if (current === 'chat') renderScene(); });
   if (ev === 'presence') renderPresence();
@@ -1909,13 +1993,13 @@ M.on((ev, data) => {
   if (ev === 'bridge') renderBridge(data);
   if (ev === 'error'){ const at = String(data).indexOf('出错记录'); if (at < 0) toast(data); else problem(T('save.fail.title'), String(data).slice(0, at), String(data).slice(at), { later: true }); }
   if (ev === 'loaded') setAvatars();
-  if (ev === 'loaded' || ev === 'pronouns') { applyWords(); renderPresence(); }   // the words follow his pronoun
+  if (ev === 'loaded' || ev === 'pronouns') { applyWords(); renderPresence(); }   
   if (ev === 'contacts' && current === 'chats') renderChats();
 });
-$('voiceBtn').onclick = () => { look.voice = !look.voice; saveLook(); $('voiceIcon').setAttribute('href', look.voice ? '#i-sound' : '#i-mute'); toast(T(look.voice ? 'chat.voice.on' : 'chat.voice.off')); };
+$('voiceBtn').onclick = () => { look.voice = !look.voice; saveLook(); if (look.voice && typeof svcUnlock === 'function') svcUnlock(); else if (typeof svcStop === 'function') svcStop(); $('voiceIcon').setAttribute('href', look.voice ? '#i-sound' : '#i-mute'); toast(T(look.voice ? 'chat.voice.on' : 'chat.voice.off')); };
 $('micBtn').onclick = () => toast(T('chat.mic'));
-// ＋ in the chat: a sheet of every ready app's chatActions (钱包's 发红包 and 转账,
-// 一起听…); a tap calls that app's chatAction(id, ctx) with the same ctx as mount. No app offers one: a toast.
+
+
 function chatActions(){
   const out = [];
   for (const a of A.list()) if (a.status === 'ready' && Array.isArray(a.chatActions) && typeof a.chatAction === 'function')
@@ -1923,18 +2007,20 @@ function chatActions(){
   return out;
 }
 $('plusBtn').onclick = () => {
-  const list = chatActions();
-  if (!list.length) { toast(T('chat.plus')); return; }
-  sheet(`<div class="opts chatacts">${list.map((x, i) => `<button data-act="${i}"><span><svg class="ic"><use href="#${esc(x.icon)}"/></svg>${esc(T(x.title))}</span></button>`).join('')}</div><button class="btn2" data-close>${esc(T('cancel'))}</button>`, el => {
+  
+  const list = chatActions(), pics = typeof herPicRows === 'function' ? herPicRows() : [];
+  if (!list.length && !pics.length) { toast(T('chat.plus')); return; }
+  sheet(`<div class="opts chatacts">${pics.map(x => `<button data-pic="${esc(x.id)}"><span><svg class="ic"><use href="#${esc(x.icon)}"/></svg>${esc(T(x.title))}</span></button>`).join('')}${list.map((x, i) => `<button data-act="${i}"><span><svg class="ic"><use href="#${esc(x.icon)}"/></svg>${esc(T(x.title))}</span></button>`).join('')}</div><button class="btn2" data-close>${esc(T('cancel'))}</button>`, el => {
+    el.querySelectorAll('[data-pic]').forEach(b => b.onclick = () => { closeSheet(); herPicTap(b.dataset.pic); });
     el.querySelectorAll('[data-act]').forEach(b => b.onclick = () => {
       const x = list[Number(b.dataset.act)]; closeSheet();
       try { const r = x.app.chatAction(x.id, appCtx()); if (r && r.catch) r.catch(e => console.error(e)); } catch(e){ console.error(e); }
     });
   });
 };
-// the chat's own settings: 主动 is a switch here;
-// every ready app's contactActions ([{ id, title }]) are listed here too, for him: a tap opens that app
-// for the one whose chat this is (go('app:<id>', { contact, action })); the app reads ctx.action
+
+
+
 function contactActions(){
   const out = [];
   for (const a of A.list()) if (a.status === 'ready' && Array.isArray(a.contactActions))
@@ -1948,51 +2034,270 @@ $('chatMenu').onclick = () => sheet(`<h3></h3><div class="opts">${contactActions
   el.querySelector('h3').textContent = S.name;
   const cacts = contactActions();
   el.querySelectorAll('[data-cact]').forEach(b => b.onclick = () => { const x = cacts[Number(b.dataset.cact)]; closeSheet(); if (x) go('app:' + x.app.id, { contact: M.currentId, action: x.id, from: 'chat' }); });
-  // 视频通话 is 开发中: his chat points to it only with the developer switch on (the camera above too)
+  
   if (el.querySelector('#cmCall')) el.querySelector('#cmCall').onclick = () => { closeSheet(); go('call'); };
   el.querySelector('#cmMem').onclick = () => { closeSheet(); go('memory'); };
   el.querySelector('#cmDerive').onclick = () => { closeSheet(); derive(); };
   el.querySelector('#cmDel').onclick = () => { const c = M.current(); if (c) deleteSheet(c); };
   el.querySelector('#cmPro').onclick = () => soonCard('proactive');
-  // 线下: on or off for him; not while a reply of his is coming
+  
   if (el.querySelector('#cmScene')) el.querySelector('#cmScene').onclick = async () => {
-    if (busy || replyComing) {   // the one answering may be someone else: name him, not the chat she has open
+    if (busy || replyComing) {   
       const c = typingFor && (M.contacts || []).find(x => x && x.id === typingFor);
       toast(T('chat.scene.wait', { name: (sayingFor && sayingFor.name) || (c && c.name) || S.name })); return;
     }
     await sceneFlip(!M.scene.is()); el.querySelector('#cmScene .switch').classList.toggle('on', M.scene.is()); closeSheet();
   };
   el.querySelector('#cmInner').onclick = () => { look.inner = look.inner === 'off' ? 'tap' : 'off'; saveLook(); el.querySelector('#cmInner .switch').classList.toggle('on', look.inner !== 'off'); renderChat(); };
-  // 聊天设置 first, where WeChat has it
+  
   el.querySelector('.opts').insertAdjacentHTML('afterbegin', `<button id="cmSet"><span>${esc(T('chat.menu.settings'))}</span><span class="val">›</span></button>`);
   el.querySelector('#cmSet').onclick = () => chatSettings();
 });
 
-// ---------- 聊天设置 ----------
-// His picture, hers, her name, her pronoun and the chat background, in one sheet: from 聊天 ⋯ or a tap on his picture or
-// name at the top of the chat. His picture goes in his folder (as 美化 does it); hers, her name and her
-// pronoun are her profile in her own store (her profile record, her-store.js), so they stay hers whoever is open; the chat
-// background is a look of this phone (look.chatBg, like the wallpaper), shrunk to phone size. Nothing leaves the device.
+
+
+
+
+const CE = 'chatEdit' in M ? M.chatEdit : null;   
+if (CE && A && A.options && A.options.declare) A.options.declare('chat', [
+  { key: 'edit.quote', kind: 'switch', title: 'chat.opts.quote', default: true, told: false },
+  { key: 'edit.edit', kind: 'switch', title: 'chat.opts.edit', foot: 'chat.opts.edit.foot', default: true, told: false },
+  { key: 'edit.recall', kind: 'switch', title: 'chat.opts.recall', foot: 'chat.opts.recall.foot', default: true, told: false },
+  { key: 'edit.delete', kind: 'switch', title: 'chat.opts.delete', foot: 'chat.opts.recall.foot', default: true, told: false },
+  { key: 'edit.regenerate', kind: 'switch', title: 'chat.opts.regenerate', foot: 'chat.opts.regenerate.foot', default: true, told: false },
+  
+  { key: 'edit.his', kind: 'choice', title: 'chat.opts.his', foot: 'chat.opts.his.foot', default: 'auto', told: false,
+    choices: [{ value: 'auto', title: 'chat.opts.his.auto' }, { value: 'on', title: 'options.on' }, { value: 'off', title: 'options.off' }] },
+], { title: 'chat.opts.title', icon: 'i-chat', scope: 'contact' });
+const outsideMind = () => !!(M.door && M.door.outside && M.door.outside());
+
+const EDIT_OPT = !(A && A.options) ? {} : {
+  quote: () => A.options.get('chat', 'edit.quote'), edit: () => A.options.get('chat', 'edit.edit'),
+  recall: () => A.options.get('chat', 'edit.recall'), delete: () => A.options.get('chat', 'edit.delete'),
+  regenerate: () => A.options.get('chat', 'edit.regenerate'), his: () => A.options.get('chat', 'edit.his'),
+};
+function editOn(op){
+  const v = EDIT_OPT[op] ? EDIT_OPT[op]() : undefined;
+  if (op === 'his') return v === 'on' || (v !== 'off' && !outsideMind());
+  return v === undefined ? true : !!v;
+}
+
+function editActions(m){
+  if (!CE || !m) return [];
+  let ks = []; try { ks = CE.kinds(m) || []; } catch(e){ console.error(e); return []; }
+  const sticker = !!(window.ModuStickers && ModuStickers.only(m.mes));
+  const out = ks.filter(k => {
+    if (k === 'edit' && sticker) return false;
+    if (k === 'delete' && !m.is_user) return editOn('his');
+    return editOn(k);
+  });
+  
+  if (ks.length && !sticker) out.unshift('copy');
+  return out;
+}
+function editCopy(text){
+  const done = () => toast(T('chat.edit.done.copy'));
+  const old = () => { const t = document.createElement('textarea'); t.value = text; t.setAttribute('readonly', ''); t.style.position = 'fixed'; t.style.opacity = '0'; document.body.appendChild(t); t.select(); let ok = false; try { ok = document.execCommand('copy'); } catch {} t.remove(); if (ok) done(); else toast(T('chat.edit.copy.fail')); };
+  try { if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(text).then(done, old); return; } } catch {}
+  old();
+}
+
+function msgEl(t){ for (let n = t; n && n !== $('log'); n = n.parentElement) if (n.moduMsg) return n; return null; }
+const partsOf = m => [...$('log').children].filter(e => e.moduMsg === m);
+let held = null, heldAt = 0, menuAt = 0;
+function pressEnd(){ if (held){ clearTimeout(held.t); held = null; } }
+$('log').addEventListener('pointerdown', e => {
+  if (e.button > 0 || !CE) return; const el = msgEl(e.target); if (!el) return;
+  pressEnd(); held = { el, x: e.clientX, y: e.clientY, t: setTimeout(() => { held = null; heldAt = performance.now(); editMenu(el); }, 520) };
+});
+$('log').addEventListener('pointermove', e => { if (held && Math.hypot(e.clientX - held.x, e.clientY - held.y) > 10) pressEnd(); }, { passive: true });
+for (const t of ['pointerup', 'pointercancel', 'pointerleave']) $('log').addEventListener(t, pressEnd);
+$('log').addEventListener('scroll', pressEnd, { passive: true });
+
+$('log').addEventListener('contextmenu', e => { const el = CE && msgEl(e.target); if (!el) return; e.preventDefault(); pressEnd(); if (performance.now() - menuAt > 800) editMenu(el); });
+
+$('log').addEventListener('click', e => { if (performance.now() - heldAt < 600 && msgEl(e.target)){ e.preventDefault(); e.stopPropagation(); } }, true);
+
+function editMenu(el){
+  const m = el.moduMsg, acts = editActions(m); if (!acts.length) return;
+  menuAt = performance.now();
+  for (const x of partsOf(m)) x.classList.add('picked');
+  const said = m.is_user ? (window.ModuStickers && ModuStickers.only(m.mes) ? T('chat.sticker') : preview(shown(m.mes, 'her'))) : (el.moduPart != null ? el.moduPart : preview(hisLine(m.mes)));
+  const row = (k, danger) => `<button data-edit="${k}"${danger ? ' data-danger' : ''}>${esc(T('chat.edit.' + k))}</button>`;
+  sheet(`<p class="edit-said"></p><div class="opts editacts">${acts.map(k => row(k, false)).join('')}</div><button class="btn2" data-close>${esc(T('cancel'))}</button>`, s => {
+    s.querySelector('.edit-said').textContent = said.length > 60 ? said.slice(0, 60) + '…' : said;
+    s.querySelectorAll('[data-edit]').forEach(b => b.onclick = () => { closeSheet(); editDo(b.dataset.edit, m, el); });
+  });
+}
+
+
+new MutationObserver(() => { if ($('scrim').classList.contains('open')) return;
+  for (const x of $('log').querySelectorAll('.picked')) x.classList.remove('picked');
+  for (const x of $('sheet').querySelectorAll('.edit-said, #edText')) { if ('value' in x && x.tagName === 'TEXTAREA') x.value = ''; else x.textContent = ''; } }).observe($('scrim'), { attributes: true, attributeFilter: ['class'] });
+
+function editWait(){ if (!(busy || replyComing || (CE && CE.busy()))) return false; toast(T('chat.edit.wait', { name: S.name })); return true; }
+
+
+function editTold(r, name){ if (r && r.partial) toast(T(r.failed && r.failed.length === 1 && r.failed[0] === 'her-photo' ? 'chat.edit.partial.photo' : 'chat.edit.partial', { name })); else if (r && r.told === 'untold') toast(T('chat.edit.untold', { name })); }   
+async function editDo(op, m, el){
+  if (op === 'quote'){ await setQuote(m, m.is_user ? null : el.moduPart); return; }
+  if (op === 'copy'){ editCopy(m.is_user ? shown(m.mes, 'her') : (el.moduPart != null && el.moduPart !== '' ? el.moduPart : plain(hisLine(m.mes)))); return; }
+  if (editWait()) return;
+  const name = S.name, who = M.currentId;
+  if (op === 'recall'){ const words = m.mes, r = await CE.recall(m); if (!r.ok){ editRefused(r, name); return; } if (!r.removed && words && M.currentId === who) reEdit = { m, text: words }; renderChat(); toast(T('chat.edit.done.recall')); editTold(r, name); return; }
+  if (op === 'delete'){ deleteAsk(m); return; }
+  if (op === 'edit'){ editAsk(m); return; }
+  if (op === 'regenerate') regenerate(m);
+}
+function editRefused(r, name){ toast(T(r && r.code === 'busy' ? 'chat.edit.wait' : r && r.code === 'later' ? 'chat.edit.regen.later' : r && r.code === 'empty' ? 'chat.edit.regen.empty' : 'chat.edit.none', { name: name == null ? S.name : name })); }
+function deleteAsk(m){
+  const his = !m.is_user, n = his ? partsOf(m).length : 0;
+  const lines = [his ? T('chat.edit.delete.his.told', { name: S.name }) : T('chat.edit.delete.her.told', { name: S.name })];
+  if (his && n > 1) lines.unshift(T('chat.edit.delete.his.parts', { n }));
+  if (!(m.extra && m.extra.modu_unsent)) lines.push(T('chat.edit.memory', { name: S.name }));
+  sheet(`<h3></h3>${lines.map(() => '<p class="edit-note"></p>').join('')}<button class="btn" data-danger id="edDel">${esc(T('chat.edit.delete'))}</button><button class="btn2" data-close>${esc(T('cancel'))}</button>`, s => {
+    s.querySelector('h3').textContent = T(his ? 'chat.edit.delete.his.title' : 'chat.edit.delete.her.title', { name: S.name });
+    s.querySelectorAll('.edit-note').forEach((p, i) => { p.textContent = lines[i]; });
+    s.querySelector('#edDel').onclick = async () => {
+      closeSheet(); if (editWait()) return;
+      const name = S.name, r = await CE.remove(m); if (!r.ok){ editRefused(r, name); return; }
+      renderChat(); toast(T('chat.edit.done.delete')); editTold(r, name);
+    };
+  });
+}
+function editAsk(m){
+  sheet(`<h3>${esc(T('chat.edit.title.edit'))}</h3><textarea id="edText" rows="4" maxlength="8000"></textarea><p class="edit-note"></p><p class="edit-note"></p><button class="btn" id="edSave">${esc(T('save'))}</button><button class="btn2" data-close>${esc(T('cancel'))}</button>`, s => {
+    const ta = s.querySelector('#edText'); ta.value = m.mes;
+    const notes = s.querySelectorAll('.edit-note'); notes[0].textContent = T('chat.edit.told.edit', { name: S.name }); notes[1].textContent = T('chat.edit.memory', { name: S.name });
+    s.querySelector('#edSave').onclick = async () => {
+      const text = ta.value.trim(); if (!text){ toast(T('chat.edit.empty')); return; }
+      closeSheet(); if (editWait()) return;
+      const name = S.name, r = await CE.edit(m, text); if (!r.ok){ editRefused(r, name); return; }
+      renderChat(); if (r.told !== 'same') { toast(T('chat.edit.done.edit')); editTold(r, name); }
+    };
+  });
+}
+
+
+async function regenerate(m){
+  const name = S.name;
+  busy = true; typingFor = M.currentId; renderScene();
+  for (const x of [...$('log').children].filter(e => e.moduOf === m)) x.remove();   
+  showTyping(true); setReplyComing(true);
+  let r = null;
+  try {
+    const o = Object.assign({ window: settings.window, inner: look.inner !== 'off', actions: look.actions !== 'off', settings }, window.ModuScheduler ? ModuScheduler.sendOptions() : {});
+    delete o.later;   
+    r = await CE.regenerate(m, o);
+  } catch(e){ console.error(e); r = { ok: false, code: 'failed' }; }
+  finally { busy = false; typingFor = null; showTyping(false); renderScene(); }
+  if (!r || !r.ok){
+    if (r && r.code === 'moved') return;   
+    setReplyComing(false); if (current === 'chat') renderChat();
+    if (r && r.code === 'failed') toast(T('chat.edit.regen.fail', { name }) + (DEV && r.why ? ` (${r.why})` : '')); else editRefused(r, name);
+    return;
+  }
+  const p = playing; p.then(() => { if (!busy && p === playing) setReplyComing(false); });
+}
+
+var quoting = null;   
+function quoteBar(){
+  let b = $('quoteBar');
+  if (!b){ b = document.createElement('div'); b.id = 'quoteBar'; b.className = 'quotebar'; b.hidden = true;
+    b.innerHTML = '<span class="qb-t"></span><button type="button" class="qb-x">×</button>'; $('sendForm').before(b);
+    b.querySelector('.qb-x').onclick = () => setQuote(null); }
+  return b;
+}
+
+
+
+async function setQuote(m, part){
+  const words = m ? (part == null ? (window.ModuStickers && ModuStickers.only(m.mes) ? T('chat.sticker') : (m.is_user ? shown(m.mes, 'her') : hisLine(m.mes))) : part) : null;
+  const contact = M.currentId;
+  let q = null; if (m && CE){ try { q = await CE.quote(m, words); } catch(e){ console.error(e); } }
+  quoting = q && q.id && M.currentId === contact ? q : null;
+  if (quoting) quoting.contact = contact;
+  if (!quoting && !$('quoteBar')) return;   
+  const b = quoteBar(); b.hidden = !quoting;
+  b.querySelector('.qb-x').setAttribute('aria-label', T('chat.edit.quote.cancel'));
+  if (quoting) { b.querySelector('.qb-t').textContent = T(quoting.who === 'her' ? 'chat.edit.quoting.her' : 'chat.edit.quoting.him', { name: S.name, text: preview(quoting.text) }); $('text').focus(); }
+}
+
+function takeQuote(){
+  
+  const q = quoting && quoting.contact === M.currentId ? { who: quoting.who, text: quoting.text, id: quoting.id, taken: quoting.taken } : null;
+  setQuote(null); return q;
+}
+M.on((ev, d) => {
+  if (ev === 'loaded' && quoting) setQuote(null);
+  
+  
+  if (ev !== 'edited' || !d) return;
+  
+  
+  if (d.here === false || (d.companion != null && String(d.companion) !== String(M.currentId || ''))) return;
+  
+  if (quoting && d.id && quoting.id === d.id) setQuote(null);
+  if (d.op === 'regenerate' && d.msg){
+    if (current === 'chat') playMsg(d.msg);
+    if (look.voice && current !== 'call'){ const t = hisParts(d.msg).filter(p => p.kind === 'say').map(p => p.text).join('\n'); if (t) speak(t, { from: d.msg, fresh: true }); }
+    if (current === 'lock' && !$('lk').hidden) renderLock(); else if (current === 'home') renderHome();
+    return;
+  }
+  if (current === 'chat') renderChat();
+  if (current === 'lock' && !$('lk').hidden) renderLock(); else if (current === 'home') renderHome();
+});
+
+var reEdit = null;   
+function reEditFor(line, m){
+  if (!reEdit || reEdit.m !== m) return;
+  const b = document.createElement('button'); b.type = 'button'; b.className = 'reedit'; b.textContent = T('chat.edit.reedit');
+  b.onclick = () => { const t = $('text'), was = t.value; t.value = was.trim() ? was + '\n' + reEdit.text : reEdit.text; D.set('chat', t.value); textChanged(); t.focus(); reEdit = null; b.remove(); };
+  line.append(' ', b);
+}
+
+
+
+
+
+
+
 const herProfile = () => M.herProfile ? M.herProfile() : { name:'', avatar:'', pronouns:'' };
 const HER_PRON = () => [['she/her', T('settings.pronoun.she')], ['he/him', T('settings.pronoun.he')], ['they/them', T('settings.pronoun.they')]];
 const CHAT_BG = () => [['', T('chat.set.bg.default')], ['photo', T('chat.set.bg.photo')]];
+
+
+const archiveApp = () => { const a = window.ModuApps && ModuApps.get('archive'); return a && a.status === 'ready' ? a : null; };
+function openArchive(part){
+  const a = archiveApp(); if (!a) return;
+  closeSheet(); if (a.api && a.api.focus) a.api.focus(part);
+  go('app:archive', { contact: M.currentId });
+}
 function chatSettings(){
-  const me = herProfile(), av = (url, id) => `<span class="av sm" ${id}${url ? ` style="background-image:url('${esc(url)}')"` : ''}></span>`;
+  const me = herProfile(), arc = !!archiveApp(), av =(url, id) => `<span class="av sm" ${id}${url ? ` style="background-image:url('${esc(url)}')"` : ''}></span>`;
   sheet(`<h3>${esc(T('chat.set.title'))}</h3><div class="opts chatset">
     <button id="csHis"><span></span><span class="val">${av(S.avatarURL, 'data-av')} ›</span></button>
+    <button id="csArchive"${arc ? '' : ' hidden'}><span></span><span class="val">›</span></button>
     <button id="csMine"><span>${esc(T('chat.set.mine'))}</span><span class="val">${av(me.avatar, 'data-herav')} ›</span></button>
     <button id="csName"><span>${esc(T('chat.set.name'))}</span><span class="val"><span class="cs-honor" id="csNameHonor" hidden></span><span id="csNameV"></span> ›</span></button>
+    <button id="csAbout"${arc ? '' : ' hidden'}><span>${esc(T('chat.set.about'))}</span><span class="val"><span id="csAboutV"></span> ›</span></button>
     <button id="csHonor"${'honors' in M ? '' : ' hidden'}><span>${esc(T('honor.title'))}</span><span class="val"><span id="csHonorV"></span> ›</span></button>
     <button id="csPron"><span>${esc(T('chat.set.pron'))}</span><span class="val">${esc(label(HER_PRON(), me.pronouns || 'she/her'))} ›</span></button>
     <button id="csBg"><span>${esc(T('chat.set.bg'))}</span><span class="val">${esc(look.chatBg ? T('chat.set.bg.custom') : T('chat.set.bg.default'))} ›</span></button>
     </div><button class="btn2" data-close>${esc(T('ok'))}</button>`, el => {
     el.querySelector('#csHis span').textContent = T('chat.set.his', { name: S.name });
     el.querySelector('#csNameV').textContent = me.name || T('chat.set.name.none');
+    el.querySelector('#csArchive span').textContent = T('chat.set.archive', { name: S.name });
+    el.querySelector('#csArchive').onclick = () => openArchive('who');
+    el.querySelector('#csAbout').onclick = () => openArchive('me');
+    
+    const arcApi = archiveApp() && archiveApp().api;
+    if (arcApi && arcApi.noteFor) Promise.resolve(arcApi.noteFor(M.currentId)).then(n => { const v = el.querySelector('#csAboutV'); if (v) v.textContent = T(n ? 'chat.set.about.some' : 'chat.set.about.none'); }, () => {});
     el.querySelector('#csHis').onclick = () => { closeSheet(); $('avatarFile').click(); };
     el.querySelector('#csMine').onclick = () => { closeSheet(); $('herAvatarFile').click(); };
     el.querySelector('#csName').onclick = () => herNameSheet();
     el.querySelector('#csHonor').onclick = () => honorSheet();
-    honorRows(el);   // 我的称号 (screens/honor.js): how many she has, and the one beside her name
+    honorRows(el);   
     el.querySelector('#csPron').onclick = () => choose(T('chat.set.pron'), HER_PRON(), me.pronouns || 'she/her', v => saveHer({ pronouns: v }, 'chat.set.saved'));
     el.querySelector('#csBg').onclick = () => choose(T('chat.set.bg'), CHAT_BG(), look.chatBg ? 'photo' : '', v => {
       if (v === 'photo') $('chatBgFile').click(); else { look.chatBg = ''; saveLook(); chatSettings(); }
@@ -2011,8 +2316,8 @@ function herNameSheet(){
     el.querySelector('#herNameOk').onclick = ok; inp.onkeydown = e => { if (e.key === 'Enter' && !e.isComposing) ok(); };
   });
 }
-// a picture she picked, made small enough for this phone's storage: a square one (cut toward the top, where a face is) or
-// one no longer than max on its long side
+
+
 function shrinkPicture(f, max, square){
   return new Promise((res, rej) => {
     const img = new Image(); img.onload = () => {
@@ -2030,39 +2335,101 @@ $('chatBgFile').onchange = async e => {
 };
 for (const el of [document.querySelector('#s-chat .bar .av'), document.querySelector('#s-chat .bar .whobox')]) if (el){ el.style.cursor = 'pointer'; el.addEventListener('click', () => chatSettings()); }
 
-// ---------- 声音 (browser voice) ----------
+
 function voices(){
   if (!('speechSynthesis' in window)) return [];
   const all = speechSynthesis.getVoices().filter(v => /^zh|^en/i.test(v.lang));
   return all.filter(v => /^zh/i.test(v.lang)).concat(all.filter(v => !/^zh/i.test(v.lang)));
 }
-// his voice is a man's unless she picks another (voice.js): a known male voice, else one not known to
-// be a woman's; none → nothing is read, and she is told once where to pick one
+
+
 const VOICE = window.ModuVoice;
-// a bad default voice is worse than none: no voice at all unless his card
-// or his params carry an approved one: then no 朗读, no 声音, no 说话 or 声音 in the call, and nothing is read
-function voiceOffered(){ return !!(VOICE && VOICE.offered && VOICE.offered(S.card || null, M.params ? M.params.get() : null)); }
+
+
+
+function voiceOffered(){ return !!(VOICE && VOICE.offered && VOICE.offered(S.card || null, M.params ? M.params.get() : null)) || !!(typeof voiceNow === 'function' && voiceNow()); }
 function voiceApproved(){ return VOICE && VOICE.approved ? VOICE.approved(S.card || null, M.params ? M.params.get() : null) : null; }
+
+
+
+const VOICE_TILE_ALL = true;
+function voiceTileShown(){ return voiceOffered() || DEV || (VOICE_TILE_ALL && !!window.ModuVoiceWire); }
 function showVoice(){
   const on = voiceOffered();
-  for (const el of [$('voiceBtn'), $('voiceSwitch2'), $('callMic'), $('callSpk'), document.querySelector('#s-home .app[data-go="voice"]')]) if (el) el.style.display = on ? '' : 'none';
-  if (!on && current === 'voice') go('home');
+  for (const el of [$('voiceBtn'), $('voiceSwitch2'), $('callMic'), $('callSpk')]) if (el) el.style.display = on ? '' : 'none';
+  
+  
+  if (!on && DEV) for (const el of [$('callMic'), $('callSpk')]) if (el) el.style.display = '';
+  const tile = document.querySelector('#s-home .app[data-go="voice"]'), shown = voiceTileShown();
+  if (tile) tile.style.display = shown ? '' : 'none';
+  if (!shown && current === 'voice') go('home');
+  if (typeof vbSync === 'function') vbSync();   
 }
 M.on(ev => { if (ev === 'loaded' || ev === 'params') showVoice(); });
 showVoice();
-// the dev face page (设置 → 开发者) reads his lines aloud only when he has an approved device voice and her voice
-// switch is on: then the link names that voice (?voice=on&vname=); otherwise it opens silent (the face page is off by default)
+
+
 $('faceLink').onclick = () => {
   const a = voiceApproved(), v = a && look.voice && (!a.engine || a.engine === 'browser') ? hisVoice('') : null;
   $('faceLink').href = '../face/index.html' + (v && v.name ? '?voice=on&vname=' + encodeURIComponent(v.name) : '');
 };
-function hisVoice(t){ const a = voiceApproved(); return VOICE ? VOICE.pick(('speechSynthesis' in window) ? speechSynthesis.getVoices() : [], { lang: (a && a.lang) || VOICE.langOf(t), name: look.voiceName || (a && a.name) || '' }) : null; }
+function hisVoice(t){ const a = voiceApproved(), n = typeof voiceNow === 'function' ? voiceNow() : null, mine = n && n.mode === 'phone' && n.by === 'her' ? n.name : ''; return VOICE ? VOICE.pick(('speechSynthesis' in window) ? speechSynthesis.getVoices() : [], { lang: (a && a.lang) || VOICE.langOf(t), name: look.voiceName || mine || (a && a.name) || '' }) : null; }
 let toldNoMale = false;
-// cb.start / cb.end let the video call move his mouth while the voice plays
+
+
+
+
+
+const edgeOn = () => DEV && qs.get('tts') === 'edge';
+const EDGE_ZH = 'zh-CN-YunxiNeural', EDGE_EN = 'en-US-BrianNeural';
+const SILENT_WAV = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQAAAAA=';
+let edgeAudio = null, edgeFailed = false, edgeTold = false, edgeTurn = 0, edgeErrors = 0, edgeEnd = null;
+
+function edgeUnlock(){ if (!edgeOn() || edgeFailed) return; edgeEndNow(); edgeTurn++; try { edgeAudio = edgeAudio || new Audio(); edgeAudio.src = SILENT_WAV; edgeAudio.play().catch(() => {}); } catch {} }
+
+const edgeEndNow = () => { const e = edgeEnd; edgeEnd = null; if (e) e(); };
+function edgeStop(){ edgeEndNow(); edgeTurn++; if (edgeAudio) try { edgeAudio.pause(); edgeAudio.removeAttribute('src'); edgeAudio.load(); } catch {} }
+const edgeRate = () => { const r = Math.round(((Number(look.rate) || 1) - 1) * 100); return (r < 0 ? '' : '+') + Math.max(-50, Math.min(50, r)) + '%'; };
+function edgeSpeak(t, cb){
+  edgeEndNow();   
+  const text = plain(t).slice(0, 500), turn = ++edgeTurn;
+  const voice = /[㐀-鿿]/.test(text) ? EDGE_ZH : EDGE_EN;
+  const a = edgeAudio = edgeAudio || new Audio();
+  let started = false, over = false;
+  const live = () => !over && turn === edgeTurn;
+  const end = ok => { if (!live()) return; over = true; if (cb.end) cb.end(ok); };
+  
+  const fail = forGood => {
+    if (!live()) return;
+    if (started) return end(true);
+    over = true; edgeStop();
+    if (forGood && ++edgeErrors >= 3) edgeFailed = true;
+    if (!edgeTold) { edgeTold = true; toast(T('call.voice.edge.fail')); }
+    speak(t, Object.assign({}, cb, { device: true }));
+  };
+  a.onplaying = () => { if (!live() || started) return; started = true; if (cb.start) cb.start(); };
+  a.onended = () => { edgeErrors = 0; end(started); };
+  edgeEnd = () => end(true);   
+  a.onerror = () => { if (a.getAttribute('src') && a.src !== SILENT_WAV) fail(true); };
+  a.src = '/tts?' + new URLSearchParams({ v: voice, t: text, r: edgeRate() });
+  
+  a.play().catch(e => { if (e && e.name === 'NotAllowedError') fail(false); });
+  if ('speechSynthesis' in window) speechSynthesis.cancel();
+  
+  setTimeout(() => { if (!started) fail(false); }, 10000);
+}
+
+
 function speak(t, cb = {}, waited){
-  if (!('speechSynthesis' in window) || !voiceOffered()) { if (cb.end) cb.end(false); return; }
-  // the list of voices comes a moment after the page opens (Chrome): wait for it once, so the first message
-  // is not read by the browser's default voice (often a woman's)
+  
+  
+  if (!cb.device && !waited && typeof voiceNow === 'function'){ const n = voiceNow(); if (n && n.mode === 'service') { if (cb.from && !svcMayRead(cb.from, cb.fresh)) { svcLockedHint(cb.from, cb.fresh); if (cb.end) cb.end(false); return; } return svcSpeak(t, Object.assign({ whole: !!cb.from }, cb), n); } }
+  if (cb.trial && !cb.device && edgeOn() && !edgeFailed && !voiceApproved()) return edgeSpeak(t, cb);
+  
+  if (cb.end && !cb.once) { const e = cb.end; let done = false; cb = Object.assign({}, cb, { once: true, end: ok => { if (!done) { done = true; e(ok); } } }); }
+  if (!('speechSynthesis' in window) || !(voiceOffered() || (cb.trial && DEV))) { if (cb.end) cb.end(false); return; }
+  
+  
   if (!waited && !speechSynthesis.getVoices().length && speechSynthesis.addEventListener){
     let done = false; const go = () => { if (done) return; done = true; speechSynthesis.removeEventListener('voiceschanged', go); speak(t, cb, true); };
     speechSynthesis.addEventListener('voiceschanged', go); setTimeout(go, 1500); return;
@@ -2076,7 +2443,7 @@ function speak(t, cb = {}, waited){
   u.onstart = () => { started = true; if (cb.start) cb.start(); };
   u.onend = u.onerror = () => { if (cb.end) cb.end(started); };
   speechSynthesis.cancel(); speechSynthesis.speak(u);
-  // no voice within 3 s (none installed, or audio still locked): say so, the caller falls back
+  
   if (cb.end) setTimeout(() => { if (!started) { speechSynthesis.cancel(); cb.end(false); } }, 3000);
 }
 const RATES = () => [['0.8', T('voice.rate.slow')], ['1', T('voice.rate.normal')], ['1.25', T('voice.rate.fast')]];
@@ -2086,17 +2453,36 @@ function renderVoice(){
   const chosen = look.voiceName && vs.some(v => v.name === look.voiceName) ? look.voiceName : dflt ? dflt.name : '';
   $('voicePick').innerHTML = vs.length ? (chosen ? '' : `<option value="" selected>${esc(T('voice.nomale'))}</option>`) + vs.map(v => `<option ${v.name === chosen ? 'selected' : ''}>${esc(v.name)}</option>`).join('') : `<option>${esc(T('voice.voice.default'))}</option>`;
   $('vRate').textContent = (RATES().find(r => Number(r[0]) === Number(look.rate)) || RATES()[1])[1] + ' ›';
+  
+  
+  
+  const n = typeof voiceNow === 'function' ? voiceNow() : null, svc = !!(n && n.mode === 'service');
+  for (const el of [$('voicePick') && $('voicePick').closest('.opt'), document.querySelector('#s-voice [data-pick="rate"]')]) if (el) el.hidden = svc || (!DEV && !(n && n.mode === 'phone'));
+  if (typeof renderVoiceSvc === 'function') renderVoiceSvc();
+  if (typeof renderVoiceBubble === 'function') renderVoiceBubble();   
+  
+  if (typeof voiceMineSure === 'function' && !voiceMineRec()) voiceMineSure();
 }
 if ('speechSynthesis' in window) speechSynthesis.onvoiceschanged = () => { if (current === 'voice') renderVoice(); };
-$('voiceSwitch').onclick = () => { look.voice = !look.voice; saveLook(); renderVoice(); };
-$('voicePick').onchange = () => { look.voiceName = $('voicePick').value; saveLook(); };
-$('voiceTry').onclick = () => { const last = lastHis(); speak(last ? last.mes : T('voice.try.default')); };
 
-// ---------- 记忆 ----------
-// grouped (按时间: by month; 按类别: summary, his, hers, brought), pinned first, with a search.
-// A long list opens with only its first group open; a closed group draws nothing until tapped.
+$('voiceSwitch').onclick = () => { look.voice = !look.voice; saveLook(); if (look.voice && typeof svcUnlock === 'function') svcUnlock(); else if (typeof svcStop === 'function') svcStop(); renderVoice(); };
+$('voicePick').onchange = () => { look.voiceName = $('voicePick').value; saveLook(); };
+
+
+$('voiceTry').onclick = () => {
+  if (typeof svcUnlock === 'function') svcUnlock();
+  const last = lastHis();
+  const t = last ? hisParts(last).filter(p => p.kind === 'say').map(p => p.text).join('\n') : T('voice.try.default');
+  const n = typeof voiceNow === 'function' ? voiceNow() : null;
+  if (n && n.mode === 'service' && !voiceWords(t)) { toast(T('voice.err.empty', { name: S.name || T('photo.him') })); return; }
+  speak(t || T('voice.try.default'));
+};
+
+
+
+
 let memSort = 'time'; try { if (localStorage.getItem('modu-memory-sort') === 'kind') memSort = 'kind'; } catch {}
-const memOpen = new Map();   // group key → open, for this visit
+const memOpen = new Map();   
 const MEM_TOOLS_FROM = 6, MEM_OPEN_ALL = 60;
 function memWhen(it){ return it.kind === 'summary' && it.to && it.to !== it.date ? T('memory.range', { from: dayText(it.date), to: dayText(it.to) }) : dayText(it.date); }
 function memCard(it){
@@ -2122,7 +2508,7 @@ function memGroups(all){
                 { key: 'hers', label: T('memory.group.hers'), items: facts.filter(m => m.voice === 'hers').sort(newest) },
                 { key: 'imported', label: T('memory.group.imported'), items: facts.filter(m => m.voice === 'imported').sort(newest) });
   } else {
-    // his latest summary stays on top; then the rest by month, newest first
+    
     const sum = rest.filter(m => m.kind === 'summary').slice(-1)[0];
     if (sum) groups.push({ key: 'top', label: T('memory.group.summary'), items: [sum] });
     const months = new Map();
@@ -2135,7 +2521,7 @@ function memGroups(all){
   }
   return groups.filter(g => g.items.length);
 }
-// with her own memory, 记忆 says so, shows what it recalled lately, and links out
+
 function renderOutsideMemory(box){
   const src = M.memorySource, name = S.name || 'TA';
   const c = document.createElement('div'); c.className = 'mcard msource';
@@ -2149,11 +2535,11 @@ function renderOutsideMemory(box){
   box.appendChild(c);
   renderWaiting(box, src, name);
 }
-// while her own memory cannot be reached, what happened waits on the phone for him: 记忆 says so, and how many turns
-// wait. Nothing is written as memory meanwhile.
-let memWaitSeq = 0;   // only the newest look draws: two memorywait events close together leave one card
+
+
+let memWaitSeq = 0;   
 async function renderWaiting(box, src, name){
-  if (typeof src.waiting !== 'function') return;   // a core without the queue
+  if (typeof src.waiting !== 'function') return;   
   const mine = ++memWaitSeq;
   let all = 0, turns = 0;
   try { all = await src.waiting(); turns = await src.waiting('chat'); } catch { all = 0; }
@@ -2169,13 +2555,13 @@ async function renderWaiting(box, src, name){
 let memSourceSaid = '';
 M.on((ev, d) => { if (ev === 'memorysource' && d && d.ok === false && memSourceSaid !== d.id){ memSourceSaid = d.id; toast(T('memory.source.off', { source: d.id })); } });
 M.on(ev => { if (ev === 'memorywait' && current === 'memory' && M.memorySource && M.memorySource.outside && !document.querySelector('#mem textarea')) renderMemory(); });
-if (M.memorySource && M.memorySource.own) M.memorySource.own.useSettings(() => settings);   // a core elsewhere may have none
+if (M.memorySource && M.memorySource.own) M.memorySource.own.useSettings(() => settings);   
 function renderMemory(){
   const box = $('mem'), all = S.memory, q = $('memSearch').value.trim().toLowerCase();
   box.innerHTML = '';
   if (M.memorySource && M.memorySource.outside){ $('memTools').hidden = true; renderOutsideMemory(box); return; }
   renderFail(box);
-  renderJob();   // 正在整理…, first, while the core works
+  renderJob();   
   $('memTools').hidden = all.length < MEM_TOOLS_FROM && !q;
   for (const b of document.querySelectorAll('#memTools [data-sort]')) b.classList.toggle('on', b.dataset.sort === memSort);
   if (!all.length){ if (!memJob) { const e = document.createElement('div'); e.className = 'empty'; e.textContent = T('memory.empty'); box.appendChild(e); } return; }
@@ -2188,7 +2574,7 @@ function renderMemory(){
     const groups = memGroups(all), many = all.length > MEM_OPEN_ALL;
     let first = true;
     for (const g of groups){
-      // a long list: pinned, his latest summary and the first group open, the rest closed until she taps them
+      
       const open = memOpen.has(g.key) ? memOpen.get(g.key) : (!many || g.key === 'pinned' || g.key === 'top' || first);
       if (g.key !== 'pinned' && g.key !== 'top') first = false;
       const h = document.createElement('button'); h.className = 'mgroup' + (open ? ' on' : ''); h.dataset.key = g.key;
@@ -2208,7 +2594,7 @@ for (const b of document.querySelectorAll('#memTools [data-sort]')) b.onclick = 
   memSort = b.dataset.sort; memOpen.clear(); try { localStorage.setItem('modu-memory-sort', memSort); } catch {}
   renderMemory();
 };
-// whose words a memory is in. Only his and hers can be turned round (an imported one keeps its wording).
+
 function whoChoice(voice){
   return `<div class="who"><button data-v="hers" class="${voice === 'hers' ? 'on' : ''}">${esc(T('memory.who.mine'))}</button><button data-v="his" class="${voice !== 'hers' ? 'on' : ''}">${esc(T('memory.who.his', { name: S.name || 'TA' }))}</button></div>`;
 }
@@ -2227,7 +2613,7 @@ function editCard(c, it){
   div.querySelector('.del').onclick = async () => { await M.deleteMemory(it); renderMemory(); toast(T('memory.toast.deleted')); };
 }
 $('memPen').onclick = () => sheet(`<h3>${esc(T('memory.title'))}</h3><div class="opts"><button id="mAdd">${esc(T('memory.add'))}</button><button id="mDerive">${esc(T('memory.derive'))}</button>${M.memorySource && M.memorySource.own ? `<button id="mMeaning">${esc(T('memory.meaning'))}</button>` : ''}</div><button class="btn2" data-close>${esc(T('cancel'))}</button>`, el => {
-  // she says whose words they are before it is saved: "我" is her, or "我" is him
+  
   el.querySelector('#mAdd').onclick = () => sheet(`<h3>${esc(T('memory.add'))}</h3><textarea id="mText" rows="3"></textarea><p>${esc(T('memory.add.who'))}</p><div class="opts" id="mWho"><button data-v="hers">${esc(T('memory.add.who.mine'))}</button><button data-v="his">${esc(T('memory.add.who.his', { name: S.name || 'TA' }))}</button></div><button class="btn" id="mSave">${esc(T('save'))}</button><button class="btn2" data-close>${esc(T('cancel'))}</button>`, el2 => {
     el2.querySelector('#mText').focus();
     let voice = '';
@@ -2239,7 +2625,7 @@ $('memPen').onclick = () => sheet(`<h3>${esc(T('memory.title'))}</h3><div class=
     };
   });
   el.querySelector('#mDerive').onclick = () => { closeSheet(); derive(); };
-  // finding by meaning with her own key (off by default); the key stays with her other settings, in this browser
+  
   const mm = el.querySelector('#mMeaning');
   if (mm) mm.onclick = () => { const m = settings.meaning || {}; sheet(`<h3>${esc(T('memory.meaning'))}</h3><p>${esc(T('memory.meaning.sub', { name: S.name || 'TA' }))}</p><input id="mmEnd" placeholder="${esc(T('memory.meaning.endpoint'))}"><input id="mmModel" placeholder="${esc(T('memory.meaning.model'))}"><input id="mmKey" type="password" autocomplete="off" placeholder="${esc(T('memory.meaning.key'))}"><button class="btn" id="mmOn"></button><button class="btn2" id="mmForget">${esc(T('memory.meaning.forget'))}</button><button class="btn2" data-close>${esc(T('cancel'))}</button>`, el3 => {
     $('mmEnd').value = m.endpoint || ''; $('mmModel').value = m.model || ''; $('mmKey').value = m.key || '';
@@ -2248,9 +2634,9 @@ $('memPen').onclick = () => sheet(`<h3>${esc(T('memory.title'))}</h3><div class=
     $('mmForget').onclick = async () => { await M.memorySource.own.forgetVectors(); closeSheet(); toast(T('memory.meaning.forgot')); };
   }); };
 });
-// 整理 is a job of the core (derive in the core, the event 'memoryjob'): it goes on while she is elsewhere,
-// and 记忆 shows it at the top, 正在整理… with how far along it is, until it is done (not a toast that goes).
-// The page knows the job only from the core's events, so a core running elsewhere works the same.
+
+
+
 let memJob = null;
 function renderJob(){
   const box = $('mem'), j = memJob;
@@ -2262,8 +2648,8 @@ function renderJob(){
   card.classList.toggle('parts', j.total > 1);
   card.querySelector('i').style.width = j.total > 1 ? Math.max(4, Math.round(j.done / j.total * 100)) + '%' : '';
 }
-// why the last 整理 came to nothing: a toast is gone before she can read it, so this stays at the top of 记忆, with 复制原文,
-// until she closes it or taps 整理 again. Only here and only for him: nothing is saved.
+
+
 let memFail = null;
 function renderFail(box){
   if (!memFail || memFail.who !== M.currentId) return;
@@ -2275,7 +2661,7 @@ function renderFail(box){
 }
 async function derive(){
   if (current !== 'memory') toast(T('memory.job.working'));
-  if (memJob) return;   // the same job: never a second one
+  if (memJob) return;   
   const fail = (text, raw) => { memFail = { who: M.currentId, text, raw: raw || text }; };
   memFail = null; const was = document.querySelector('#mem .mfail'); if (was) was.remove();
   try {
@@ -2287,11 +2673,11 @@ async function derive(){
   finally { if (current === 'memory' && !document.querySelector('#mem textarea')) renderMemory(); }
 }
 
-// ---------- 身体: 虚拟形象 + 关联设备 ----------
+
 const MOOD_LABEL = e => T('mood.' + (STICKERS[e] ? e : 'neutral'));
 function moodChip(el, e){ const em = moodEmoji(e); el.innerHTML = (em ? `<span class="emoji">${esc(em)}</span>` : em === '' ? '' : `<svg class="ic"><use href="#${STICKERS[e] || 'm-neutral'}"/></svg>`) + esc(MOOD_LABEL(e)); }
 function lastMood(){ const m = lastHis(); return (m && m.extra && m.extra.modu_emotion) || 'neutral'; }
-// 虚拟形象: his VRM drawn live in the card when there is one (avatar.js), else his picture
+
 let bodyFace = null;
 async function renderBody(){
   setAvatars();
@@ -2323,152 +2709,389 @@ $('pickVrm').onclick = () => $('vrmFile').click();
 $('vrmFile').onchange = async e => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; await M.setBodyModel(f); vrmCache = undefined; leaveBody(); toast(T('body.model.done')); renderBody(); };
 $('voiceSwitch2').onclick = () => { look.voice = !look.voice; saveLook(); renderBody(); };
 $('sBridge2').onchange = () => { settings.bridge = $('sBridge2').value.trim(); persist(); M.bridgeConnect(settings.bridge); };
-// Which VRM: the one she picked (kept in this browser), else ?vrm=<url>, else, on this PC only,
-// ../samples/face.vrm if it is there (gitignored: a developer's own model); else none, and the call
-// shows his picture.
+
+
+
 let vrmCache;
 async function vrmSource(){
   if (vrmCache !== undefined) return vrmCache;
   const own = await M.bodyModel();
   if (own) return vrmCache = { name: own.name, url: URL.createObjectURL(own.blob) };
-  // the local face.vrm is a developer's, so it is only looked for with the developer switch on (no 404 for her)
+  
   const want = qs.get('vrm') || (DEV && /^(127\.0\.0\.1|localhost)$/.test(location.hostname) ? '../samples/face.vrm' : '');
   if (want) try { const r = await fetch(want, { method:'HEAD' }); if (r.ok) return vrmCache = { name: want.split('/').pop(), url: want }; } catch {}
   return vrmCache = null;
 }
 
-// ---------- 视频通话 ----------
-// With the 通话 app (apps/call) a call is its session: her words and his go to him
-// through s.turn and stay out of the chat; when it ends, one card in the chat (通话时长, a gist; a tap shows the
-// transcript). Without that app, each line of the call is a chat message.
-let call = null;
+
+
+
+
+
+
+
+
+let call = null, callKindNext = 'video';
 const callApp = () => { const a = A.get('call'); return a && a.status === 'ready' && typeof a.live === 'function' ? a : null; };
 async function callFor(id){
+  
+  if (window.ModuVoiceWire && ModuVoiceWire.ready() && typeof svcUnlock === 'function') svcUnlock();
   if (current.startsWith('app:')) { const ending = closeApp(current.slice(4)); current = ''; await ending; }
   let ok = false;
   try { ok = await M.openContact(id); } catch {}
   if (!ok) { toast(T('import.toast.notopened')); if (!current) go('home'); return; }
   go('call');
 }
-async function startCall(){
-  setAvatars(); renderPresence();
+
+function callVoice(){ callKindNext = 'voice'; go('call'); }
+
+
+
+const callVoiceOn = () => call ? call.spk : !!voiceNow();
+function callShowVoice(){
+  const on = callVoiceOn();
+  $('callSpk').classList.toggle('on', on); $('callSpkIcon').setAttribute('href', on ? '#i-sound' : '#i-mute');
+}
+
+
+function ringTone(){
+  const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return () => {};
+  let ac = null, timer = null, stopped = false;
+  try { ac = new AC(); if (ac.state === 'suspended' && ac.resume) ac.resume().catch(() => {}); } catch { return () => {}; }
+  const note = (f, at, d) => {
+    const o = ac.createOscillator(), g = ac.createGain();
+    o.type = 'sine'; o.frequency.value = f; o.connect(g); g.connect(ac.destination);
+    g.gain.setValueAtTime(0, at); g.gain.linearRampToValueAtTime(0.08, at + 0.04); g.gain.exponentialRampToValueAtTime(0.0008, at + d);
+    o.start(at); o.stop(at + d + 0.05);
+  };
+  const ring = () => { if (stopped) return; try { const t = ac.currentTime + 0.05; note(660, t, 0.5); note(880, t + 0.32, 0.7); } catch {} };
+  ring(); timer = setInterval(ring, 2600);
+  
+  return () => { if (stopped) return; stopped = true; clearInterval(timer); setTimeout(() => { try { if (ac.state !== 'closed') ac.close().catch(() => {}); } catch {} }, 900); };
+}
+
+function primeSpeech(){ edgeUnlock(); try { if ('speechSynthesis' in window && window.SpeechSynthesisUtterance){ const u = new SpeechSynthesisUtterance(' '); u.volume = 0; speechSynthesis.speak(u); } } catch {} }
+const CALL_RING_MS = () => 2200 + Math.floor(Math.random() * 1600);
+function startCall(){
+  setAvatars(); renderPresence(); showVoice();
   if (call) return;
-  const c = call = { t0: Date.now(), face: null, timer: null, ended: false, live: null };
-  const ca = callApp();
-  if (ca) try { c.live = ca.live(Object.assign(appCtx(), { session: { begin: o => newSession('call', o, 'call:live') } })); } catch(e){ console.error('call:', e); }
+  const kind = callKindNext === 'voice' ? 'voice' : 'video'; callKindNext = 'video';
+  const vn = voiceNow();
+  const c = call = { kind, spk: !!vn, t0: 0, face: null, timer: null, ring: null, ringStop: () => {}, ended: false, live: null, voiceNoted: false };
+  
+  vlogBegin('call'); $('callLog').hidden = !vlogs.call;
+  vlogAdd('call', 'call.start', { kind, voice: vn ? vn.mode : 'none', visibility: document.visibilityState });
+  
+  if (vlogs.call) { try { if (navigator.permissions && navigator.permissions.query) navigator.permissions.query({ name: 'microphone' }).then(s => vlogAdd('call', 'mic.permission', { state: s && s.state }), e => vlogAdd('call', 'mic.permission', { state: 'unknown', name: e && e.name })); else vlogAdd('call', 'mic.permission', { state: 'unknown', api: false }); } catch (e) { vlogAdd('call', 'mic.permission', { state: 'unknown', name: e && e.name }); } }
+  const scr = $('s-call'); scr.dataset.kind = kind; scr.dataset.state = 'ring';
   $('caption').textContent = ''; $('callForm').hidden = true; $('callKeys').classList.remove('on');
-  $('callSpk').classList.toggle('on', look.voice !== false);
-  moodChip($('callMood'), lastMood()); $('noface').dataset.mood = lastMood(); $('noface').dataset.phase = 'idle';
+  callShowVoice();
+  
+  if (callVoiceOn()) { if (vn && vn.mode === 'service') svcUnlock(); else primeSpeech(); }
+  moodChip($('callMood'), lastMood()); $('noface').dataset.mood = lastMood(); $('noface').dataset.phase = 'idle'; $('noface').classList.remove('talk');
+  $('callTime').textContent = T('call.ringing');
+  $('vrmHost').innerHTML = ''; $('noface').hidden = false; $('nofaceNote').textContent = ''; $('noface').classList.toggle('full', callFull && kind === 'video');
+  c.ringStop = ringTone();
+  c.ring = setTimeout(() => connectCall(c), CALL_RING_MS());
+}
+
+async function connectCall(c){
+  if (c.ended || call !== c) return;
+  c.ringStop(); c.ring = null; c.t0 = Date.now();
+  $('s-call').dataset.state = 'live';
+  const ca = callApp();
+  if (ca) try { c.live = ca.live(Object.assign(appCtx(), { kind: c.kind, session: { begin: o => newSession('call', o, 'call:live') } })); } catch(e){ console.error('call:', e); }
   c.timer = setInterval(() => { const s = Math.floor((Date.now() - c.t0) / 1000); $('callTime').textContent = `${pad(Math.floor(s / 60))}:${pad(s % 60)}`; }, 1000);
   $('callTime').textContent = '00:00';
-  $('vrmHost').innerHTML = ''; $('noface').hidden = true;
-  const src = await vrmSource();
-  if (src){
-    try {
-      const A = await import('./avatar.js');
-      const face = await A.mount($('vrmHost'), src.url);
-      if (c.ended) { face.dispose(); return; }
-      c.face = face; face.setEmotion(lastMood());
-      return;
-    } catch(e){ console.warn('avatar:', e); }
-  }
-  if (c.ended) return;
-  $('noface').hidden = false;
-  // with no VRM he is his own picture, breathing, in his mood's colour; the file note is for developers only
-  $('nofaceNote').textContent = DEV ? T(src ? 'call.noface.fail' : 'call.noface') : '';
+  if (c.kind !== 'video') return;
+  const who = Object.freeze({ id: M.currentId || '', name: S.name || '', avatar: S.avatarURL || '', mood: lastMood(), kind: 'video' });
+  const got = window.ModuFaces ? await window.ModuFaces.mountFirst($('vrmHost'), who, () => c.ended || call !== c) : null;
+  if (c.ended || call !== c) { if (got) got.handle.dispose(); return; }
+  if (got) { c.face = got.handle; c.face.setEmotion(lastMood()); $('noface').hidden = true; return; }
+  
+  $('nofaceNote').textContent = DEV ? T(callVrmFailed ? 'call.noface.fail' : 'call.noface') : '';
 }
+
+let callVrmFailed = false;
+
+
+if (DEV && window.ModuFaces && /^(deno|xiaolang)$/.test(qs.get('face') || '')) { const s = document.createElement('script'); s.src = 'faces-test.js'; document.head.appendChild(s); }
+if (window.ModuFaces) window.ModuFaces.add({
+  id: 'vrm',
+  async can(){ callVrmFailed = false; return !!(await vrmSource()); },
+  async mount(host){
+    const src = await vrmSource(); if (!src) return null;
+    try { const AV = await import('./avatar.js'); return await AV.mount(host, src.url); }
+    catch(e){ callVrmFailed = true; throw e; }
+  },
+}, { last: true });
 function endCall(){
   if (!call) return;
-  call.ended = true; clearInterval(call.timer);
+  vlogAdd('call', 'call.end');
+  call.ended = true; clearInterval(call.timer); clearTimeout(call.ring); call.ringStop();
+  call.held = null; call.waiting = [];
+  edgeStop(); svcStop();   
   if (call.face) call.face.dispose();
   if (call.live) { const l = call.live; Promise.resolve().then(() => l.end()).catch(e => console.error(e)); }
   if ('speechSynthesis' in window) speechSynthesis.cancel();
-  if (rec) try { rec.stop(); } catch {}
-  $('vrmHost').innerHTML = ''; call = null;
+  micEnd(recGen);
+  if (!micClosing) micSession('off');   
+  $('vrmHost').innerHTML = ''; $('noface').classList.remove('talk'); $('s-call').dataset.state = 'ring'; call = null;
 }
-// his reply in the call: caption, mood, voice, and his mouth while the voice plays
+
 function callHears(m){
   if (m.is_user || !call) return;
   const e = (m.extra && m.extra.modu_emotion) || 'neutral';
   moodChip($('callMood'), e); $('noface').dataset.mood = e;
   if (call.face) call.face.setEmotion(e);
-  const said = hisLine(m.mes);   // his words cleaned as his bubbles: the caption and the voice never carry a card's machinery
+  
+  
+  
+  
+  const line = hisLine(window.ModuStickers ? ModuStickers.strip(m.mes) : m.mes);
+  const said = (M.photoTags ? M.photoTags(line, '').text : line).trim();
   $('caption').textContent = said ? plain(said) : '';
   const talk = on => { if (call && call.face) call.face.setTalking(on); $('noface').classList.toggle('talk', on); };
   const timed = () => { talk(true); setTimeout(() => talk(false), Math.min(12000, 1500 + plain(said).length * 120)); };
   if (!said) return;
-  if ($('callSpk').classList.contains('on')) speak(said, { start: () => talk(true), end: ok => { if (ok) talk(false); else timed(); } });
-  else timed();
+  
+  
+  const c = call, vn = voiceNow(), end = ok => { if (ok) talk(false); else timed(); };
+  const out = () => {
+    if (call !== c || c.ended) return;
+    
+    
+    if (rec) { c.held = out; return; }
+    if (micClosing) { micReleased().then(out); return; }
+    try { if (navigator.audioSession) { const ty = navigator.audioSession.type; vlogAdd('call', 'audioSession.read', { session: ty }); if (ty === MIC_SESSION.rec) micSession('play'); } } catch {}
+    vlogAdd('call', 'his.voice', { via: callVoiceOn() && vn ? vn.mode : 'none', len: said.length });
+    if (callVoiceOn() && vn && vn.mode === 'service') svcSpeak(said, { start: () => talk(true), end, call: true }, vn);
+    else if (callVoiceOn() && vn) speak(said, { trial: !!vn.dev, start: () => talk(true), end });
+    else timed();
+  };
+  
+  
+  vlogAdd('call', 'his.answer', { len: said.length, listening: !!rec, closing: !!micClosing });
+  if (rec) { c.held = out; return; }
+  
+  micReleased().then(out);
 }
-// her words in a call: to the call's session (never the chat); without the 通话 app, a chat message
+
+
+
+function callUnsent(err){
+  const why = err && err.code ? errWords(err) : '';
+  return T('chat.unsent') + (why ? '：' + why : '') + (DEV && err && err.message && err.message !== why ? ' ' + err.message : '');
+}
 async function callSay(text){
-  const c = call; if (!c || !c.live) return say(text);
-  if (!text || busy) return;
+  const c = call; if (!c) return;
+  
+  if (c.ended || $('s-call').dataset.state !== 'live') return;
+  if (!text) return;
+  
+  
+  if (busy) { (c.waiting = c.waiting || []).push(text); if (c.waiting.length === 1) callSayLater(c); return; }
+  if (!c.live) return say(text);
+  
+  if (busy) { (c.waiting = c.waiting || []).push(text); if (c.waiting.length === 1) callSayLater(c); return; }
   busy = true;
   try { const r = await c.live.say(text); if (call === c && r && r.text) callHears({ is_user:false, mes: r.text, extra:{ modu_emotion: r.mood || 'neutral' } }); }
-  catch(err){ if (call === c) $('caption').textContent = T('chat.unsent') + (DEV ? ' ' + err.message : ''); }
+  catch(err){ if (call === c) $('caption').textContent = callUnsent(err); }
   finally { busy = false; showTyping(false); }
 }
+async function callSayLater(c){
+  for (let i = 0; busy && i < 600 && call === c && !c.ended; i++) await new Promise(r => setTimeout(r, 200));
+  const t = (c.waiting || []).join('\n'); c.waiting = [];
+  if (t && call === c && !c.ended) callSay(t);
+}
+const callLive = () => call && !call.ended && $('s-call').dataset.state === 'live';
 $('callEnd').onclick = () => go('chat');
-$('callSpk').onclick = () => { $('callSpk').classList.toggle('on'); $('callSpkIcon').setAttribute('href', $('callSpk').classList.contains('on') ? '#i-sound' : '#i-mute'); if (!$('callSpk').classList.contains('on') && 'speechSynthesis' in window) speechSynthesis.cancel(); };
-$('callKeys').onclick = () => { const on = $('callForm').hidden; $('callForm').hidden = !on; $('callKeys').classList.toggle('on', on); if (on) $('callText').focus(); };
-$('callForm').onsubmit = e => { e.preventDefault(); const t = $('callText').value.trim(); if (!t) return; $('callText').value = ''; $('caption').textContent = ''; callSay(t); };
-// the mic: the browser's own speech recognition where it exists (Chrome, Edge); else type instead
-let rec = null;
+
+let callFull = false;
+$('noface').onclick = () => { if (!call || call.kind !== 'video' || !callLive()) return; callFull = !callFull; $('noface').classList.toggle('full', callFull); };
+$('callVoiceBtn').onclick = () => callVoice();
+$('callSpk').onclick = () => {
+  if (!call) return;
+  call.spk = !call.spk;
+  const vn = voiceNow();
+  if (call.spk) { if (vn && vn.mode === 'service') svcUnlock(); else primeSpeech(); }
+  callShowVoice();
+  if (!callVoiceOn()) { if ('speechSynthesis' in window) speechSynthesis.cancel(); edgeStop(); svcStop(); }
+};
+$('callKeys').onclick = () => { if (!callLive()) return; const on = $('callForm').hidden; $('callForm').hidden = !on; $('callKeys').classList.toggle('on', on); if (on) $('callText').focus(); };
+$('callForm').onsubmit = e => { e.preventDefault(); const t = $('callText').value.trim(); if (call && callVoiceOn()) svcTapOpen(!t); if (!t) return; $('callText').value = ''; $('caption').textContent = ''; callSay(t); };
+
+
+
+
+
+
+const CALL_NO_REPLAY = '#callEnd, #callMic, #callSpk, #callForm';
+
+$('s-call').addEventListener('click', e => { if (!call || !callVoiceOn()) return; const t = e.target, on = s => t && t.closest && t.closest(s); if (on('#callMic') || on('#callLog')) return; svcTapOpen(!on(CALL_NO_REPLAY)); }, true);
+$('callLog').onclick = () => vlogCallSheet();
+
+
+
+
+
+
+
+let rec = null, recGen = 0, recDog = null, recCap = null, recStop = null;
+const MIC_DEAF_MS = 10000, MIC_LONG_MS = 30000, MIC_STOP_MS = 2000, MIC_MAX_MS = 60000;
+
+
+
+
+
+
+
+
+const MIC_RELEASE_MS = 1500;
+let micClosing = null;
+function micReleased(){ return micClosing ? micClosing.p : Promise.resolve(); }
+
+
+
+const MIC_SESSION = { rec: 'play-and-record', play: 'playback', off: 'auto' };
+function micSession(mode){ try { const a = navigator.audioSession; vlogAdd('call', 'audioSession.set', a && 'type' in a ? { from: a.type, to: MIC_SESSION[mode] } : { exists: false }); if (a && 'type' in a && a.type !== MIC_SESSION[mode]) a.type = MIC_SESSION[mode]; } catch (e) { vlogAdd('call', 'audioSession.set.threw', { name: e && e.name }); } }
+function micLetClose(r, started){
+  let done = null;
+  const me = { p: new Promise(res => { done = res; }) };
+  const t0 = performance.now();
+  
+  const fin = by => { clearTimeout(t); vlogAdd('call', 'mic.closed', { by: by || 'timeout', started, ms: Math.round(performance.now() - t0) }); try { r.onend = r.onerror = null; } catch {} if (micClosing === me) { micClosing = null; if (!rec) micSession(call && !call.ended ? 'play' : 'off'); } done(); };
+  const t = setTimeout(() => fin(started ? 'timeout' : 'not started'), started ? MIC_RELEASE_MS : 0);
+  micClosing = me;
+  if (started) try { r.onend = () => fin('its end'); r.onerror = () => {}; } catch {}
+}
+function micEnd(gen, why){
+  if (gen !== recGen) return;
+  recGen++; clearTimeout(recDog); recDog = null; clearTimeout(recCap); recCap = null; recStop = null;
+  const r = rec; rec = null;
+  if (r) { for (const k of ['onresult', 'onerror', 'onend', 'onstart', 'onaudiostart', 'onspeechstart', 'onnomatch']) try { r[k] = null; } catch {} micLetClose(r, !!r.__started && !r.__ended); vlogAdd('call', r.abort ? 'sr.abort() called' : 'sr.stop() called', { listen: gen, why: why || '' }); try { if (r.abort) r.abort(); else r.stop(); } catch (e) { vlogAdd('call', 'sr.abort() threw', { name: e && e.name, message: e && e.message }); } }
+  $('callMic').classList.remove('on');
+  if ($('caption').textContent === T('call.listening')) $('caption').textContent = '';
+  if (why) toast(T(why));
+  
+  const c = call, h = c && !c.ended ? c.held : null; if (c) c.held = null;
+  if (h) micReleased().then(() => { if (call === c && !c.ended) h(); });
+}
+
+function callQuiet(){
+  edgeStop(); svcStop(); if ('speechSynthesis' in window) speechSynthesis.cancel();
+  try { if (navigator.mediaSession) navigator.mediaSession.playbackState = 'none'; } catch {}
+}
 $('callMic').onclick = () => {
+  if (!callLive()) return;
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
   if (!SR) { toast(T('call.mic.none')); $('callForm').hidden = false; $('callKeys').classList.add('on'); return; }
-  if (rec) { try { rec.stop(); } catch {} return; }
-  rec = new SR(); rec.lang = 'zh-CN'; rec.interimResults = true; rec.maxAlternatives = 5;
-  // his names, heard right: the recognizer is told them where it can take a hint (Chrome's phrases),
-  // and what it heard is mended from its other guesses and from names that sound the same (voice.js)
+  if (rec) { if (recStop) recStop(); return; }
+  callQuiet();   
+  if (call) call.held = null;
+  
+  const gen = ++recGen, r = rec = new SR(); r.lang = 'zh-CN'; r.interimResults = true; r.maxAlternatives = 5;
+  const mine = f => ev => { if (gen === recGen && rec === r) f(ev); };
+  
+  let said = '', stopping = false;
+  
+  
+  const dog = ms => { if (stopping) return; clearTimeout(recDog); recDog = setTimeout(() => { if (said.trim()) finish(said); else micEnd(gen, 'call.mic.deaf'); }, ms); };
+  
+  const finish = (t, why) => {
+    if (gen !== recGen) return;
+    t = String(t || '').trim(); $('caption').textContent = '';
+    if (t && call) call.held = null;
+    micEnd(gen, why);
+    if (t) callSay(t);
+  };
+  recStop = () => {
+    if (stopping) return;   
+    stopping = true; clearTimeout(recDog); clearTimeout(recCap); recCap = null;   
+    vlogAdd('call', 'sr.stop() called', { listen: gen, by: 'her tap' });
+    try { r.stop(); } catch (e) { vlogAdd('call', 'sr.stop() threw', { name: e && e.name, message: e && e.message }); }
+    recDog = setTimeout(() => finish(said), MIC_STOP_MS);
+  };
+  
+  
   const his = VOICE ? VOICE.names(S.card, S.name) : [];
-  try { if (window.SpeechRecognitionPhrase && 'phrases' in rec) rec.phrases = his.map(n => new SpeechRecognitionPhrase(n, 5)); } catch {}
-  const heard = r => { const alts = Array.from({ length: r.length }, (_, i) => r[i].transcript); return VOICE ? VOICE.fixHeard(alts[0], his, alts).text : alts[0]; };
+  try { if (window.SpeechRecognitionPhrase && 'phrases' in r) r.phrases = his.map(n => new SpeechRecognitionPhrase(n, 5)); } catch {}
+  const heard = x => { const alts = Array.from({ length: x.length }, (_, i) => x[i].transcript); return VOICE ? VOICE.fixHeard(alts[0], his, alts).text : alts[0]; };
   $('callMic').classList.add('on'); $('caption').textContent = T('call.listening');
-  rec.onresult = ev => { const r = ev.results[ev.results.length - 1]; $('caption').textContent = heard(r); if (r.isFinal) { const t = heard(r).trim(); $('caption').textContent = ''; if (t) callSay(t); } };
-  rec.onerror = ev => { toast(T('call.mic.fail')); };
-  rec.onend = () => { rec = null; $('callMic').classList.remove('on'); };
-  try { rec.start(); } catch { rec = null; $('callMic').classList.remove('on'); }
+  dog(MIC_DEAF_MS);
+  recCap = setTimeout(() => finish('', 'call.mic.long'), MIC_MAX_MS);   
+  r.onspeechstart = mine(() => dog(MIC_LONG_MS));
+  r.onresult = mine(ev => {
+    dog(MIC_LONG_MS);
+    const x = ev.results[ev.results.length - 1]; said = heard(x); $('caption').textContent = said;
+    if (x.isFinal) finish(said);   
+  });
+  r.onerror = mine(ev => { const e = ev && ev.error; if (stopping && e === 'aborted') { finish(said); return; } micEnd(gen, e === 'aborted' ? '' : e === 'not-allowed' || e === 'service-not-allowed' ? 'call.mic.denied' : e === 'no-speech' ? 'call.mic.deaf' : 'call.mic.fail'); });
+  
+  
+  r.onend = mine(() => { r.__ended = true; if (stopping || said.trim()) finish(said); else micEnd(gen, 'call.mic.deaf'); });
+  r.onnomatch = mine(() => { if (!said.trim()) micEnd(gen, 'call.mic.fail'); });
+  vlogRecognizer(r, gen);
+  vlogAdd('call', 'sr.new', { listen: gen, ctor: window.SpeechRecognition ? 'SpeechRecognition' : 'webkitSpeechRecognition', lang: r.lang, continuous: r.continuous, interimResults: r.interimResults, visibility: document.visibilityState });
+  micSession('rec');
+  vlogAdd('call', 'sr.start() called', { listen: gen, tapActive: navigator.userActivation ? navigator.userActivation.isActive : 'unknown' });
+  try { r.start(); r.__started = true; } catch (e) { vlogAdd('call', 'sr.start() threw', { listen: gen, name: e && e.name, message: e && e.message }); micEnd(gen, 'call.mic.fail'); }
 };
 
-// ---------- 美化 ----------
 const NIGHT = () => [['auto', T('beauty.night.auto')], ['on', T('beauty.night.on')], ['off', T('beauty.night.off')]];
-const BUBBLE = () => [['round', T('beauty.bubble.round')], ['square', T('beauty.bubble.square')]];
-const FONT = () => [['system', T('beauty.font.system')], ['serif', T('beauty.font.serif')]];
+
 const STICKER = () => [['line', T('beauty.sticker.line')], ['kaomoji', T('beauty.sticker.kaomoji')], ['both', T('beauty.sticker.both')]];
 const WALL = () => [['', T('beauty.wall.default')], ['room', T('beauty.wall.room')], ['photo', T('beauty.wall.photo')]];
 const PRON = () => [['he/him', T('settings.pronoun.he')], ['she/her', T('settings.pronoun.she')], ['they/them', T('settings.pronoun.they')]];
 const label = (list, v) => (list.find(x => x[0] === v) || list[0])[1];
 function applyLook(){
   const r = document.documentElement;
+  partNorm();   
   if (!SKINS.includes(look.skin)) look.skin = 'rouguang';
   const href = `skins/${look.skin}.css`; if ($('skin').getAttribute('href') !== href) $('skin').setAttribute('href', href);
   r.dataset.skin = look.skin; r.dataset.night = look.night; r.dataset.bubble = look.bubble; r.dataset.font = look.font;
   r.dataset.wall = look.wall === 'room' ? 'room' : look.wall ? 'photo' : '';
   $('wpImg').style.backgroundImage = look.wall && look.wall !== 'room' ? `url("${look.wall}")` : '';
-  // her own chat background (聊天设置), under a light veil so the bubbles and times stay readable;
-  // only a plain base64 picture (as shrinkPicture makes it), never a value that could close the url( )
+  
+  
   const cb = typeof look.chatBg === 'string' && /^data:image\/(png|jpeg|webp|gif);base64,[A-Za-z0-9+\/=]+$/.test(look.chatBg) ? look.chatBg : '';
   $('s-chat').classList.toggle('chatbg', !!cb); $('s-chat').style.setProperty('--chatbg', cb ? `url("${cb}")` : 'none');
-  // the phone's own top bar (Android, a home-screen app) follows 夜间: on or off as she set it, or the phone's own
+  
   $('tcDay').content = look.night === 'on' ? '#262628' : '#f6f3ee'; $('tcNight').content = look.night === 'off' ? '#f6f3ee' : '#262628';
+  
+  wearParts();
 }
 function renderBeauty(){
   setAvatars();
-  $('looks').innerHTML = SKINS.map(s => `<button class="look ${s === look.skin ? 'on' : ''}" data-skin="${s}"><div class="shot" style="background-image:url('skins/${s}.webp')"></div><span>${esc(T('beauty.skin.' + s))}</span></button>`).join('');
-  // a tap always answers: the skin it switched to, or that this one is already on (and that her own
-  // CSS, when it is on, sits over the skin)
-  $('looks').querySelectorAll('[data-skin]').forEach(b => b.onclick = () => {
+  
+  const packOnNow = PK && packCssOn();
+  
+  
+  
+  const strip = $('looks'), kept = [...strip.querySelectorAll('[data-pack]')], x = strip.scrollLeft;
+  strip.innerHTML = SKINS.map(s => `<button class="look ${s === look.skin && !look.style && !packOnNow ? 'on' : ''}" data-skin="${s}"><div class="shot" style="background-image:url('skins/${s}.webp')"></div><span>${esc(T('beauty.skin.' + s))}</span></button>`).join('')
+    + partStyleTiles(packOnNow);   
+  for (const n of kept){ n.classList.remove('on'); strip.appendChild(n); }
+  strip.scrollLeft = x;
+  
+  
+  
+  $('looks').querySelectorAll('[data-skin]').forEach(b => b.onclick = async () => {
+    if (PK && packCssOn() && await packOff()){
+      if (b.dataset.skin !== look.skin){ look.skin = b.dataset.skin; saveLook(); }
+      renderBeauty();
+      return toast(T('beauty.packs.back.done', { name: T('beauty.skin.' + look.skin) }));
+    }
     const name = T('beauty.skin.' + b.dataset.skin), uc = L.userCSS();
-    if (b.dataset.skin === look.skin) return toast(T('beauty.skin.already', { name }));
-    look.skin = b.dataset.skin; saveLook(); renderBeauty();
+    if (b.dataset.skin === look.skin && !look.style) return toast(T('beauty.skin.already', { name }));
+    look.skin = b.dataset.skin; look.style = ''; saveLook(); renderBeauty();
     toast(T(uc.on && uc.css.trim() ? 'beauty.skin.done.css' : 'beauty.skin.done', { name }));
   });
+  partStyleWire();
+  packTiles();
+  renderParts();
   $('vNight').textContent = label(NIGHT(), look.night) + ' ›';
   $('vWall').textContent = (look.wall && look.wall !== 'room' ? T('beauty.wall.custom') : label(WALL(), look.wall)) + ' ›';
-  $('vBubble').textContent = label(BUBBLE(), look.bubble) + ' ›';
-  $('vFont').textContent = label(FONT(), look.font) + ' ›';
   $('vSticker').textContent = label(STICKER(), look.sticker) + ' ›';
   $('actSw').classList.toggle('on', look.actions !== 'off');
   const uc = L.userCSS();
@@ -2476,7 +3099,7 @@ function renderBeauty(){
   renderLooks();
 }
 $('actSwitch').onclick = () => { look.actions = look.actions === 'off' ? 'on' : 'off'; saveLook(); renderBeauty(); };
-// 我的外观: whole-look snapshots (skin, night, wallpaper, bubbles, font, her CSS), look.js
+
 function isCurrentLook(s){ const uc = L.userCSS(); return L.LOOK_FIELDS.every(k => (s.look[k] ?? '') === (look[k] ?? '')) && (s.css || '') === uc.css && (s.cssOn !== false) === uc.on; }
 function renderLooks(){
   const list = L.looks();
@@ -2490,15 +3113,36 @@ function renderLooks(){
   });
   $('lookList').querySelectorAll('[data-look]').forEach(b => b.onclick = async () => {
     const s = L.getLookSnapshot(b.dataset.look); if (!s) return;
-    // a look that came as a 美化包 (its record names this saved look) can be removed as a pack: 安装前 comes back
+    
     let pack = null; if (PK) { try { pack = (await PK.installed()).find(r => r.look === s.id) || null; } catch {} }
     sheet(`<h3>${esc(s.name || T('beauty.saved.unnamed'))}</h3><p>${esc(T('beauty.saved.when', { from: md(new Date(s.at)) + ' ' + hm(new Date(s.at)) }))}</p>
       <button class="btn" id="lookUse">${esc(T('beauty.saved.use'))}</button>
       ${PK ? `<button class="btn2" id="lookExport">${esc(T('beauty.pack.export'))}</button>` : ''}${pack ? `<button class="btn2" id="lookUnpack">${esc(T('beauty.pack.remove'))}</button>` : ''}
       <button class="btn2" id="lookRename">${esc(T('beauty.saved.rename'))}</button><button class="btn2" id="lookDel">${esc(T('delete'))}</button><button class="btn2" data-close>${esc(T('cancel'))}</button>`, el => {
-      el.querySelector('#lookUse').onclick = () => { closeSheet(); const f = L.useLookSnapshot(s.id); if (f) { Object.assign(look, f); saveLook(); renderBeauty(); toast(T('beauty.saved.used')); } };
+      el.querySelector('#lookUse').onclick = async () => {
+        closeSheet();
+        
+        const w = PK && packWornNow();
+        if (w && w.before === s.id){ try { await PK.setOn(w.id, false, packOpts({ current: {} })); } catch {} packWornSet(null); }
+        
+        
+        else if (PK && s.cssPack && s.cssOn !== false){
+          
+          const r = packOfCss({ css: s.css || '', packId: s.packId || '' }, await packRecs());
+          const free = !!(r && (packOurs(r.item) || packTrusted(r.item)));
+          if (r || !free) return packUseOnTrial(s, r, !free);
+        }
+        const f = L.useLookSnapshot(s.id); if (f) { Object.assign(look, f); saveLook(); renderBeauty(); toast(T('beauty.saved.used')); }
+      };
       const ex = el.querySelector('#lookExport'); if (ex) ex.onclick = () => packExportSheet(s);
-      const un = el.querySelector('#lookUnpack'); if (un) un.onclick = async () => { closeSheet(); const r = await PK.remove(pack.item.id, packOpts()); renderBeauty(); toast(T(r.restored ? 'beauty.pack.removed' : 'beauty.pack.removed.kept')); };
+      
+      const un = el.querySelector('#lookUnpack'); if (un) un.onclick = async () => {
+        closeSheet();
+        if (!(await packGoneOk(pack))) return;   
+        const was = packWorn(pack) && await packOff(); const r = await PK.remove(pack.item.id, packOpts(was ? { current: {} } : {}));
+        packTrust(pack.item, false);   
+        renderBeauty(); toast(T(was || r.restored ? 'beauty.pack.removed' : 'beauty.pack.removed.kept'));
+      };
       el.querySelector('#lookRename').onclick = () => nameSheet(T('beauty.saved.rename'), s.name, name => { L.renameLookSnapshot(s.id, name); renderBeauty(); });
       el.querySelector('#lookDel').onclick = () => { closeSheet(); L.removeLookSnapshot(s.id); renderBeauty(); toast(T('beauty.saved.deleted')); };
     });
@@ -2510,9 +3154,9 @@ function nameSheet(title, value, cb){
     el.querySelector('#lookOk').onclick = ok; inp.onkeydown = e => { if (e.key === 'Enter') ok(); };
   });
 }
-// 自定义 CSS: look.js cleans it so it only reaches inside the phone
+
 const L = window.ModuLook;
-// 美化包: the 广场's item file (window.ModuPlaza, from the core); without it 我的外观 has no 导出 or 导入美化包
+
 const PK = window.ModuPlaza || null;
 function cssToast(r){
   if (r.css && r.fixed && r.fixed.length) return toast(T('beauty.css.fixed', { name: r.fixed.map(id => T('beauty.css.part.' + id)).join('、') }));
@@ -2525,24 +3169,22 @@ $('cssBtn').onclick = () => {
     <button class="btn" id="cssApply">${esc(T('beauty.css.apply'))}</button>
     ${uc.css.trim() ? `<button class="btn2" id="cssOnOff">${esc(T(uc.on ? 'beauty.css.turnoff' : 'beauty.css.turnon'))}</button><button class="btn2" id="cssClear">${esc(T('beauty.css.clear'))}</button>` : ''}
     <button class="btn2" data-close>${esc(T('cancel'))}</button>`, el => {
-    el.querySelector('#cssApply').onclick = () => { const t = el.querySelector('#cssBox').value; closeSheet(); if (!t.trim()) { L.setUserCSS(''); toast(T('beauty.css.cleared')); } else cssToast(L.setUserCSS(t, { pack: uc.pack && t.replace(/\r\n?/g, '\n') === uc.css.replace(/\r\n?/g, '\n') })); renderBeauty(); };   // a pack's text, unchanged, stays a pack's; edited, it is hers
+    el.querySelector('#cssApply').onclick = () => { const t = el.querySelector('#cssBox').value; closeSheet(); if (!t.trim()) { L.setUserCSS(''); toast(T('beauty.css.cleared')); } else cssToast(L.setUserCSS(t, { pack: uc.pack && t.replace(/\r\n?/g, '\n') === uc.css.replace(/\r\n?/g, '\n') })); renderBeauty(); };   
     const oo = el.querySelector('#cssOnOff'); if (oo) oo.onclick = () => { closeSheet(); const r = L.setUserCSSOn(!uc.on); if (uc.on) toast(T('beauty.css.off')); else cssToast(r); renderBeauty(); };
     const cl = el.querySelector('#cssClear'); if (cl) cl.onclick = () => { closeSheet(); L.setUserCSS(''); toast(T('beauty.css.cleared')); renderBeauty(); };
   });
 };
-// 复制主题说明: the skin contract in her words, ready to paste into any AI
+
 $('briefBtn').onclick = async () => {
   const text = L.brief(T);
   try { await navigator.clipboard.writeText(text); toast(T('beauty.css.brief.done')); return; } catch {}
-  // no clipboard (an old browser, or not https): show it, selected, to copy by hand
+  
   sheet(`<h3>${esc(T('beauty.css.brief'))}</h3><p>${esc(T('beauty.css.brief.fail'))}</p><textarea rows="10" readonly style="font-size:16px">${esc(text)}</textarea><button class="btn2" data-close>${esc(T('ok'))}</button>`,
     el => { const ta = el.querySelector('textarea'); ta.focus(); ta.select(); });
 };
 function pick(k){
   if (k === 'night') return choose(T('beauty.night'), NIGHT(), look.night, v => { look.night = v; saveLook(); renderBeauty(); });
-  if (k === 'bubble') return choose(T('beauty.bubble'), BUBBLE(), look.bubble, v => { look.bubble = v; saveLook(); renderBeauty(); });
   if (k === 'sticker') return choose(T('beauty.sticker'), STICKER(), look.sticker, v => { look.sticker = v; saveLook(); renderBeauty(); });
-  if (k === 'font') return choose(T('beauty.font'), FONT(), look.font, v => { look.font = v; saveLook(); renderBeauty(); });
   if (k === 'wall') return choose(T('beauty.wall'), WALL(), look.wall && look.wall !== 'room' ? 'photo' : look.wall, v => { if (v === 'photo') $('wallFile').click(); else { look.wall = v; saveLook(); renderBeauty(); } });
   if (k === 'rate') return choose(T('voice.rate'), RATES(), String(look.rate), v => { look.rate = Number(v); saveLook(); renderVoice(); });
   if (k === 'pronoun') return choose(T('settings.pronoun'), PRON(), M.pronouns().raw || 'he/him', async v => { await M.setPronouns(v); renderSettings(); });
@@ -2551,7 +3193,7 @@ $('pickAvatar').onclick = () => $('avatarFile').click();
 $('avatarFile').onchange = async e => { const f = e.target.files[0]; e.target.value = ''; if (f) { await M.setAvatar(f); renderBeauty(); toast(T('beauty.avatar.done')); } };
 $('wallFile').onchange = e => {
   const f = e.target.files[0]; e.target.value = ''; if (!f) return;
-  // shrink to phone size so it fits in the browser's storage
+  
   const img = new Image(); img.onload = () => {
     const k = Math.min(1, 1200 / Math.max(img.width, img.height)), c = document.createElement('canvas');
     c.width = img.width * k; c.height = img.height * k; c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
@@ -2559,17 +3201,17 @@ $('wallFile').onchange = e => {
   }; img.src = URL.createObjectURL(f);
 };
 
-// ---------- 美化包, the 广场's items (ModuPlaza) ----------
-// A saved look goes out as one file, a file comes back in, and an install can be undone.
-// The file comes in through the importer (搬家's own reader) and is checked by ModuPlaza; nothing here reads a format.
-// The pack goes on through ModuLook as a saved look does, so her CSS is cleaned and kept readable, and safe mode leaves it out.
+
+
+
+
 const packLang = m => (m && (m.zh || m.en || Object.values(m)[0])) || '';
 const packNow = () => { const o = {}; for (const k of L.LOOK_FIELDS) o[k] = look[k]; return o; };
-// the Modu running here, for min_modu (the core reads no page: it is passed in)
+
 const packModu = () => { const m = document.querySelector('meta[name="modu-version"]'); return m ? m.content : ''; };
-// the fields ModuLook gives back go on as 美化 puts a saved look on
+
 function packWear(f){ Object.assign(look, f); saveLook(); renderBeauty(); }
-// a big wallpaper is shrunk to phone size on the way in, before the pack is saved or worn (ModuPlaza calls it as `fit`)
+
 function packShrink(src){
   return new Promise(res => { const img = new Image(); img.onload = () => {
     const k = Math.min(1, 1200 / Math.max(img.width, img.height)), c = document.createElement('canvas');
@@ -2577,19 +3219,19 @@ function packShrink(src){
     res(c.toDataURL('image/jpeg', .82)); }; img.onerror = () => res(''); img.src = src; });
 }
 const packOpts = extra => Object.assign({ lookApi: L, modu: packModu(), current: packNow(), apply: packWear, fit: packShrink, beforeName: T('beauty.pack.before') }, extra || {});
-// the 开发中 row for 导入美化包 gives way to the real one in 我的外观
+
 { const soon = document.querySelector('#s-beauty [data-soon="pack"]'); if (PK && soon) soon.style.display = 'none'; }
 function packPick(){
-  // no `accept`: Chinese phone browsers grey out a .json or a .modu.json.txt in the picker (as 导入备份)
+  
   const inp = document.createElement('input'); inp.type = 'file'; inp.hidden = true;
   inp.onchange = () => { const f = inp.files && inp.files[0]; inp.remove(); if (f) packIn(f); };
   document.body.appendChild(inp); inp.click();
 }
-// why a file cannot go on, in her words (a reason with no line of its own: 读不出来)
+
 const packWhy = k => ('beauty.pack.bad.' + k) in WORDS ? T('beauty.pack.bad.' + k) : T('beauty.pack.bad.other');
-// 美化包 files come in through the importer's file-kind hook (stageImport.addKind), so 搬家 and 导入美化包 read them the
-// same way: an item file is staged as a look (its label checked by ModuPlaza), never as a card, a chat or "unknown".
-// 搬家's yes opens the same install sheet as 导入美化包.
+
+
+
 if (PK && typeof M.stageImport === 'function' && typeof M.stageImport.addKind === 'function'){
   M.stageImport.addKind({ kind: 'look',
     match: async p => PK.isItem(await p.json()),
@@ -2600,16 +3242,20 @@ if (PK && typeof M.stageImport === 'function' && typeof M.stageImport.addKind ==
       const name = packLang(item.title);
       return { title: T('beauty.pack.item', { name }), lines: [T('beauty.pack.by', { author: item.author })], data: item };
     },
-    apply: async item => {
+    
+    
+    
+    apply: async (item, opts) => {
       const c = PK.check(item, { modu: packModu() });
       if (!c.ok) throw Object.assign(new Error(packWhy(c.why[0])), { code: c.why[0] });
-      const r = await packAsk(item, c);
+      const how = opts && opts.how, name = packLang(item.title);
+      const r = how && how.seen === true ? await packDirect(item, how.wear !== false, how.from) : await packAsk(item, c);
       if (!r.installed) throw Object.assign(new Error(r.said || T('beauty.pack.notnow')), { code: 'not-now' });
-      return { lines: [T('beauty.pack.done', { name: packLang(item.title) })] };
+      return { lines: [r.worn === false ? T('beauty.packs.added', { name }) : r.cut ? T('beauty.pack.done.cut', { name, n: r.cut }) : T('beauty.pack.done', { name })] };
     },
   });
 }
-// 导入美化包: the importer stages the file; a look it took is in staged.items, a look it refused in the failure's list
+
 async function packStage(f){
   let st;
   try { st = await M.stageImport([f]); }
@@ -2627,7 +3273,7 @@ async function packIn(f){
   if (!c.ok) return packRefused(c.why);
   packAsk(item, c);
 }
-// the 正在读 toast goes as soon as there is an answer (it would sit over the sheet's heading)
+
 const packQuiet = () => { clearTimeout(toast.t); $('toast').classList.remove('show'); };
 function packRefused(why){
   packQuiet();
@@ -2635,8 +3281,8 @@ function packRefused(why){
   sheet(`<h3>${esc(T('beauty.pack.bad'))}</h3><p class="packwhy" id="packWhy">${esc(first[0])}</p>${first.length > 1 ? `<p class="packmore">${esc(T('beauty.pack.bad.more', { n: first.length - 1 }))}</p>` : ''}
     <button class="btn2" data-close>${esc(T('ok'))}</button>`);
 }
-// a sheet that answers: → the value of the button she tapped, or null when it went any other way (the system back, the
-// scrim, another sheet in its place), so a caller waiting on it never waits for ever
+
+
 function packSheet(html, buttons){
   return new Promise(resolve => {
     let done = false, first = null;
@@ -2646,10 +3292,10 @@ function packSheet(html, buttons){
     obs.observe($('scrim'), { attributes: true, attributeFilter: ['class'] }); obs.observe($('sheet'), { childList: true });
   });
 }
-// the install sheet, the same from 导入美化包 and from 搬家 → Promise<{ installed, said }>
+
 async function packAsk(item, c){
   packQuiet();
-  await packSettle();   // a trial still running ends first (its pack comes off): one trial, one bar, never under this sheet
+  await packSettle();   
   const name = packLang(item.title), p = item.package || {}, f = PK.lookFields(p);
   const shot = c.preview ? item.preview : p.wall && f.wall === p.wall ? p.wall : `skins/${f.skin}.webp`;
   const v = await packSheet(`<h3>${esc(T('beauty.pack.ask'))}</h3>
@@ -2662,51 +3308,78 @@ async function packAsk(item, c){
   if (v !== 'go'){ if (v === 'no') closeSheet(); return { installed: false, said: T('beauty.pack.notnow') }; }
   return packPut(item, name, false);
 }
-// on her yes: install; 我的外观 full → she is asked which saved looks it would push out; storage full or the record not
-// written → her look is back as it was and she is told so in plain words
-async function packPut(item, name, dropOldest){
+
+
+
+
+
+
+
+function packPut(item, name, dropOldest, o = {}){
+  if (partLightItem(item)) return partDirect(item, true, o.from || { source: 'file', way: 'file' });
+  return packHeld(() => packPutIn(item, name, dropOldest, o));
+}
+async function packPutIn(item, name, dropOldest, o){
   const p = item.package || {};
+  if (o.before === undefined){
+    const w = packWornNow(), kept = packKept();
+    const wr = w && w.id !== item.id ? await PK.get(w.id).catch(() => null) : null;
+    if (w && w.id !== item.id) await packOff({ keep: !!kept });
+    await packOthersOff(item.id);
+    o = Object.assign({}, o, { before: kept, prev: w && w.id !== item.id && kept ? { id: w.id, before: kept, look: (wr && wr.look) || '' } : null });
+  }
   try {
-    const rec = await PK.install(item, packOpts({ from: { source: 'file', way: 'file' }, packName: name, dropOldest }));
+    const rec = await PK.install(item, packOpts({ from: o.from || { source: 'file', way: 'file' }, packName: name, dropOldest, before: o.before || '' }));
+    packWornSet({ id: item.id, before: rec.before });
     closeSheet();
-    packTrial(item, rec, name, typeof p.css === 'string' && p.css ? (w => w.cut + L.cleanCSS(w.css, { pack: true }).dropped.length)(PK.wornCSS ? PK.wornCSS(p.css) : { css: p.css, cut: 0 }) : 0);   // what the pack rule cut, then what the cleaner dropped
-    return { installed: true };
+    const cut = typeof p.css === 'string' && p.css ? (w => w.cut + L.cleanCSS(w.css, { pack: true }).dropped.length)(PK.wornCSS ? PK.wornCSS(p.css) : { css: p.css, cut: 0 }) : 0;   
+    if (o.trial === false){ renderBeauty(); return { installed: true, worn: true, cut }; }
+    renderBeauty();
+    packTrial(item, rec, name, cut, !!o.soft, o.prev || null);
+    return { installed: true, worn: true, trial: true };
   } catch(err){
     const code = err && err.code;
     if (code === 'room'){
       const v = await packSheet(`<h3>${esc(T('beauty.pack.room.title'))}</h3><p id="packRoom">${esc(T('beauty.pack.room', { max: L.MAX_LOOKS || 20, names: err.drop.map(s => s.name || T('beauty.saved.unnamed')).join('、') }))}</p>
         <button class="btn" id="packRoomGo">${esc(T('beauty.pack.room.go'))}</button><button class="btn2" id="packRoomNo">${esc(T('beauty.pack.no'))}</button>`, { '#packRoomGo': 'go', '#packRoomNo': 'no' });
-      if (v === 'go') return packPut(item, name, true);
+      if (v === 'go') return packPut(item, name, true, o);
       if (v === 'no') closeSheet();
+      if (o.prev) await packReWear(o.prev);   
       return { installed: false, said: T('beauty.pack.notnow') };
     }
+    if (o.prev) await packReWear(o.prev);
     if (code === 'full' || code === 'store'){ closeSheet(); const said = T('beauty.pack.' + code); toast(said); return { installed: false, said }; }
     const why = (err && err.why) || ['other']; packRefused(why);
     return { installed: false, said: packWhy(why[0]) };
   }
 }
-// ---- right after it goes on, the pack is on trial ----
-// A pack could cover the screen or hide the sheets (its CSS reaches everything inside the phone). So the question
-// 保留 / 撤销 is asked in a bar outside the phone, in its own shadow root, which no pack's CSS can select (every rule of a
-// pack is put under .phone) and which is the last thing on the page, above anything inside the phone. Without her 保留
-// the pack comes off by itself after PACK_TRIAL seconds, and also after a reload (the trial is kept in this browser).
-// 30 s, and the bar says so in words with the seconds counting down
+
+
+
+
+
+
 const PACK_TRIAL = 30, PACK_PENDING = 'modu-pack-pending';
-// The seconds left are drawn by CSS from the same animation that ends the trial: a registered custom property counts
-// PACK_TRIAL → 0 in whole steps beside the bar that empties, on one element, so the number shown is the clock that takes
-// the pack off. Registered once for the page (a pack's rules sit under .phone and cannot reach the shadow root's own).
-// An engine without CSS.registerProperty shows the line without a number.
+
+
+
+
 const PACK_COUNT = (() => { try { if (!(window.CSS && CSS.registerProperty)) return false;
   for (const [name, syntax] of [['--modu-pack-left', '<number>'], ['--modu-pack-s', '<integer>']])
     try { CSS.registerProperty({ name, syntax, inherits: true, initialValue: '0' }); } catch(e){ if (!(e && e.name === 'InvalidModificationError')) throw e; }
   return true; } catch { return false; } })();
-// one trial at a time: a new install first settles the one still running (its pack comes off, as if its time ran out),
-// so no second timer is left behind and no second bar lies over the next install sheet
+
+
 let packLive = null;
 async function packSettle(){ const t = packLive; if (t) await t.end('auto', true); }
-function packTrial(item, rec, name, cut){
+
+
+
+
+
+function packTrial(item, rec, name, cut, soft, prev, parts){
   if (packLive) packLive.end('auto', true);
-  try { localStorage.setItem(PACK_PENDING, JSON.stringify({ id: item.id, before: rec.before, look: rec.look })); } catch {}
+  try { localStorage.setItem(PACK_PENDING, JSON.stringify(parts ? { id: item.id, parts } : { id: item.id, before: rec.before, look: rec.look, soft: !!soft, prev: prev || null })); } catch {}
   const old = document.getElementById('modu-pack-keep'); if (old) old.remove();
   const host = document.createElement('div'); host.id = 'modu-pack-keep';
   host.style.cssText = 'position:fixed;inset:auto 0 0 0;z-index:2147483647;display:block';
@@ -2724,12 +3397,12 @@ function packTrial(item, rec, name, cut){
     p.count{font-size:14px;color:#faf8f5} .n{font-weight:700;font-variant-numeric:tabular-nums}
     .sr{position:absolute;width:1px;height:1px;margin:-1px;padding:0;border:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
     ${PACK_COUNT
-      // one element, one start: the bar's width, the number and the line near the end all run on .bar's animations
+      
       ? `.bar{animation:modu-pack-drain ${PACK_TRIAL}s linear forwards,modu-pack-count ${PACK_TRIAL}s steps(${PACK_TRIAL},end) forwards,modu-pack-soon ${PACK_TRIAL - 10}s linear forwards}
     .left i{transform:scaleX(var(--modu-pack-left))} .n{counter-reset:modu-pack-s var(--modu-pack-s)} .n::before{content:counter(modu-pack-s)}
     @keyframes modu-pack-drain{from{--modu-pack-left:1}to{--modu-pack-left:0}}
     @keyframes modu-pack-count{from{--modu-pack-s:${PACK_TRIAL}}to{--modu-pack-s:0}}`
-      // without registered properties: the line that empties is the bar's own transform animation, and its end ends the trial
+      
       : `.bar{animation:modu-pack-soon ${PACK_TRIAL - 10}s linear forwards} .left i{animation:modu-pack-bar ${PACK_TRIAL}s linear forwards}
     @keyframes modu-pack-bar{from{transform:scaleX(1)}to{transform:scaleX(0)}}`}
     @keyframes modu-pack-soon{from{outline-color:transparent}to{outline-color:transparent}}</style>
@@ -2738,31 +3411,45 @@ function packTrial(item, rec, name, cut){
     <p class="sr" id="packSay" role="status" aria-live="polite"></p>
     <div class="left" aria-hidden="true"><i id="packLeft"></i></div><div class="row"><button id="packUndo">${esc(T('beauty.pack.undo'))}</button><button id="packKeep">${esc(T('beauty.pack.keep'))}</button></div></div>`;
   document.body.appendChild(host);
-  // the time left is drawn by CSS (no timer of the page's own): the bar empties and the seconds count down on .bar's own
-  // animations, and the end of modu-pack-drain ends the trial, so the number she sees is the clock that takes the pack off.
-  // A screen reader hears the time at the start and once more 10 s before the end (modu-pack-soon), never every second:
-  // the live line is put in empty and filled on the next frame, since a region inserted with its text is seldom read.
-  // The one clock's beat (ModuCore.clock, every 10 s) is the backstop when the animation does not run (a hidden tab, an
-  // engine that skips it). It reads the time left from the animation itself, so it never ends the trial before the
-  // number she sees reaches the end; only an animation whose time does not move at all is ended by the clock, two beats late.
+  
+  
+  
+  
+  
+  
+  
   let over = false;
   const startedAt = M.now ? M.now().getTime() : Date.now();
   const stop = () => {
     over = true; if (offBeat) offBeat(); host.remove();
     if (packLive === me) packLive = null;
-    // the pending trial is this one's only when its id says so
+    
     try { const p = JSON.parse(localStorage.getItem(PACK_PENDING) || 'null'); if (p && p.id === item.id) localStorage.removeItem(PACK_PENDING); } catch {}
   };
-  // how: 'keep' (her 保留), 'undo' (her 撤销: the pack is forgotten), 'auto' (time ran out, or another install came:
-  // the pack stays as a saved look in 我的外观, and unless quiet a sheet says so)
-  const end = async (how, quiet) => {
+  
+  
+  const end = (how, quiet) => packHeld(() => endIn(how, quiet));   
+  const endIn = async (how, quiet) => {
     if (over) return; stop();
-    if (how === 'keep') return toast(T('beauty.pack.kept', { name }));
-    const r = await PK.remove(item.id, packOpts({ forget: how === 'undo' }));
+    if (how === 'keep'){ packTrust(item, true); return toast(T('beauty.pack.kept', { name })); }
+    if (parts){ partUndo(parts); renderBeauty(); if (!quiet) toast(T('beauty.parts.trial.off', { name })); return; }
+    
+    
+    const w = packWornNow(), mineW = !!(w && w.id === item.id), back = !!(prev && mineW);
+    if (mineW) await packOff({ keep: back });
+    if (soft){
+      if (back) await packReWear(prev);
+      renderBeauty();
+      if (!quiet) toast(T('beauty.packs.trial.off', { name }));
+      return;
+    }
+    const r = await PK.remove(item.id, packOpts(mineW ? { forget: how === 'undo', current: {} } : { forget: how === 'undo' }));
+    if (back) await packReWear(prev);
+    const restored = mineW || r.restored;
     renderBeauty();
     if (quiet) return;
-    if (how === 'auto' && r.restored) sheet(`<h3>${esc(T('beauty.pack.undone.auto'))}</h3><p id="packAuto">${esc(T('beauty.pack.undone.auto.kept', { name, n: PACK_TRIAL }))}</p><button class="btn" data-close>${esc(T('ok'))}</button>`);
-    else toast(T(r.restored ? 'beauty.pack.undone' : 'beauty.pack.undone.kept'));
+    if (how === 'auto' && restored) sheet(`<h3>${esc(T('beauty.pack.undone.auto'))}</h3><p id="packAuto">${esc(T('beauty.pack.undone.auto.kept', { name, n: PACK_TRIAL }))}</p><button class="btn" data-close>${esc(T('ok'))}</button>`);
+    else toast(T(restored ? 'beauty.pack.undone' : 'beauty.pack.undone.kept'));
   };
   const me = { id: item.id, end };
   packLive = me;
@@ -2772,7 +3459,7 @@ function packTrial(item, rec, name, cut){
     if (e.animationName === 'modu-pack-drain') end('auto');
     else if (e.animationName === 'modu-pack-soon' && !over) say.textContent = T('beauty.pack.trial.soon', { n: 10 });
   });
-  // the fallback's line that empties is the bar's own animation on its inner line
+  
   root.getElementById('packLeft').addEventListener('animationend', e => { if (e.animationName === 'modu-pack-bar') end('auto'); });
   const say = root.getElementById('packSay');
   (window.requestAnimationFrame || (f => setTimeout(f, 16)))(() => { if (!over && !say.textContent) say.textContent = T('beauty.pack.trial.on', { name }) + ' ' + T('beauty.pack.trial.left', { n: PACK_TRIAL }); });
@@ -2786,17 +3473,31 @@ function packTrial(item, rec, name, cut){
   root.getElementById('packKeep').onclick = () => end('keep');
   root.getElementById('packUndo').onclick = () => end('undo');
 }
-// a trial the page did not see end (she reloaded, or the phone closed the tab): the pack comes off now, before anything draws
+
 (function packTrialLeft(){
   let p = null; try { p = JSON.parse(localStorage.getItem(PACK_PENDING) || 'null'); } catch {}
   if (!p || !PK) return;
   try { localStorage.removeItem(PACK_PENDING); } catch {}
-  const f = p.before && L.useLookSnapshot(p.before);
+  
+  if (p.parts){ partUndo(p.parts); return; }
+  
+  
+  
+  const pv = p.prev && typeof p.prev.id === 'string' && p.prev.look && L.getLookSnapshot(p.prev.look) ? p.prev : null;
+  const w = packWornNow(), mine = !!(w && w.id === p.id);
+  let f = null;
+  if (pv){ f = L.useLookSnapshot(pv.look); packWornSet({ id: pv.id, before: pv.before }); }
+  else {
+    const b = (mine && w.before) || p.before;
+    f = b && L.useLookSnapshot(b);
+    if (b) L.removeLookSnapshot(b);
+    if (mine) packWornSet(null);
+  }
   if (f){ Object.assign(look, f); saveLook(); }
-  if (p.before) L.removeLookSnapshot(p.before);
-  // the pack itself stays a saved look in 我的外观, as when the trial's time runs out (only her own 撤销 forgets it)
-  // its record goes too (the pack is no longer the look in use, so only the record is removed)
-  setTimeout(() => { PK.remove(p.id, packOpts()).catch(() => {}); }, 0);
+  setTimeout(() => {
+    (p.soft ? PK.setOn(p.id, false, packOpts({ current: {} })) : PK.remove(p.id, packOpts({ current: {} }))).catch(() => {})
+      .then(() => pv ? PK.setOn(pv.id, true, packOpts({ before: pv.before })).catch(() => {}) : null);
+  }, 0);
 })();
 function packExportSheet(s){
   const me = (M.herProfile && M.herProfile().name) || '';
@@ -2821,10 +3522,323 @@ function packExportSheet(s){
   });
 }
 
-// ---------- 设置 ----------
-// a preset that came with his card is the card's settings: one read-only line with its size, no block names
-// (they can name what is meant to stay hidden). Only a preset she added herself (搬家, later) lists its blocks with
-// switches. Modu's own default preset is not listed.
+
+
+
+
+
+
+
+
+
+function packWornNow(){ try { const v = JSON.parse(localStorage.getItem('modu-pack-worn') || 'null'); return v && typeof v.id === 'string' && v.id ? { id: v.id, before: typeof v.before === 'string' ? v.before : '' } : null; } catch { return null; } }
+function packWornSet(v){ try { if (v) localStorage.setItem('modu-pack-worn', JSON.stringify({ id: v.id, before: v.before || '' })); else localStorage.removeItem('modu-pack-worn'); } catch {} }
+const packRecs = async () => { if (!PK) return []; try { return (await PK.installed()).filter(r => r && r.item && r.item.kind === 'look'); } catch { return []; } };
+const packWorn = r => { const w = packWornNow(); return !!(w && r && r.item && r.item.id === w.id); };
+const packCssOn = () => !!packWornNow();
+const packName = r => packLang(r.item.title) || r.item.id;
+
+
+const packOurs = item => { if (!/^modu\./.test(String(item && item.id))) return false; try { return !!PK.check(item, { modu: packModu() }).ok; } catch { return false; } };
+
+
+
+
+const PACK_KEPT = 'modu-pack-kept';
+const packKeptKey = item => String(item && item.id) + '@' + String(item && item.fingerprint);
+function packKeptList(){ try { const v = JSON.parse(localStorage.getItem(PACK_KEPT) || '[]'); return Array.isArray(v) ? v.filter(x => typeof x === 'string') : []; } catch { return []; } }
+const packTrusted = item => packKeptList().includes(packKeptKey(item));
+function packTrust(item, on){
+  const k = packKeptKey(item), id = String(item && item.id) + '@';
+  const list = packKeptList().filter(x => !x.startsWith(id));   
+  if (on) list.push(k);
+  try { if (list.length) localStorage.setItem(PACK_KEPT, JSON.stringify(list.slice(-200))); else localStorage.removeItem(PACK_KEPT); } catch {}
+}
+
+
+
+
+
+
+
+
+const PACK_UNKNOWN = '?pack';
+let packGateHold = 0, packGateT = 0;
+
+async function packHeld(fn){ packGateHold++; try { return await fn(); } finally { packGateHold--; if (!packGateHold) packGateSoon(); } }
+const packCssOf = r => { try { return PK.wornCSS ? PK.wornCSS((r.item.package || {}).css || '').css : (r.item.package || {}).css || ''; } catch { return ''; } };
+function packOfCss(uc, recs){
+  if (uc.packId){ const r = recs.find(x => x.item.id === uc.packId || String(x.item.id).replace(/\./g, '_') === uc.packId); if (r) return r; }   
+  const own = r => packCssOf(r) === uc.css || (s => !!s && s.css === uc.css)(r.look && L.getLookSnapshot(r.look));
+  const w = packWornNow(), wr = w && recs.find(x => x.item.id === w.id);
+  return wr && own(wr) ? wr : recs.find(own) || null;
+}
+
+let packGating = false, packGateAgain = false;
+function packGateSoon(){
+  if (packGateT || !PK) return;
+  packGateT = setTimeout(() => {
+    packGateT = 0;
+    if (packGating){ packGateAgain = true; return; }
+    packGating = true;
+    packGate().catch(e => console.error('美化包: gate', e)).finally(() => { packGating = false; if (packGateAgain){ packGateAgain = false; packGateSoon(); } });
+  }, 0);
+}
+async function packGate(){
+  if (!PK || SAFE || packGateHold || packLive) return;
+  try { if (localStorage.getItem(PACK_PENDING)) return; } catch {}   
+  
+  const uc = L.userCSS(); if (!uc.on || !uc.pack || !uc.css.trim()) return partGate();
+  const recs = await packRecs();
+  const now = L.userCSS();
+  if (packGateHold || packLive || now.css !== uc.css || !now.pack || !now.on) return;
+  const r = packOfCss(now, recs);
+  if (!r && !recs.length) return;   
+  if (r && (packOurs(r.item) || packTrusted(r.item))) return partGate();
+  const item = r ? r.item : { id: PACK_UNKNOWN }, name = r ? packName(r) : T('beauty.saved.unnamed');
+  const w = packWornNow(), before = w && w.before && L.getLookSnapshot(w.before) ? w.before : '';
+  packWornSet({ id: item.id, before });
+  renderBeauty();
+  packTrial(item, { before, look: (r && r.look) || '' }, name, 0, true, null);
+}
+if (PK && L && typeof L.onApply === 'function') L.onApply(packGateSoon);
+packGateSoon();   
+if (PK) M.on((ev, d) => { if (ev === 'records' && d && d.owner === 'her') packGateSoon(); });   
+
+const packKept = () => { const w = packWornNow(); return w && w.before && L.getLookSnapshot(w.before) ? w.before : ''; };
+
+
+function packAdopt(recs){
+  if (packWornNow()) return;
+  const uc = L.userCSS(); if (!uc.on || !uc.pack || !uc.css.trim()) return;
+  const r = recs.find(x => x.on !== false && x.look && (s => !!s && (s.css || '') === uc.css)(L.getLookSnapshot(x.look)));
+  if (r) packWornSet({ id: r.item.id, before: r.before && L.getLookSnapshot(r.before) ? r.before : '' });
+}
+
+
+function packRestore(id, keep){
+  const f = id && L.useLookSnapshot(id);
+  if (f){ Object.assign(look, f); if (SAFE){ writeLocal('modu-look', Object.assign(readLocal('modu-look'), f)); } saveLook(); }
+  if (id && !keep) L.removeLookSnapshot(id);
+  return !!f;
+}
+
+
+function packOff(o){ return packHeld(() => packOffIn(o)); }   
+async function packOffIn(o){
+  const w = packWornNow(); if (!w) return false;
+  const rec = PK ? await PK.get(w.id).catch(() => null) : null;
+  
+  if (rec && rec.on !== false){ try { await PK.setOn(w.id, false, packOpts({ current: {} })); } catch(e){ console.error('美化包: not switched off', e); } }
+  
+  
+  if (o && o.keep){ packWornSet(null); return true; }
+  const back = packRestore(w.before, false);
+  
+  if (!back && L.userCSS().pack) L.setUserCSS('');
+  packWornSet(null);
+  return true;
+}
+
+async function packReWear(prev){
+  const rec = PK ? await PK.get(prev.id).catch(() => null) : null;
+  
+  if (!rec || !L.getLookSnapshot(prev.before)){ if (!packRestore(prev.before) && L.userCSS().pack) L.setUserCSS(''); return false; }
+  try {
+    if (rec.on !== false) await PK.setOn(prev.id, false, packOpts({ current: {} }));
+    await PK.setOn(prev.id, true, packOpts({ before: prev.before }));
+    packWornSet({ id: prev.id, before: prev.before });
+    return true;
+  } catch(e){
+    
+    console.error('美化包: not put back on', e);
+    const f = rec.look && L.useLookSnapshot(rec.look);
+    if (f){ Object.assign(look, f); saveLook(); packWornSet({ id: prev.id, before: prev.before }); return true; }
+    packRestore(prev.before); return false;
+  }
+}
+
+async function packOthersOff(id){
+  for (const r of await packRecs()) if (r.on !== false && r.item.id !== id){ try { await PK.setOn(r.item.id, false, packOpts({ current: {} })); } catch {} }
+}
+
+const packShots = new Map();
+const PK_PIC = /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/]+={0,2}$/;
+function packShot(r){
+  const k = r.item.id + '@' + r.item.fingerprint;
+  if (!packShots.has(k)){
+    let n = null;
+    if (typeof r.item.preview === 'string' && PK_PIC.test(r.item.preview) && r.item.preview.length < 400000){ n = document.createElement('div'); n.className = 'pkpic'; n.style.backgroundImage = `url("${r.item.preview}")`; }
+    
+    else { n = document.createElement('div'); n.className = 'pkpic pkname'; n.textContent = [...packName(r)][0] || '·'; }
+    packShots.set(k, n);
+  }
+  return packShots.get(k);
+}
+let packTilesSeq = 0;
+async function packTiles(){
+  const my = ++packTilesSeq, recs = await packRecs();
+  if (my !== packTilesSeq) return;
+  const box = $('looks'); if (!box) return;
+  packAdopt(recs);
+  const x = box.scrollLeft;   
+  box.querySelectorAll('[data-pack]').forEach(n => n.remove());
+  const w = packWornNow();
+  if (w) box.querySelectorAll('[data-skin].on').forEach(n => n.classList.remove('on'));
+  for (const r of recs){
+    if (partLight(r)) continue;   
+    const on = !!(w && w.id === r.item.id);
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'look' + (on ? ' on' : ''); b.dataset.pack = r.item.id;
+    const shot = document.createElement('div'); shot.className = 'shot pk'; const pv = packShot(r); if (pv) shot.appendChild(pv);
+    const name = document.createElement('span'); name.textContent = packName(r);
+    b.append(shot, name);
+    
+    b.onclick = () => on || SAFE ? packSheetOf(r) : packWearRec(r);
+    box.appendChild(b);
+  }
+  box.scrollLeft = x;
+  
+  let m = $('packsManage');
+  if (!m){ m = document.createElement('div'); m.className = 'group packs-manage'; m.id = 'packsManage'; box.insertAdjacentElement('afterend', m); }
+  m.hidden = !recs.length;
+  m.innerHTML = recs.length ? `<button class="opt" id="packsOpen" type="button"><span>${esc(T('beauty.packs'))}</span><span class="val">${esc(T('beauty.packs.n', { n: recs.length }))} ›</span></button>` : '';
+  const op = $('packsOpen'); if (op) op.onclick = packList;
+}
+function packList(){
+  packRecs().then(recs => sheet(`<h3>${esc(T('beauty.packs'))}</h3><div class="group" id="packsList">${recs.map(r => `<button class="opt" type="button" data-pk="${esc(r.item.id)}"><span>${esc(packName(r))}</span><span class="val">${packWorn(r) ? esc(T('beauty.saved.current')) + ' ' : ''}›</span></button>`).join('')}</div>
+    <button class="btn2" data-close>${esc(T('ok'))}</button>`, el => {
+    el.querySelectorAll('[data-pk]').forEach(b => b.onclick = () => { const r = recs.find(x => x.item.id === b.dataset.pk); if (r) packSheetOf(r); });
+  }));
+}
+
+function packSheetOf(r){
+  const worn = packWorn(r), name = packName(r);
+  sheet(`<h3 id="packOneName"></h3><p id="packOneBy"></p><p id="packOneWords"></p><p class="packterms" id="packOneTerms"></p><p class="packterms" id="packOneFont"></p>
+    ${worn ? `<button class="btn" id="packOneBack">${esc(T('beauty.packs.back'))}</button>` : SAFE ? '' : `<button class="btn" id="packOneWear">${esc(T('beauty.packs.wear'))}</button>`}
+    <button class="btn2" id="packOneRm">${esc(T('beauty.packs.remove'))}</button><button class="btn2" data-close>${esc(T('cancel'))}</button>`, el => {
+    
+    el.querySelector('#packOneName').textContent = name;
+    
+    el.querySelector('#packOneBy').textContent = T('beauty.pack.by', { author: r.item.author }) + (packOurs(r.item) ? '' : ' · ' + T('beauty.pack.notours'));
+    el.querySelector('#packOneTerms').textContent = T('beauty.pack.terms', { terms: r.item.terms });
+    
+    
+    el.querySelector('#packOneWords').textContent = packLang(r.item.words);
+    const fo = r.item.package && r.item.package.font;
+    if (fo && typeof fo === 'object') el.querySelector('#packOneFont').textContent = T('beauty.fonts.credit', { original: String(fo.original || fo.name || ''), makers: String(fo.makers || r.item.author || ''),
+      licence: fo.licence === 'OFL-1.1' ? 'SIL OFL 1.1' : String(fo.licence || ''), size: partMB(Number(r.item.size) || 0) });
+    const bk = el.querySelector('#packOneBack'); if (bk) bk.onclick = async () => { closeSheet(); await packSettle(); await packOff(); renderBeauty(); toast(T('beauty.packs.back.done', { name: T('beauty.skin.' + look.skin) })); };
+    const wr = el.querySelector('#packOneWear'); if (wr) wr.onclick = () => { closeSheet(); if (partLight(r)) partWear(r, partsOfRec(r)); else packWearRec(r); };
+    el.querySelector('#packOneRm').onclick = async () => {
+      closeSheet();
+      if (!(await packGoneOk(r))) return;   
+      try {
+        await packSettle();
+        partForget(r);   
+        const was = packWorn(r) && await packOff();   
+        await PK.remove(r.item.id, packOpts({ forget: true, current: {} }));
+        packTrust(r.item, false);
+        renderBeauty(); toast(T(was ? 'beauty.packs.removed.back' : 'beauty.packs.removed', { name }));
+      } catch { toast(T('beauty.packs.bad')); }
+    };
+  });
+}
+
+
+async function packGoneOk(r){
+  let gone = false;
+  try {
+    const src = packOurs(r.item) && (await PK.sources()).find(x => x && x.builtIn), v = src && PK.view(src);
+    gone = !!(v && !v.entries.some(e => !e.removed && e.line && e.line.id === r.item.id));
+  } catch {}
+  if (!gone) return true;
+  const ans = await packSheet(`<h3 id="packGoneAsk">${esc(T('beauty.packs.gone.ask', { name: packName(r) }))}</h3><p id="packGoneWhy">${esc(T('beauty.packs.gone.why'))}</p>
+    <button class="btn" id="packGoneGo">${esc(T('beauty.packs.remove'))}</button><button class="btn2" id="packGoneNo">${esc(T('cancel'))}</button>`, { '#packGoneGo': 'go', '#packGoneNo': 'no' });
+  closeSheet();
+  return ans === 'go';
+}
+
+
+function packUseOnTrial(s, r, trial){ return packHeld(async () => {
+  await packSettle();
+  if (trial && r && r.look === s.id) return packWearRecIn(r);   
+  let before = packKept(), made = '';
+  const prevW = packWornNow(), prevR = prevW && PK.get ? await PK.get(prevW.id).catch(() => null) : null;
+  const prev = prevW && before ? { id: prevW.id, before, look: (prevR && prevR.look) || '' } : null;
+  if (prevW) await packOffIn({ keep: !!before });
+  if (!before){
+    const sn = L.saveLookSnapshot(T('beauty.pack.before'), packNow());
+    if (sn) before = made = sn.id;
+    else if (trial){ renderBeauty(); return toast(T('beauty.pack.full')); }   
+    else { const f0 = L.useLookSnapshot(s.id); if (f0){ Object.assign(look, f0); saveLook(); } renderBeauty(); return toast(T('beauty.saved.used')); }   
+  }
+  const f = L.useLookSnapshot(s.id);
+  if (!f){ if (made) L.removeLookSnapshot(made); renderBeauty(); return; }
+  Object.assign(look, f); saveLook();
+  const item = r ? r.item : { id: PACK_UNKNOWN };
+  packWornSet({ id: item.id, before });
+  if (!trial){ renderBeauty(); return toast(T('beauty.saved.used')); }
+  renderBeauty();
+  packTrial(item, { before, look: (r && r.look) || '' }, r ? packName(r) : (s.name || T('beauty.saved.unnamed')), 0, true, prev);
+}); }
+
+
+
+function packWearRec(r){ return packHeld(() => packWearRecIn(r)); }   
+async function packWearRecIn(r){
+  const name = packName(r), id = r.item.id;
+  if (packWorn(r)) return packSheetOf(r);
+  await packSettle();
+  
+  const rm = await PK.room(r.item, { lookApi: L, before: packKept() }).catch(() => ({ drop: [] }));
+  if (rm.drop && rm.drop.length){
+    const v = await packSheet(`<h3>${esc(T('beauty.pack.room.title'))}</h3><p id="packRoom">${esc(T('beauty.pack.room', { max: L.MAX_LOOKS || 20, names: rm.drop.map(s => s.name || T('beauty.saved.unnamed')).join('、') }))}</p>
+      <button class="btn" id="packRoomGo">${esc(T('beauty.pack.room.go'))}</button><button class="btn2" id="packRoomNo">${esc(T('beauty.pack.no'))}</button>`, { '#packRoomGo': 'go', '#packRoomNo': 'no' });
+    if (v === 'no') closeSheet();
+    if (v !== 'go') return;
+    closeSheet();
+  }
+  const trial = !packOurs(r.item) && !packTrusted(r.item);
+  let before = packKept(), made = '';
+  const prevW = packWornNow(), prevR = prevW ? await PK.get(prevW.id).catch(() => null) : null;
+  const prev = prevW && before ? { id: prevW.id, before, look: (prevR && prevR.look) || '' } : null;
+  if (prevW) await packOff({ keep: !!before });   
+  await packOthersOff(id);
+  if (!before){ const s = L.saveLookSnapshot(T('beauty.pack.before'), packNow()); if (!s){ renderBeauty(); return toast(T('beauty.pack.full')); } before = made = s.id; }
+  let rec = null;
+  try {
+    if (r.on !== false) await PK.setOn(id, false, packOpts({ current: {} }));   
+    rec = await PK.setOn(id, true, packOpts({ packName: name, before }));
+  } catch(e){
+    
+    if (made) L.removeLookSnapshot(made); else if (prev) await packReWear(prev); else if (before) packRestore(before);
+    renderBeauty(); return toast(T(e && e.code === 'full' ? 'beauty.pack.full' : 'beauty.packs.bad'));
+  }
+  packWornSet({ id, before });
+  renderBeauty();
+  if (trial && rec) packTrial(r.item, rec, name, 0, true, prev);
+  else toast(T('beauty.packs.worn', { name }));
+}
+
+async function packDirect(item, wear, from){
+  if (partLightItem(item)) return partDirect(item, wear, from);   
+  const name = packLang(item.title);
+  await packSettle();
+  if (!wear && typeof PK.add === 'function'){   
+    try { await PK.add(item, packOpts({ from })); renderBeauty(); return { installed: true, worn: false }; }
+    catch(e){
+      
+      if (!(e && e.code === 'on')) return { installed: false, said: e && e.code === 'store' ? T('beauty.pack.store') : packWhy(((e && e.why) || ['other'])[0]) };
+    }
+  }
+  
+  return packPut(item, name, false, { trial: !packOurs(item), soft: true, from });
+}
+
+
+
+
+
 function renderPresetBox(){
   const P = M.presetLayer ? M.presetLayer() : null, blocks = P && P.source !== 'default' && P.preset ? P.preset.blocks : [];
   $('presetBox').hidden = !blocks.length; const box = $('presetList'); box.innerHTML = '';
@@ -2838,8 +3852,8 @@ function renderPresetBox(){
     box.appendChild(d);
   }
 }
-// the card's own regex, params (with how many hidden settings, never their names) and contacts, one read-only
-// line each; Modu's defaults are not listed
+
+
 function renderCardBox(){
   const box = $('cardList'), lines = []; box.innerHTML = '';
   const rx = M.regex ? new Set(['prompt', 'display'].map(s => M.regex.layer(s)).filter(l => l.source !== 'default').flatMap(l => l.scripts)).size : 0;
@@ -2856,11 +3870,11 @@ function renderSettings(){
   setAvatars();
   for (const b of document.querySelectorAll('[data-provider]')) b.classList.toggle('on', b.dataset.provider === settings.provider);
   $('customRows').hidden = settings.provider !== 'custom';
-  // an address of a known service saved in another form (an old https://openrouter.ai/api) is saved as the service's own
+  
   const known = settings.provider === 'custom' && M.modelServices.find(x => x.id === M.serviceOf(settings.endpoint));
   if (known && settings.endpoint !== known.endpoint && (!settings.service || settings.service === known.id)){ settings.endpoint = known.endpoint; persist(); }
-  const svc = svcOf(settings);   // the service by name, where to get its key; 地址 only for 自己填
-  // no model yet (a fresh profile on a real hostname): 还没选, and no empty 地址 box until she picks 自己填
+  const svc = svcOf(settings);   
+  
   const none = noModelYet(settings);
   $('vService').textContent = (none ? T('model.svc.none') : svcName(svc)) + ' ›'; $('vServiceHow').textContent = T(none ? 'model.how.none' : 'model.how.' + svc); $('endpointRow').hidden = none || svc !== 'own';
   $('sEndpoint').value = settings.provider === 'custom' ? settings.endpoint : '';
@@ -2869,22 +3883,24 @@ function renderSettings(){
   $('rememberSw').classList.toggle('on', !!settings.remember);
   $('sBridge').value = settings.bridge || ''; $('sWindow').value = settings.window || 40;
   $('vPron').textContent = label(PRON(), M.pronouns().raw || 'he/him') + ' ›';
-  renderPresetBox(); renderCardBox(); renderAppOptsBox();   // 应用: each app's own options (app-options.js)
-  // his card folder and its regex may still be loading just after he moved in: draw the two boxes again once they are read
+  renderPresetBox(); renderCardBox(); renderAppOptsBox();   
+  if (typeof renderSensesBlock === 'function') renderSensesBlock();   
+  if (typeof renderPhotoBlock === 'function') renderPhotoBlock();   
+  
   Promise.resolve(M.cardsRead).then(() => { if (!$('s-settings').hidden){ renderPresetBox(); renderCardBox(); } });
   const c = M.current();
   $('vFolder').textContent = DEMO ? T('settings.chatlog.demo') : !S.writable ? T('settings.chatlog.none') : c && c.where === 'phone' ? T('settings.chatlog.phone') : T('settings.chatlog.folder', { folder: S.folderName });
   $('vMemCount').textContent = T('settings.memory.count', { n: S.memory.length });
   $('vVersion').textContent = T('settings.version', { v: VERSION });
   applyDev();
-  // 本机's token row: only with 本机 chosen, and only when 本机 itself shows (the developer switch)
+  
   $('localRows').hidden = !DEV || settings.provider !== 'local'; $('sToken').value = settings.token || '';
   $('lockSw').classList.toggle('on', Lk.on()); $('lockChange').hidden = !Lk.on();
-  // nobody here: 设置 still opens (model, 锁屏, 导入备份, 关于); his rows and 导出备份 wait for him
+  
   $('himBlock').hidden = !S.name; $('exportBtn').hidden = !S.name;
   if (!S.name){ $('presetBox').hidden = true; $('cardBox').hidden = true; }
 }
-// 锁屏密码: on / off, and a new code typed twice. Stored hashed (lock.js), never as she typed it.
+
 $('lockBtn').onclick = () => { Lk.setOn(!Lk.on()); if (Lk.on()) Lk.markUnlocked(); renderSettings(); toast(T(Lk.on() ? 'settings.lock.turned.on' : 'settings.lock.turned.off')); };
 $('lockChange').onclick = () => sheet(`<h3>${esc(T('settings.lock.change'))}</h3><p>${esc(T('settings.lock.new'))}</p>
   <input type="password" id="lkNew1" inputmode="numeric" maxlength="6" autocomplete="new-password" data-tp="settings.lock.code1">
@@ -2900,23 +3916,23 @@ $('lockChange').onclick = () => sheet(`<h3>${esc(T('settings.lock.change'))}</h3
 });
 function persist(){ M.saveSettings(settings); }
 for (const b of document.querySelectorAll('[data-provider]')) b.onclick = () => {
-  if (b.dataset.provider === settings.provider) return;   // tapping the one already chosen changes nothing
+  if (b.dataset.provider === settings.provider) return;   
   settings.provider = b.dataset.provider;
   if (settings.provider === 'local') Object.assign(settings, { endpoint: M.DEFAULT_SETTINGS.endpoint, model: M.DEFAULT_SETTINGS.model, key:'' });
-  else Object.assign(settings, { service: M.modelServices[0].id, endpoint: M.modelServices[0].endpoint, model:'' });   // OpenRouter first, as most bring
+  else Object.assign(settings, { service: M.modelServices[0].id, endpoint: M.modelServices[0].endpoint, model:'' });   
   persist(); renderSettings(); $('vConn').textContent = '›'; showWhy($('connWhy'), null); showWhy($('fetchWhy'), null); showWhy($('serviceWhy'), null);
 };
-// --- the service by name, its model list, and what went wrong in plain words ------------------------------
-// 设置 → 模型 and 小事用的模型 (app/scheduler.js, through window.ModuModelSetup) share these.
+
+
 function svcName(id){ return T('model.svc.' + (id || 'own')); }
-// which service a setting is: the one she picked, else the one its address is (an older setting has only an address), else 自己填
+
 function svcOf(s){ return (s && s.service) || (s && M.serviceOf(s.endpoint)) || 'own'; }
-// no model yet: nothing saved and no model on this site (askLocal below), 其他模型服务 with no service and no address
+
 function noModelYet(s){ return !!s && s.provider === 'custom' && !s.service && !String(s.endpoint || '').trim(); }
 function pickService(cur, cb){ choose(T('model.svc.pick'), [...M.modelServices.map(x => [x.id, svcName(x.id)]), ['own', svcName('own')]], cur, cb); }
-// she picked a service: its address is filled in (自己填 keeps one she typed); a model name of another service means nothing
-// here, and one service's key never goes to another, so a real change clears the key too. → true when a key
-// was cleared (the line under the row says so)
+
+
+
 function useService(s, id){
   const was = svcOf(s), known = M.modelServices.find(x => x.id === id);
   s.service = id;
@@ -2926,9 +3942,9 @@ function useService(s, id){
   const had = !!String(s.key || '').trim(); s.key = '';
   return had;
 }
-// one line she can act on (words.txt model.err.<code>), and the whole of what the service said, for 复制原文 (never her key)
+
 function errWords(e){
-  if (!(e && e.code)) return String((e && e.message) || e);   // an error with no code (a host's own) says what it says
+  if (!(e && e.code)) return String((e && e.message) || e);   
   const k = 'model.err.' + e.code, w = T(k); return w !== k ? w : String(e.message || e);
 }
 const rawOf = (e, s) => e && (e.detail || e.status) ? [`${T('settings.modelname')}: ${(s && s.model) || ''}`, `${T('settings.endpoint')}: ${M.normEndpoint(s && s.endpoint)}`, e.detail || `HTTP ${e.status}`].join('\n') : '';
@@ -2936,8 +3952,8 @@ async function copyText(t){
   try { await navigator.clipboard.writeText(t); toast(T('model.copied')); return; } catch {}
   sheet(`<h3>${esc(T('model.copy'))}</h3><textarea rows="8" readonly style="font-size:12.5px">${esc(t)}</textarea><button class="btn2" data-close>${esc(T('ok'))}</button>`, el => { const ta = el.querySelector('textarea'); ta.focus(); ta.select(); });
 }
-// what a tap found, kept under its row until the next tap: { text, raw? }. The raw text shows with the developer switch on;
-// 复制原文 is there for everyone, to paste where she asks for help.
+
+
 function showWhy(el, o){
   if (!el) return;
   if (!o){ el.hidden = true; el.textContent = ''; return; }
@@ -2947,8 +3963,8 @@ function showWhy(el, o){
   if (o.raw){ const r = el.querySelector('.raw'); r.textContent = o.raw; r.hidden = !DEV; el.querySelector('.copy').onclick = () => copyText(o.raw); }
 }
 const money = n => n >= 10 ? String(Math.round(n * 10) / 10) : String(Math.round(n * 1000) / 1000);
-// the list as a sheet: a search box (OpenRouter's has several hundred), the first 60 that match, each with its price when the
-// service gives one; a tap is the choice → onPick(model)
+
+
 function modelSheet(list, cur, onPick){
   const priced = list.some(m => m.price);
   sheet(`<h3>${esc(T('model.fetch.title'))}</h3><input type="search" id="mSearch" enterkeyhint="search" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="${esc(T('model.fetch.search'))}">
@@ -2968,7 +3984,7 @@ function modelSheet(list, cur, onPick){
     q.oninput = draw; draw();
   });
 }
-// 拉取模型 for a setting s ({ endpoint, key, model }): val = the row's value span, why = the line under it
+
 async function fetchModels(s, val, why, onPick){
   val.textContent = T('model.fetch.working'); showWhy(why, null);
   let list;
@@ -2978,10 +3994,10 @@ async function fetchModels(s, val, why, onPick){
   if (!list.length) return showWhy(why, { text: T('model.fetch.empty') });
   modelSheet(list, s.model, m => { onPick(m); showWhy(why, { text: T('model.fetch.picked', { model: m.id }) }); });
 }
-// the host of an address ('' for none): a key belongs to one host
+
 function hostOf(u){ try { return new URL(String(u || '')).host.toLowerCase(); } catch { return ''; } }
 window.ModuModelSetup = { svcName, svcOf, pickService, useService, errWords, rawOf, showWhy, fetchModels, hostOf };
-// 用量 (app/scheduler.js) names the model she is on: drawn again when it changes
+
 const usageAgain = () => { if (window.ModuScheduler && ModuScheduler.usingAgain) ModuScheduler.usingAgain(); };
 $('sService').onclick = () => pickService(noModelYet(settings) ? '' : svcOf(settings), id => {
   const cleared = useService(settings, id); persist(); renderSettings(); showWhy($('fetchWhy'), null); usageAgain();
@@ -2990,25 +4006,25 @@ $('sService').onclick = () => pickService(noModelYet(settings) ? '' : svcOf(sett
 $('fetchModels').onclick = () => fetchModels(settings, $('vFetch'), $('fetchWhy'), m => { settings.model = m.id; persist(); $('sModel').value = m.id; usageAgain(); });
 $('sEndpoint').onchange = () => {
   const was = hostOf(settings.endpoint); settings.endpoint = M.normEndpoint($('sEndpoint').value); $('sEndpoint').value = settings.endpoint;
-  // under 自己填, another host (relay A → relay B) never gets A's key
+  
   const cleared = !!(was && hostOf(settings.endpoint) !== was && String(settings.key || '').trim()); if (cleared){ settings.key = ''; $('sKey').value = ''; }
   persist(); if (cleared) showWhy($('serviceWhy'), { text: T('model.key.cleared') });
 };
-$('sModel').onchange = () => { settings.model = $('sModel').value.trim(); persist(); usageAgain(); showWhy($('fetchWhy'), null); };   // the 已选好 X line would no longer be true
+$('sModel').onchange = () => { settings.model = $('sModel').value.trim(); persist(); usageAgain(); showWhy($('fetchWhy'), null); };   
 $('sKey').onchange = () => { settings.key = $('sKey').value; persist(); showWhy($('serviceWhy'), null); };
 $('sToken').onchange = () => { settings.token = $('sToken').value.trim(); persist(); };
 $('sWindow').onchange = () => { settings.window = Number($('sWindow').value) || 40; persist(); };
 $('sBridge').onchange = () => { settings.bridge = $('sBridge').value.trim(); persist(); M.bridgeConnect(settings.bridge); };
-// 记住 off, chosen by her (here or on the first-run sheet), is kept as one plain mark, never her settings: the first-run sheet
-// starts with 记住 on, except for someone who turned it off
-// The mark is the page's own (like modu-dev): the core's prefs are not on its public face, so a host that passes its own
-// prefs keeps her settings there and this mark in the page's localStorage (INTERFACES §10).
+
+
+
+
 const KEEP_OFF = 'modu-remember-off';
 function choseOff(){ try { return localStorage.getItem(KEEP_OFF) === '1'; } catch { return false; } }
 function markKeep(on){ try { if (on) localStorage.removeItem(KEEP_OFF); else localStorage.setItem(KEEP_OFF, '1'); } catch {} }
 $('rememberBtn').onclick = () => { settings.remember = !settings.remember; markKeep(settings.remember); persist(); renderSettings(); };
-// what it found stays under the row in plain words (not a toast cut to 40 characters and gone in 1.8 s),
-// until she taps again; on success it names the model that answered, so she can see which one she is on
+
+
 $('testConn').onclick = async () => {
   const why = $('connWhy');
   $('vConn').textContent = T('settings.test.working'); showWhy(why, null);
@@ -3016,7 +4032,7 @@ $('testConn').onclick = async () => {
     if (settings.provider === 'custom' && !String(settings.model || '').trim()) throw Object.assign(new Error(T('model.err.nomodel')), { code: 'nomodel' });
     await M.testConnection(settings); $('vConn').textContent = T('settings.test.ok');
     showWhy(why, { text: T('model.test.ok', { model: settings.model }) });
-    // with a companion open, also check that his whole card reached the model
+    
     if (M.store.name){
       $('vConn').textContent = T('settings.test.card.working');
       const r = await M.checkCardArrived(settings);
@@ -3027,37 +4043,37 @@ $('testConn').onclick = async () => {
   catch(e){ $('vConn').textContent = T('settings.test.fail'); showWhy(why, { text: errWords(e), raw: rawOf(e, settings) }); }
 };
 
-// --- a model before the first message -------------------------------------------------------------------------------
-// 本机 here. The core's own default is unchanged (DEFAULT_SETTINGS: 本机 at localModelAddress(location)),
-// so any other page on the core keeps it. Modu's page decides what an absent setting means for her: on the PC itself
-// (file:, or plain http on 127.0.0.1 / localhost / [::1]: her own PC) 本机 as always. Anywhere else it asks
-// once, quietly, whether a model server answers at that address (page and model behind one front door, his VM): a non-empty
-// model list from GET …/models (3 s at most), or a 401 / 403 in JSON (a model server that wants its token: her first send
-// says so and 去设置模型 opens 设置) is 'yes', and 本机 stays. Anything else (404, a web page, an empty list, no answer) is 'no':
-// with nothing saved, the page's setting for this visit becomes no model yet (其他模型服务, no address), so nothing is sent
-// and her first message opens the sheet. A server that answers only /chat/completions and not /models cannot be told
-// from a static site without sending her words: it gets the sheet too, and 本机 is one tap away in 设置 (developer switch).
-// Asked at the start when nothing is saved (remember is off: loadSettings marks a saved one), or when a saved 本机 has no
-// token of its own; a saved 'no' keeps what she saved and her first message opens the sheet with a plain line.
+
+
+
+
+
+
+
+
+
+
+
+
 const ON_PC = location.protocol === 'file:' || (location.protocol === 'http:' && /^(127\.0\.0\.1|localhost|\[::1\])$/i.test(location.hostname));
 let localHere = ON_PC ? 'yes' : 'unknown', localAsk = null;
-const localMine = s => !!String((s && s.token) || '').trim();   // a saved 本机 with its own token is her own setup: never second-guessed
+const localMine = s => !!String((s && s.token) || '').trim();   
 function askLocal(){
   if (localAsk) return localAsk;
   const s = { provider:'local', endpoint: M.DEFAULT_SETTINGS.endpoint, token: String(settings.token || '').trim() };
   const late = new Promise(r => setTimeout(() => r('no'), 3000));
   localAsk = Promise.race([Promise.resolve().then(() => M.listModels(s)).then(l => Array.isArray(l) && l.length ? 'yes' : 'no', e => /^HTTP 40[13] \s*[{[]/.test(String((e && e.detail) || '')) ? 'yes' : 'no'), late]).then(v => {
     localHere = v;
-    // nothing saved and no model here: no model yet, for this visit (saved only if she turns 记住 on later)
+    
     if (v === 'no' && !settings.remember && settings.provider === 'local'){ Object.assign(settings, { provider:'custom', endpoint:'', model:'' }); if (current === 'settings') renderSettings(); }
     return v;
   });
   return localAsk;
 }
 if (!ON_PC && settings.provider === 'local' && !localMine(settings)) askLocal();
-// What is still missing before her chat turn can go: '' when nothing is, 'wait' while the quiet ask above is out, else
-// 'local' (a saved 本机 that does not answer here), 'service', 'key' or 'model'. 自己填 may need no key and no model name (a
-// relay of her own that picks one: a saved address with no model was always sent as it is).
+
+
+
 function modelMissing(s){
   if (!s) return '';
   if (s.provider === 'local'){
@@ -3070,9 +4086,9 @@ function modelMissing(s){
   if (!own && !String(s.model || '').trim()) return 'model';
   return '';
 }
-// her message, with no model set up: nothing is sent (no failure, no 消息发送失败). One sheet asks for a model in plain
-// words; what she typed stays in the box and goes as soon as a model answers. Every other send goes on as before.
-let herTurn = 0;   // when her last chat message went to the model: its failure is told in a sheet (modelerror below)
+
+
+let herTurn = 0;   
 const sendGo = $('sendForm').onsubmit;
 $('sendForm').onsubmit = e => {
   const text = $('text').value.trim(), miss = text && current === 'chat' ? modelMissing(settings) : '';
@@ -3082,10 +4098,10 @@ $('sendForm').onsubmit = e => {
   if (text) herTurn = Date.now();
   return sendGo(e);
 };
-// the sheet: 1 a service by name (its address filled in, never shown), 2 its key with where to get one, 3 a model from
-// its list or typed. 连接 asks the model once (测试连接); only an answer saves it. 自己填 and 本机 stay in 设置.
-// What she filled in is kept for this visit (fmDraft, never saved) until a model answers, so the model list, 以后再说 or a
-// closed sheet loses nothing. waiting: she has a message in the box, sent once a model answers.
+
+
+
+
 let fmDraft = null;
 function modelFirst(waiting){
   const name = S.name || '';
@@ -3105,7 +4121,7 @@ function modelFirst(waiting){
     <button class="btn" id="fmGo"></button><button class="btn2" id="fmMore"></button><button class="btn2" data-close></button></div>`, el => {
     const q = id => el.querySelector('#' + id), mine = el.querySelector('.fmodel');
     el.querySelector('h3').textContent = T('first.model.title', { name });
-    // a saved 本机 that does not answer on this site: said first, in plain words
+    
     if (settings.provider === 'local'){ const n = el.querySelector('.fm-note'); n.hidden = false; n.textContent = T('first.model.nolocal', { name }); }
     el.querySelector('.fm-text').textContent = T('first.model.text', { name });
     for (const s of el.querySelectorAll('[data-fstep]')) s.textContent = T('first.model.' + s.dataset.fstep);
@@ -3124,7 +4140,7 @@ function modelFirst(waiting){
     };
     for (const b of el.querySelectorAll('[data-fsvc]')) b.onclick = () => {
       const x = M.modelServices.find(s => s.id === b.dataset.fsvc); if (!x || x.id === d.service) return;
-      // one service's key and model names never go to another
+      
       Object.assign(d, { service: x.id, endpoint: x.endpoint, key: '', model: '' }); showWhy(q('fmFetchWhy'), null); showWhy(q('fmWhy'), null); draw();
     };
     q('fmKey').oninput = () => { d.key = q('fmKey').value.trim(); };
@@ -3133,7 +4149,7 @@ function modelFirst(waiting){
     const need = () => !d.service ? 'svc' : !d.key ? 'key' : !d.model ? 'model' : '';
     q('fmFetch').onclick = () => {
       const n = need(); if (n === 'svc' || n === 'key'){ showWhy(q('fmFetchWhy'), { text: T('first.model.need.' + n) }); return; }
-      // the list is a sheet of its own: it comes back here with the model she tapped
+      
       fetchModels(Object.assign({}, settings, { provider:'custom' }, d), q('fmFetchVal'), q('fmFetchWhy'), m => { d.model = m.id; modelFirst(waiting); });
     };
     q('fmMore').onclick = () => { closeSheet(); go('settings'); };
@@ -3145,7 +4161,7 @@ function modelFirst(waiting){
       catch(e){ q('fmGo').disabled = false; q('fmGo').textContent = T(waiting ? 'first.model.go' : 'first.model.go.nomsg'); showWhy(q('fmWhy'), { text: errWords(e), raw: rawOf(e, use) }); return; }
       Object.assign(settings, { provider:'custom', service: d.service, endpoint: d.endpoint, key: d.key, model: d.model, remember: d.remember });
       fmDraft = null; persist(); usageAgain(); toast(T('first.model.ok'));
-      // only this sheet closes (an answer that comes late never closes another one)
+      
       if (mine.isConnected && $('scrim').classList.contains('open')) closeSheet();
       if (current === 'settings') renderSettings();
       if (waiting && current === 'chat' && $('text').value.trim()) $('sendForm').onsubmit({ preventDefault(){} });
@@ -3153,13 +4169,13 @@ function modelFirst(waiting){
     draw();
   });
 }
-// her message did not reach him: what happened and what to do next, in one sheet, while she is in his chat. The chat
-// keeps its own 消息发送失败 under her message; this says why. Only for her own turn (herTurn), never a side call's.
+
+
 const FAIL_NEXT = { net:'net', busy:'later', server:'later', key:'setup', credit:'setup', denied:'setup', policy:'setup', model:'setup', nomodel:'setup', address:'setup', notmodel:'setup', noaddress:'setup', long:'again', thought:'again', filtered:'again', empty:'again' };
 M.on((ev, data) => {
-  // her turn is over once he answered, did not answer, is asleep, or the turn ended (idle comes after its modelerror)
+  
   if ((ev === 'message' && data && !data.is_user) || ev === 'noreply' || ev === 'deferred' || (ev === 'phase' && data === 'idle')) { herTurn = 0; return; }
-  // own: the call was hers (her chat turn passes extra.own); a side call failing meanwhile is not her message
+  
   if (ev !== 'modelerror' || !data || !data.own || !herTurn || current !== 'chat' || Date.now() - herTurn > 6e5) return;
   herTurn = 0;
   const name = S.name || '', next = FAIL_NEXT[data.code] || 'again';
@@ -3168,14 +4184,14 @@ M.on((ev, data) => {
     el.querySelector('.fm-what').textContent = errWords({ code: data.code, message: '' });
     el.querySelector('.fm-next').textContent = T('chat.fail.next.' + next, { name });
     el.querySelector('[data-close]').textContent = T('chat.fail.ok');
-    // 本机 or her own address: her own brain is fixed in 设置, never swapped for a cloud service from here
+    
     const b = el.querySelector('#cfSetup'), hers = settings.provider === 'local' || svcOf(settings) === 'own';
     if (b){ b.textContent = T('chat.fail.setup'); b.onclick = () => { closeSheet(); if (hers) go('settings'); else setTimeout(() => modelFirst(false), 260); }; }
   });
 });
 $('switchChar').onclick = () => go('chats');
-$('memRow').onclick = () => go('memory');   // the count opens 记忆
-// 安全模式 (safe.js): the way back when a look breaks the page
+$('memRow').onclick = () => go('memory');   
+
 function safeSheet(){
   sheet(`<h3>${esc(T('safe.title'))}</h3><p>${esc(T(SAFE ? 'safe.text' : 'safe.enter.text'))}</p>` + (SAFE
     ? `<button class="btn" id="safeReset">${esc(T('safe.reset'))}</button><button class="btn2" id="safeLeave">${esc(T('safe.leave'))}</button><button class="btn2" data-close>${esc(T('safe.stay'))}</button>`
@@ -3187,20 +4203,20 @@ function safeSheet(){
   });
 }
 $('safeMode').onclick = safeSheet;
-// 备份 (backup.js): export his folder as one .zip; import one back as a new contact
-// an iPhone / iPad (Safari asks before a download, and she may say no): the toast says it is ready, not saved
+
+
 const IOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 const STANDALONE = navigator.standalone === true || (window.matchMedia && matchMedia('(display-mode: standalone)').matches);
-// what she sees when a backup goes wrong is plain words: a known code has its own line, a sentence the core or
-// backup.js wrote in Chinese stays, raw JS text never
+
+
 function plainErr(e, pre){ const k = e && e.code ? pre + e.code : ''; return k && k in WORDS ? T(k) : e && /[\u4e00-\u9fff]/.test(e.message || '') ? e.message : T(pre + 'other'); }
-let exporting = false, restoring = false;   // a second tap while the first is still working does nothing
+let exporting = false, restoring = false;   
 $('exportBtn').onclick = async () => {
   if (exporting) return; exporting = true;
-  // one .zip, said as one file, and the row keeps saying it was saved (a toast alone is easy to miss)
+  
   try {
     const r = await window.ModuBackup.exportCompanion(M);
-    // a host's save sheet (the Android shell, ModuBackup.hostSave): saved only when she saved it there, never "in 下载"
+    
     if (window.ModuBackup.hostSave){
       const got = await window.ModuBackup.save(r.blob, r.filename);
       if (got && got.saved){ toast(T('shell.export.done', { file: r.filename })); $('vExport').textContent = T('settings.export.saved') + ' ›'; }
@@ -3215,7 +4231,7 @@ $('exportBtn').onclick = async () => {
   finally { exporting = false; }
 };
 $('importBtn').onclick = () => { if (DEMO) { toast(T('settings.import.demo')); return; } $('importFile').click(); };
-// the same backup restored again: she is asked (open him / one more / cancel). → 'open' | 'again' | null
+
 function askSame(p){
   return new Promise(resolve => {
     const scrim = $('scrim'), out = e => { if (e.target === scrim || e.target.closest('[data-close]')) done(null); };
@@ -3246,21 +4262,21 @@ $('importFile').onchange = async e => {
     else root = M.phoneRoot();
     const r = await window.ModuBackup.importCompanion(f, root, M);
     toast(T('settings.import.done', { name: r.name })); go('chat');
-    if (!PICK) keepNotice({ persisted: r.persisted });   // 换手机: the same once-only line as after her own import
+    if (!PICK) keepNotice({ persisted: r.persisted });   
   } catch(err){
     if (err.name === 'AbortError') return;
     if (String(err.code).startsWith('storage-')) problem(T('save.fail.title'), T('settings.import.fail') + plainErr(err, 'settings.import.err.'), failLine(err));
     else toast(T('settings.import.fail') + plainErr(err, 'settings.import.err.'));
   } finally { restoring = false; }
 };
-// after she moves her own companion into this phone the core asks the browser to keep him
-// ('storage'). Not kept: said once. On an iPhone not opened from the home screen, Safari clears a site after 7 days
-// without a visit, and private browsing loses him when the tab closes. A home-screen web app has its own storage, so the
-// way to keep him is a backup carried over: 导出备份 here, then import it in the home-screen 小手机; elsewhere, a backup.
+
+
+
+
 M.on((ev, d) => { if (ev !== 'storage') return; if (d && d.where === 'memory') storageWarn({ ok: false, why: 'no-indexeddb', kind: 'memory' }); else keepNotice(d); });
-// the sheet waits for an open one (the default char's question) to close; it counts as seen only when
-// one of its own buttons is tapped (a stray tap on the backdrop does not); and with localStorage blocked (an in-app browser,
-// old private mode) it is said once per visit
+
+
+
 const keepTold = new Set();
 let keepWaiting = '';
 function keepNotice(d){
@@ -3281,10 +4297,10 @@ function keepNotice(d){
     });
   }, 900);
 }
-// 放到手机桌面: the steps for the phone she is on. iPhone: Safari's 添加到主屏幕. Android in Chrome: its
-// 添加到主屏幕 / 安装应用 (the manifest makes it an app with no address bar). Anywhere else (Huawei's own app, QQ, WeChat,
-// which may only make a bookmark that opens with its bars): open it in Chrome. HarmonyOS NEXT (no Android, no Chrome):
-// Huawei's own app is the only way, its own steps. Not shown on a computer, nor once she opened 小手机 from the home screen.
+
+
+
+
 const UA = navigator.userAgent, HARMONY = /OpenHarmony/i.test(UA) && !/Android/i.test(UA), ANDROID = /Android/i.test(UA);
 const CHROME = ANDROID && /Chrome\//.test(UA) && !/HuaweiBrowser|HONORBrowser|HarmonyOS|MiuiBrowser|HeyTapBrowser|VivoBrowser|SamsungBrowser|UCBrowser|QQBrowser|Quark|EdgA|OPR\/|\bQQ\/|MicroMessenger|; wv\)/.test(UA);
 $('installBtn').hidden = STANDALONE || !(IOS || ANDROID || HARMONY);
@@ -3292,16 +4308,16 @@ $('installBtn').onclick = () => {
   const k = IOS ? 'install.ios' : HARMONY ? 'install.harmony' : CHROME ? 'install.android' : 'install.other';
   sheet(`<h3>${esc(T('install.title'))}</h3><p style="white-space:pre-line">${esc(T(k))}</p><button class="btn" data-close>${esc(T('ok'))}</button>`);
 };
-// 关于: the true facts about how his things are made and kept, said once, here, in plain words
+
 $('aboutBtn').onclick = () => {
   const name = S.name || T('about.him');
   sheet(`<h3>${esc(T('about.title'))}</h3>` + ['about.words', 'about.kept', 'about.peek', 'about.money', 'about.model'].map(k => `<p>${esc(T(k, { name }))}</p>`).join('') +
     `<p class="sub">${esc(T('about.version', { v: VERSION }))}</p>` +
-    // inside the Android app: the shell's version (app/shell.js says what it wired, window.ModuShellLink)
+    
     (window.ModuShellLink ? `<p class="sub" id="aboutShell">${esc(T('about.shell', { v: window.ModuShellLink.shell }))}</p>` : '') +
     `<button class="btn" data-close>${esc(T('ok'))}</button>`);
 };
-// 版本: seven taps turn the developer switch on or off (like a phone's 关于手机 → 版本号)
+
 let devTaps = 0, devTapT = 0;
 $('versionRow').onclick = () => {
   clearTimeout(devTapT); devTapT = setTimeout(() => devTaps = 0, 3000);
@@ -3310,7 +4326,7 @@ $('versionRow').onclick = () => {
   if (devTaps >= 4) toast(T(DEV ? 'settings.dev.left.off' : 'settings.dev.left', { n: 7 - devTaps }));
 };
 $('devOff').onclick = () => { setDev(false); renderSettings(); toast(T('settings.dev.offed')); };
-// the bridge, shown in 设置 → 高级 and in 身体 → 关联设备 (StackChan is one of its drivers)
+
 function renderBridge(b){
   const t = b.status === 'off' ? '' : T('settings.bridge.' + b.status);
   $('vBridge').hidden = !t;
@@ -3322,19 +4338,19 @@ function renderBridge(b){
   $('scSub').textContent = T(sc ? 'dev.stackchan.on' : 'dev.stackchan.sub');
 }
 
-// a bridge address from a link that is not this computer: nothing connects until she answers
+
 function askBridge(url){
   sheet(`<h3>${esc(T('settings.bridge.ask'))}</h3><p>${esc(T('settings.bridge.ask.text'))}</p><p id="bAskAddr" style="word-break:break-all">${esc(url)}</p><button class="btn" id="bAllow">${esc(T('settings.bridge.allow'))}</button><button class="btn2" id="bDeny" data-close>${esc(T('cancel'))}</button>`, el => {
     el.querySelector('#bAllow').onclick = () => { settings.bridge = url; persist(); $('sBridge').value = $('sBridge2').value = url; M.bridgeConnect(url); closeSheet(); };
   });
 }
 
-// ---------- 问题报告: the report (core report.js, INTERFACES "The report") ----------
-// One screen, #report: her tester code (asked once, kept), the self-check (check.html) and the report itself, shown as
-// it will go, then one button. With an inbox set (ModuCore.report.inbox / setSender) the button sends it; until then it
-// copies it, to paste in the group. A core of her own without the report: the screen says so and offers the self-check.
-// The screen brings its own section, so the page needs no markup for it; it draws itself each time it is shown.
-const RP = 'report' in M ? M.report : null;   // asked with `in`: a core of one's own (a remote one) may not have it
+
+
+
+
+
+const RP = 'report' in M ? M.report : null;   
 let rpLast = null, rpBusy = false;
 const rpEl = document.createElement('section');
 rpEl.className = 'screen'; rpEl.id = 's-report'; rpEl.hidden = true;
@@ -3362,7 +4378,7 @@ function reportAsk(show){
   rpQ('rpAsk').hidden = !show;
   if (show) rpQ('rpCode').value = RP ? RP.tester() : '';
 }
-// the button is busy while the report is being made (it then copies the text she sees, made a moment ago)
+
 function reportBusy(on){ rpBusy = on; rpQ('rpGo').disabled = on; rpQ('rpGo').setAttribute('aria-busy', on ? 'true' : 'false'); }
 let rpSendFailed = false, rpRound = 0;
 const reportSends = () => !!RP && RP.canSend() && !rpSendFailed;
@@ -3373,7 +4389,7 @@ async function reportRender(){
   }
   const code = RP.tester();
   rpQ('rpCodeVal').textContent = (code || T('report.code.none')) + ' ›';
-  if (!RP.asked() && rpQ('rpAsk').hidden) reportAsk(true);   // asked once: until she saves a code or says she has none
+  if (!RP.asked() && rpQ('rpAsk').hidden) reportAsk(true);   
   const c = RP.checkFound();
   rpQ('rpCheckSub').textContent = c ? T('report.check.at', { at: c.at || '?', no: c.no }) : T('report.check.none');
   const send = reportSends();
@@ -3382,19 +4398,19 @@ async function reportRender(){
   rpQ('rpText').textContent = rpLast ? rpLast.text : T('report.making');
   const round = ++rpRound; reportBusy(true);
   let r = null; try { r = await RP.make({ version: VERSION }); } catch {}
-  if (round !== rpRound) return;   // a newer drawing is on its way
+  if (round !== rpRound) return;   
   rpLast = r; reportBusy(false);
   if (!rpEl.hidden) rpQ('rpText').textContent = rpLast ? rpLast.text : T('report.fail');
 }
-// the old way to copy: the text selected and the browser's copy; false when it would not
+
 function reportExec(){
   try {
     const r = document.createRange(); r.selectNodeContents(rpQ('rpText')); const s = getSelection(); s.removeAllRanges(); s.addRange(r);
     return !!(document.execCommand && document.execCommand('copy'));
   } catch { return false; }
 }
-// copy inside her tap, before anything is awaited: an iPhone allows the clipboard only there. The clipboard, else the
-// old way; when neither takes it, the text stays selected and she is told to hold it
+
+
 function reportCopyNow(t){
   if (navigator.clipboard && navigator.clipboard.writeText){
     let p; try { p = navigator.clipboard.writeText(t); } catch { p = Promise.reject(new Error('clipboard')); }
@@ -3405,8 +4421,8 @@ function reportCopyNow(t){
 }
 rpQ('rpGo').onclick = () => {
   if (!RP || rpBusy) return;
-  if (!rpLast){ toast(T('report.fail')); reportRender(); return; }   // it could not be made: said, and tried again
-  // copy (also the tap after a failed send; the one after that sends again)
+  if (!rpLast){ toast(T('report.fail')); reportRender(); return; }   
+  
   if (!reportSends()){ reportCopyNow(rpLast.text); rpSendFailed = false; reportRender(); return; }
   reportBusy(true);
   (async () => {
@@ -3415,7 +4431,7 @@ rpQ('rpGo').onclick = () => {
     rpLast = r; rpQ('rpText').textContent = r.text;
     const s = await RP.send({ report: r });
     if (s.sent) toast(T('report.sent'));
-    else { rpSendFailed = true; toast(T('report.send.fail')); }   // the next tap copies (a tap of her own: the clipboard allows it)
+    else { rpSendFailed = true; toast(T('report.send.fail')); }   
     reportBusy(false); reportRender();
   })().catch(() => { toast(T('report.fail')); reportBusy(false); });
 };
@@ -3429,14 +4445,14 @@ rpQ('rpCodeSave').onclick = () => {
 };
 rpQ('rpCode').addEventListener('keydown', e => { if (e.key === 'Enter'){ e.preventDefault(); rpQ('rpCodeSave').click(); } });
 rpQ('rpCodeSkip').onclick = () => { if (RP) RP.setTester(''); rpQ('rpCode').blur(); reportAsk(false); reportRender(); };
-// drawn each time the screen is shown (go('report') shows it by its id, s-report)
+
 new MutationObserver(() => { if (!rpEl.hidden) reportRender(); }).observe(rpEl, { attributes: true, attributeFilter: ['hidden'] });
-// ---------- 设置 → 应用: each app's own options (apps 0.6, ModuApps.options) ----------
-// 设置 has one 应用 list: a row for every ready app that declared options (index.json order), then the screens that are
-// not apps and declared theirs (the chat). A row opens #appopts, which draws each option by its kind: a switch, a choice,
-// a number, two times (time-range), a line of text. A kind it does not know is not drawn (its default holds). A contact
-// option is his, the one open now, under 和<name>; a phone option is this phone's. Each says whether he is told. The
-// screen brings its own section, so the page needs no markup for it beyond the list's box in 设置.
+
+
+
+
+
+
 const AO = A && A.options ? A.options : null;
 const AO_KINDS = ['switch', 'choice', 'number', 'time-range', 'text'];
 let aoId = '';
@@ -3447,7 +4463,7 @@ aoEl.innerHTML = `<div class="pad-top"></div>
   <div class="bar"><button class="back" data-go="settings" aria-label="back"><svg class="ic"><use href="#i-back"/></svg></button><div class="title" id="aoTitle"></div></div>
   <div class="list" id="aoList"></div>`;
 $('scrim').parentNode.insertBefore(aoEl, $('scrim'));
-// what each kind's value reads as, in her words (and in the line he is told)
+
 function aoValue(o, v){
   const name = S.name || '';
   if (o.kind === 'switch') return T(v ? 'options.on' : 'options.off');
@@ -3455,13 +4471,13 @@ function aoValue(o, v){
   if (o.kind === 'time-range') return Array.isArray(v) && v[0] && v[0] !== v[1] ? T('options.range', { from: v[0], to: v[1] }) : T('options.range.none');
   return v == null ? '' : String(v);
 }
-// a told option's line, for him (the registry logs it, what: 'option')
+
 if (AO) AO.teller(({ id, option, value }) => {
   const e = AO.list().find(x => x.id === id);
   return T('options.told.line', { app: e ? T(e.title) : id, title: T(option.title, { name: S.name || '' }), value: aoValue(option, value) });
 });
 const aoShown = o => AO_KINDS.includes(o.kind) && (!o.dev || DEV) && (o.scope !== 'contact' || !!S.name);
-// the 应用 box in 设置: one row per app with an option she can see now; none, no box
+
 function renderAppOptsBox(){
   const box = $('appOptsBox'), list = $('appOptsList'); if (!box || !list) return;
   const rows = AO && S.name ? AO.list().filter(e => e.options.some(aoShown)) : [];
@@ -3502,7 +4518,7 @@ function renderAppOpts(){
     else { const inp = el.querySelector('input'); inp.onchange = () => put(o.kind === 'number' ? Number(inp.value) : inp.value); }
   }
 }
-// two times, any two: 从 HH:MM 到 HH:MM; the same time twice is none
+
 function aoRange(title, v, cb){
   const [a, b] = Array.isArray(v) ? v : ['', ''];
   sheet(`<h3>${esc(title)}</h3><div class="ao-range"><label><span>${esc(T('options.range.from'))}</span><input type="time" data-from value="${esc(a)}"></label><label><span>${esc(T('options.range.to'))}</span><input type="time" data-to value="${esc(b)}"></label></div>
@@ -3515,15 +4531,15 @@ function aoRange(title, v, cb){
   });
 }
 new MutationObserver(() => { if (!aoEl.hidden) renderAppOpts(); }).observe(aoEl, { attributes: true, attributeFilter: ['hidden'] });
-// a companion opened or an app registered: 设置 and this page draw again
+
 if (A) A.on(ev => { if (ev !== 'options' && ev !== 'apps') return; if (current === 'settings') renderAppOptsBox(); else if (current === 'appopts') renderAppOpts(); });
-// ---------- 我的称号 (her titles) ----------
-// 聊天设置 › 我的称号: the titles on her phone, the one beside her name,
-// and the two ways to take one in: 从图片领取 (the saved 称号卡; its QR code is read here, offline) and 输入领取码. A title is
-// hers, in her own store: never in his folder, never in his prompt, and nothing is sent anywhere. A badge is always the
-// core's draw(): a DOM element built from the record, never HTML text. A core without titles (a self-builder's own) shows
-// no 我的称号 row at all.
-const honorApi = () => ('honors' in M && M.honors && typeof M.honors.list === 'function' ? M.honors : null);   // asked with `in`: a core of one's own may have none
+
+
+
+
+
+
+const honorApi = () => ('honors' in M && M.honors && typeof M.honors.list === 'function' ? M.honors : null);   
 const honorBadge = (rec, size) => { const h = honorApi(); return h ? h.draw(rec, { size, blank: T('honor.blank') }) : null; };
 let honorPicker = null;
 function honorFile(){
@@ -3538,7 +4554,7 @@ function honorFile(){
   };
   return honorPicker;
 }
-// what came of a code or a picture, in her words
+
 function honorDone(r, how){
   if (r && r.ok){
     const L = honorApi().look(r.record || { honor: r.honor });
@@ -3546,23 +4562,23 @@ function honorDone(r, how){
     honorSheet(); return;
   }
   const why = r && r.why || 'unknown';
-  $('toast').classList.remove('show');   // 正在读图 is over: the answer is on the sheet
+  $('toast').classList.remove('show');   
   const key = { empty: 'honor.why.empty', unknown: how === 'picture' ? 'honor.why.unknown.pic' : 'honor.why.unknown', store: 'honor.why.store',
     'no-code': 'honor.why.nocode', picture: 'honor.why.picture', 'too-big': 'honor.why.toobig', 'no-reader': 'honor.why.noreader' }[why] || 'honor.why.unknown';
   if (how === 'typed'){ const el = document.getElementById('honorWhy'); if (el){ el.textContent = T(key); el.hidden = false; return; } }
   honorSheet(T(key));
 }
-// the list sheet. said: a line to show on top (why a picture was refused)
+
 async function honorSheet(said){
   const h = honorApi(); if (!h) return;
   let mine = [], on = null;
-  try { mine = (await h.list()).filter(r => h.look(r).drawn); } catch { mine = []; }   // one bad record never hides the rest
+  try { mine = (await h.list()).filter(r => h.look(r).drawn); } catch { mine = []; }   
   try { on = await h.shown(); } catch { on = null; }
   sheet(`<h3>${esc(T('honor.title'))}</h3><p class="honor-why" id="honorSaid" role="alert" hidden></p>
     <p class="honor-lead">${esc(T(mine.length ? 'honor.lead' : 'honor.none'))}</p>
     <div class="opts honor-list" id="honorList"></div>
     <button class="btn" id="honorPic">${esc(T('honor.pic'))}</button><button class="btn2" id="honorType">${esc(T('honor.type'))}</button><button class="btn2" id="honorOk">${esc(T('ok'))}</button>`, el => {
-    el.querySelector('#honorOk').onclick = () => chatSettings();   // 确认: back to 聊天设置, where 我的称号 was opened
+    el.querySelector('#honorOk').onclick = () => chatSettings();   
     if (said){ const s = el.querySelector('#honorSaid'); s.textContent = said; s.hidden = false; }
     const list = el.querySelector('#honorList'); list.hidden = !mine.length;
     for (const r of mine){
@@ -3595,7 +4611,7 @@ function honorTypeSheet(){
     el.querySelector('#honorBack').onclick = () => honorSheet();
   });
 }
-// 聊天设置's two places: the row 我的称号 (how many she has) and the one beside her name
+
 async function honorRows(el){
   const h = honorApi(), row = el.querySelector('#csHonor'); if (!row) return;
   if (!h){ row.hidden = true; return; }
@@ -3606,15 +4622,1779 @@ async function honorRows(el){
   const slot = el.querySelector('#csNameHonor');
   if (slot){ slot.textContent = ''; const b = on && honorBadge(on, 'sm'); if (b) slot.appendChild(b); slot.hidden = !b; }
 }
-// ---------- start ----------
+
+
+
+const PH = window.ModuPhoto || null;
+
+
+
+
+function photoFill(d, m, k, cap){
+  if (!PH || !m) return;
+  
+  if (!PH.ready() && !PH.everMade()) return;
+  
+  const c = PH.bind();
+  
+  if (!photoHis(c, m)) return;
+  d.classList.add('photo');
+  PH.kept(m, k, cap, c).then(r => {
+    if (!d.isConnected) return;   
+    if (r && r.img) { photoShow(d, r); return; }
+    if (!PH.ready()) return;
+    const t = M.msgDate(m), fresh = t && Date.now() - t < 10 * 60 * 1000, s = PH.settings();
+    if (fresh && s.auto && PH.autoLeft() > 0) photoMake(d, m, k, cap, true, c);
+    else photoButton(d, m, k, cap, null, c);
+  }).catch(() => {});
+}
+
+function photoHis(c, m){ return !(c && c.H && typeof c.H.msg === 'function' && !c.H.msg(m)); }
+function photoButton(d, m, k, cap, why, c){
+  photoClear(d);
+  const b = document.createElement('button'); b.type = 'button'; b.className = 'ph-dev';
+  
+  b.textContent = why ? T(photoErrKey(why), { name: S.name }) + ' · ' + T(['unreadable', 'garbled', 'slow'].includes(why) ? 'photo.again.paid' : 'photo.again') : T('photo.develop');
+  b.onclick = e => { e.stopPropagation(); photoMake(d, m, k, cap, false, c); };
+  d.appendChild(b);
+}
+
+function photoErrKey(code){ const P = PH && PH.provider(PH.settings().provider); return code === 'key' && P && P.chat ? 'photo.err.key.chat' : 'photo.err.' + code; }
+function photoClear(d){ for (const x of d.querySelectorAll('.ph-dev,.ph-wait')) x.remove(); }
+function photoMake(d, m, k, cap, auto, c){
+  photoClear(d);
+  const w = document.createElement('span'); w.className = 'ph-wait'; w.textContent = T('photo.waiting'); d.appendChild(w);
+  PH.make(m, k, cap, { auto, ctx: c }).then(r => photoShow(d, r)).catch(e => {
+    const code = (e && e.code) || 'other';
+    
+    if (code === 'moved') { const c2 = PH.bind(); if (d.isConnected && photoHis(c2, m)) photoButton(d, m, k, cap, null, c2); else photoClear(d); return; }
+    if (code === 'daily' || code === 'nokey' || code === 'tap') photoButton(d, m, k, cap, null, c);
+    else photoButton(d, m, k, cap, ['key', 'busy', 'money', 'refused', 'model', 'net', 'empty', 'unreadable', 'noservice', 'notpicture', 'text', 'nochat', 'garbled', 'slow'].includes(code) ? code : 'other', c);
+  });
+}
+function photoShow(d, r){
+  if (!PH.isData(r)) return;   
+  photoClear(d);
+  if (d.querySelector('img.ph')) return;
+  const log = d.closest('#log'), atEnd = log && log.scrollHeight - log.scrollTop - log.clientHeight < 40;
+  const img = document.createElement('img'); img.className = 'ph'; img.alt = r.cap || T('chat.photo'); img.src = r.img; img.decoding = 'async';
+  img.onclick = e => { e.stopPropagation(); photoBig(r); };
+  img.onload = () => { if (log && atEnd) log.scrollTop = 1e9; };
+  d.insertBefore(img, d.firstChild);
+  
+  for (const n of [...d.childNodes]) if (n.nodeType === 3 && n.textContent.trim() === T('chat.photo')) n.remove();
+}
+function photoBig(r){
+  if (!PH.isData(r)) return;
+  sheet(`<img class="ph-big" alt="${esc(r.cap || '')}" src="${esc(r.img)}"><p>${esc(r.cap || '')}</p><button class="btn2" data-close>${esc(T('photo.close'))}</button>`);
+}
+
+
+function renderPhotoBlock(){
+  const box = $('photoBlock'); if (!box) return;
+  if (!PH) { box.innerHTML = ''; return; }
+  const s = PH.settings(), P = PH.provider(s.provider), name = S.name || T('photo.him');
+  const sw = on => `<span class="switch${on ? ' on' : ''}"></span>`;
+  
+  const cs = PH.chatService ? PH.chatService() : null, csName = cs ? photoChatName(cs) : '';
+  const svcLabel = p => p.id === 'chat' ? T('photo.svc.chat') : p.id === 'compat' ? T('photo.svc.compat') : p.name;
+  const sub = !P ? (PH.suggestChat && PH.suggestChat() ? T('photo.service.none.suggest', { name, svc: csName }) : T('photo.service.none.sub', { name }))
+    : P.id === 'chat' ? (cs ? T('photo.service.sub.chat', { svc: csName, name }) : T('photo.err.nochat')) : T('photo.service.sub.' + P.id, { name });
+  const ownKey = P && !P.nokey && !P.chat;
+  box.innerHTML = `<div class="gtitle">${esc(T('photo.title'))}</div>
+<div class="group">
+  <button class="opt" data-ph="svc"><span style="flex:1"><span>${esc(T('photo.service'))}</span><small>${esc(sub)}</small></span><span class="val">${esc(P ? (P.chat ? T('photo.svc.chat.short') : P.id === 'compat' ? T('photo.svc.compat.short') : P.name) : T('photo.service.none'))} ›</span></button>
+  ${P && P.needsBase ? `<label class="opt"><span>${esc(T('photo.base'))}</span><input data-phf="base" spellcheck="false" autocapitalize="off" inputmode="url" placeholder="${esc(T('photo.base.empty'))}" value="${esc(s.base)}"></label>
+  ` : ''}${ownKey ? `<label class="opt"><span>${esc(T('photo.key'))}</span><input data-phf="key" type="password" autocomplete="off" spellcheck="false" autocapitalize="off" placeholder="${esc(s.key ? PH.masked(s.key) : T('photo.key.empty'))}" value=""></label>
+  ${P.keyUrl ? `<a class="opt" href="${esc(P.keyUrl)}" target="_blank" rel="noopener noreferrer"><span>${esc(T('photo.key.where', { svc: P.name }))}</span><span class="val">›</span></a>` : ''}
+  ` : ''}${P ? `<label class="opt"><span>${esc(T('photo.model'))}</span><input data-phf="model" spellcheck="false" autocapitalize="off" placeholder="${esc(P.wire ? T('photo.model.empty') : '')}" value="${esc(s.model)}"></label>
+  ${P.wire ? `<div class="opt"><span style="flex:1"><small>${esc(T(P.id === 'openrouter' || (P.chat && cs && cs.service === 'openrouter') ? 'photo.model.where.openrouter' : 'photo.model.where.relay'))}</small></span></div>` : ''}
+  <button class="opt" data-ph="models"><span>${esc(T('model.fetch'))}</span><span class="val">›</span></button>
+  <button class="opt" data-ph="auto"><span style="flex:1"><span>${esc(T('photo.auto'))}</span><small>${esc(T('photo.auto.sub', { name, n: s.perDay }))}</small></span>${sw(s.auto)}</button>
+  <button class="opt" data-ph="per"><span>${esc(T('photo.perday'))}</span><span class="val">${esc(T('photo.perday.n', { n: s.perDay }))} ›</span></button>
+  ${S.name ? `<button class="opt" data-ph="look"><span style="flex:1"><span>${esc(T('photo.look', { name }))}</span><small>${esc(T('photo.look.sub', { name }))}</small></span><span class="val">›</span></button>
+  <button class="opt" data-ph="try"><span>${esc(T('photo.try'))}</span><span class="val">›</span></button>` : ''}
+  <button class="opt" data-ph="forget"><span>${esc(T(P.chat ? 'photo.forget.chat' : 'photo.forget'))}</span><span class="val">›</span></button>` : ''}
+</div>
+<div class="foot">${esc(T(P ? 'photo.foot' : 'photo.foot.none', { name }))}</div>`;
+  const q = sel => box.querySelector(sel);
+  
+  
+  const rec = PH.suggestChat && PH.suggestChat();
+  q('[data-ph="svc"]').onclick = () => choose(T('photo.service'), [['', T('photo.service.none')]].concat(PH.PROVIDERS.filter(p => !p.dev || PH.devOn())
+    .map(p => [p.id, p.id === 'chat' ? T(rec ? 'photo.svc.chat.rec' : 'photo.svc.chat') + (csName ? ` · ${csName}` : '') : svcLabel(p)])), s.provider, v => {
+    if (v === s.provider) return;
+    
+    PH.save({ provider: v, key: '' }); renderPhotoBlock();
+  });
+  if (!P) return;
+  
+  for (const i of box.querySelectorAll('[data-phf]')) i.onchange = () => { const v = i.value.trim(); if (i.dataset.phf === 'key' && !v) return; PH.save({ [i.dataset.phf]: v }); if (i.dataset.phf === 'base') renderPhotoBlock(); };
+  q('[data-ph="models"]').onclick = async () => {
+    { const kf = q('[data-phf="key"]'), v = kf ? kf.value.trim() : ''; if (v) PH.save({ key: v }); }
+    { const bf = q('[data-phf="base"]'), v = bf ? bf.value.trim() : ''; if (v) PH.save({ base: v }); }
+    try {
+      const list = await PH.models();
+      if (!list.length) { toast(T('photo.models.none')); return; }
+      choose(T('photo.model'), list.map(x => [x, x]), PH.settings().model, v => { PH.save({ model: v }); renderPhotoBlock(); });
+    } catch (e) { toast(T('photo.err.' + ((e && e.code) || 'other'), { name })); }
+  };
+  q('[data-ph="auto"]').onclick = () => { PH.save({ auto: !s.auto }); renderPhotoBlock(); };
+  q('[data-ph="per"]').onclick = () => choose(T('photo.perday'), [1, 3, 6, 10, 20].map(n => [String(n), T('photo.perday.n', { n })]), String(s.perDay), v => { PH.save({ perDay: +v }); renderPhotoBlock(); });
+  q('[data-ph="forget"]').onclick = () => { PH.forget(); renderPhotoBlock(); toast(T('photo.forgot')); };
+  if (q('[data-ph="look"]')) q('[data-ph="look"]').onclick = () => photoLookSheet();
+  if (q('[data-ph="try"]')) q('[data-ph="try"]').onclick = () => photoTry();
+}
+
+function photoChatName(cs){
+  if (!cs) return '';
+  if (cs.service === 'own'){ let host = ''; try { host = new URL(cs.base).host; } catch {} return T('photo.chat.own', { host }); }
+  if (cs.service === 'local') return T('photo.chat.local');
+  return T('model.svc.' + cs.service);
+}
+
+async function photoLookSheet(){
+  const c = PH.bind(), name = S.name;   
+  const L = (await PH.look(c)) || { text: '', style: '' };
+  sheet(`<h3>${esc(T('photo.look', { name }))}</h3><p class="mnote">${esc(T('photo.look.note', { name }))}</p>
+  <textarea class="ph-ta" data-l="text" rows="5" placeholder="${esc(T('photo.look.empty'))}">${esc(L.text || '')}</textarea>
+  <p class="mnote">${esc(T('photo.style.note'))}</p>
+  <textarea class="ph-ta" data-l="style" rows="2" placeholder="${esc(T('photo.style.empty'))}">${esc(L.style || '')}</textarea>
+  <button class="btn2" data-l="draft">${esc(T('photo.look.draft'))}</button>
+  <button class="btn" data-l="save">${esc(T('save'))}</button><button class="btn2" data-close>${esc(T('cancel'))}</button>`, el => {
+    const ta = k => el.querySelector(`[data-l="${k}"]`);
+    ta('draft').onclick = async () => {
+      ta('draft').disabled = true; ta('draft').textContent = T('photo.look.drafting');
+      try { const r = await PH.draftLook(c); ta('text').value = r.text || ''; ta('style').value = r.style || ''; if (!r.text) toast(T('photo.look.nothing', { name })); }
+      catch { toast(T('photo.look.fail')); }
+      ta('draft').disabled = false; ta('draft').textContent = T('photo.look.draft');
+    };
+    ta('save').onclick = async () => { try { await PH.setLook({ text: ta('text').value.trim(), style: ta('style').value.trim(), by: 'her' }, c); closeSheet(); toast(T('photo.look.saved')); } catch { toast(T('photo.look.fail')); } };
+  });
+}
+
+
+
+function photoTry(){
+  const m = { send_date: 'try-' + Date.now(), is_user: false }, cap = T('photo.try.cap'), P = PH.provider(PH.settings().provider);
+  sheet(`<h3>${esc(T('photo.try'))}</h3><p class="mnote" data-t>${esc(T('photo.try.cost', { name: S.name || T('photo.him'), svc: P ? (P.chat ? T('photo.svc.chat') : P.id === 'compat' ? T('photo.svc.compat') : P.name) : '' }))}</p><div data-img></div><button class="btn" data-shoot>${esc(T('photo.try.go'))}</button><button class="btn2" data-close>${esc(T('photo.close'))}</button>`, el => {
+    const go = el.querySelector('[data-shoot]'), t = el.querySelector('[data-t]');
+    go.onclick = () => {
+      go.remove(); t.textContent = T('photo.waiting');
+      PH.make(m, 0, cap, { auto: false, keep: false }).then(r => {
+        t.textContent = r.cap;
+        const img = document.createElement('img'); img.className = 'ph-big'; img.alt = r.cap; img.src = r.img; el.querySelector('[data-img]').appendChild(img);
+      }).catch(e => {
+        const c = (e && e.code) || 'other'; t.style.whiteSpace = 'pre-line';
+        
+        t.textContent = T(photoErrKey(c), { name: S.name }) + '\n' + T('photo.try.backup', { name: S.name }) + (e && e.detail ? '\n' + e.detail.slice(0, 200) : '');
+      });
+    };
+  });
+}
+if (PH) M.on(ev => { if (ev === 'loaded' && !$('s-settings').hidden) renderPhotoBlock(); });
+
+
+
+
+const STK = window.ModuStickers || null;
+let stkTab = '';
+
+
+
+
+function stickerEl(name, me){
+  const k = STK && STK.find(name, { his: !me });
+  if (!k && !me){ const d = document.createElement('div'); d.hidden = true; d.dataset.sticker = name; return d; }
+  if (!k){
+    const d = bubble(T('chat.sticker'), me); d.dataset.sticker = name;
+    const s = document.createElement('span'); s.className = 'act'; s.textContent = ' ' + name; d.appendChild(s); return d;
+  }
+  const d = document.createElement('div'); d.className = 'stk ' + (me ? 'me' : 'ta'); d.dataset.sticker = k.name;
+  
+  const im = document.createElement('img'); im.alt = k.name; im.decoding = 'async'; im.draggable = false;
+  if (k.link) im.referrerPolicy = 'no-referrer';
+  im.src = (!me && k.hisSrc) || k.src;
+  
+  im.onerror = () => { const q = bubble(T('chat.sticker'), me); q.dataset.sticker = k.name; const s = document.createElement('span'); s.className = 'act'; s.textContent = ' ' + k.name; q.appendChild(s); d.replaceWith(q); };
+  d.title = k.name; d.appendChild(im);
+  return d;
+}
+
+if (STK && STK.ready) STK.ready.then(() => { if (typeof current !== 'undefined' && current === 'chat' && $('log').querySelector('[data-sticker]')) renderChat(); });
+const stkBtn = document.querySelector('#sendForm [data-soon="stickers"]');
+if (stkBtn && STK) { stkBtn.removeAttribute('data-soon'); stkBtn.id = 'stickerBtn'; stkBtn.setAttribute('aria-label', T('stk.open')); stkBtn.onclick = e => { e.preventDefault(); e.stopPropagation(); stickerSheet(); }; }
+function stkPacks(){ return STK ? STK.packs : []; }
+async function stickerSheet(tab){
+  if (!STK) return;
+  await STK.ready;
+  const ps = stkPacks();
+  if (tab !== undefined) stkTab = tab;
+  if (!ps.some(p => p.id === stkTab)) stkTab = (ps[0] || {}).id || '';
+  const p = ps.find(x => x.id === stkTab), mine = ps.some(x => x.own);
+  const tabs = ps.map(x => `<button type="button" class="stk-tab${x.id === stkTab ? ' on' : ''}" data-tab="${esc(x.id)}">${esc(x.own ? x.title : T('stk.pack.modu'))}</button>`).join('');
+  const grid = p ? p.stickers.map((k, i) => `<button type="button" class="stk-cell${p.own && !k.captioned ? ' unnamed' : ''}" data-i="${i}" aria-label="${esc(k.name)}"><img alt="" src="${esc(k.src)}" loading="lazy" referrerpolicy="no-referrer">${p.own ? `<small>${esc(STK.autoName(k.name) ? '' : k.name)}</small>` : ''}</button>`).join('') : '';
+  
+  const waiting = STK.uncaptioned ? STK.uncaptioned().length : 0;
+  sheet(`<h3>${esc(T('stk.title'))}</h3>
+    <div class="stk-tabs">${tabs}<button type="button" class="stk-tab add" id="stkAdd" aria-label="${esc(T('stk.add'))}">＋ ${esc(T('stk.add.short'))}</button></div>
+    ${waiting ? `<div class="stk-ask"><span></span><button type="button" class="btn2" id="stkCapNow">${esc(T('stk.cap.now'))}</button></div>` : ''}
+    ${mine ? '' : `<button type="button" class="btn" id="stkImport">${esc(T('stk.import'))}</button><p class="stk-note">${esc(T('stk.hint'))}</p>`}
+    ${p ? `<div class="stk-grid">${grid}</div>${p.own ? '' : `<p class="stk-note">${esc(T('stk.pack.modu.note'))}</p>`}` : `<p class="stk-note">${esc(T('stk.empty'))}</p>`}
+    <div class="stk-foot"><button type="button" class="btn2" id="stkHis"></button>${mine ? `<button type="button" class="btn2" id="stkManage">${esc(T('stk.manage'))}</button>` : ''}<button type="button" class="btn2" data-close>${esc(T('cancel'))}</button></div>`, el => {
+    el.querySelector('#stkHis').textContent = T('stk.his.btn', { name: S.name });
+    if (waiting){ el.querySelector('.stk-ask span').textContent = T('stk.cap.prompt', { n: waiting, name: S.name }); el.querySelector('#stkCapNow').onclick = () => stickerCaption(STK.uncaptioned().map(k => k.id)); }
+    el.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => stickerSheet(b.dataset.tab));
+    el.querySelector('#stkAdd').onclick = () => stickerPick();
+    el.querySelector('#stkHis').onclick = () => stickerHisSheet();
+    if (el.querySelector('#stkManage')) el.querySelector('#stkManage').onclick = () => stickerManage();
+    if (el.querySelector('#stkImport')) el.querySelector('#stkImport').onclick = () => stickerPick();
+    el.querySelectorAll('.stk-cell').forEach(b => b.onclick = () => {
+      const k = p.stickers[Number(b.dataset.i)]; if (!k) return;
+      if (busy) { toast(T('stk.busy', { name: S.name })); return; }
+      closeSheet(); say(STK.tagOf(k.name));
+    });
+  });
+}
+
+
+function stickerPick(){
+  const desk = typeof matchMedia === 'function' && matchMedia('(pointer: fine)').matches && 'webkitdirectory' in document.createElement('input');
+  sheet(`<h3>${esc(T('stk.add'))}</h3><p class="stk-own">${esc(T('stk.add.own'))}</p><p class="stk-note">${esc(T('stk.add.how'))}</p><div class="opts">
+    <button type="button" id="stkFiles"><span>${esc(T('stk.add.files'))}</span></button>
+    ${desk ? `<button type="button" id="stkDir"><span>${esc(T('stk.add.dir'))}</span></button>` : ''}
+    <button type="button" id="stkLinks"><span>${esc(T('stk.add.links'))}</span></button>
+    </div><button class="btn2" data-close>${esc(T('cancel'))}</button>`, el => {
+    el.querySelector('#stkFiles').onclick = () => stkInput(false);
+    el.querySelector('#stkLinks').onclick = () => stickerLinks();
+    if (el.querySelector('#stkDir')) el.querySelector('#stkDir').onclick = () => stkInput(true);
+  });
+}
+function stkInput(dir){
+  const i = document.createElement('input'); i.type = 'file'; i.multiple = true; i.hidden = true;
+  if (dir) i.webkitdirectory = true; else i.accept = 'image/png,image/jpeg,image/gif,image/webp,.gif,.png,.jpg,.jpeg,.webp,.zip,.dat,.txt,.json,.tgs,.webm';
+  i.onchange = () => { const fs = [...(i.files || [])]; i.remove(); if (fs.length) stickerAdd(fs, dir); };
+  document.body.appendChild(i); i.click();
+}
+
+function stickerLinks(){
+  sheet(`<h3>${esc(T('stk.add.links'))}</h3><p class="stk-note">${esc(T('stk.links.how'))}</p>
+    <textarea id="stkLinkText" rows="7" spellcheck="false" placeholder="${esc(T('stk.links.placeholder'))}"></textarea>
+    <input id="stkLinkPack" maxlength="16" placeholder="${esc(T('stk.links.pack'))}">
+    <p class="stk-note">${esc(T('stk.links.note'))}</p>
+    <button class="btn" id="stkLinkGo">${esc(T('stk.links.go'))}</button><button class="btn2" data-close>${esc(T('cancel'))}</button>`, el => {
+    el.querySelector('#stkLinkGo').onclick = () => {
+      const text = el.querySelector('#stkLinkText').value, pack = el.querySelector('#stkLinkPack').value.trim();
+      if (!STK.links(text).length) { toast(T('stk.links.none')); return; }
+      stickerAdd([], false, { text, pack });
+    };
+  });
+}
+async function stickerAdd(files, dir, lk){
+  closeSheet(); toast(T('stk.adding'));
+  
+  const first = files[0] || {}, folder = dir && first && first.webkitRelativePath ? first.webkitRelativePath.split('/')[0] : '';
+  const zipName = !dir && files.length === 1 && /\.zip$/i.test(first.name) ? first.name.replace(/\.zip$/i, '') : '';
+  let r;
+  try { r = lk ? await STK.addLinks(lk.text, { pack: lk.pack || T('stk.pack.mine') }) : await STK.addFiles(files, { pack: folder || zipName || T('stk.pack.mine') }); }
+  catch(e){ console.error(e); toast(T('stk.add.fail')); return; }
+  
+  try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch {}
+  const why = {}; for (const s of r.skipped) why[s.why] = (why[s.why] || 0) + 1;
+  const shrunk = r.added.filter(a => a.shrunk).length, moving = r.added.filter(a => a.moving).length;
+  
+  const lines = [T('stk.added', { n: r.added.length })].concat(shrunk ? [T('stk.shrunk', { n: shrunk })] : [], moving ? [T('stk.moving.kept', { n: moving })] : [], Object.entries(why).map(([w, n]) => T('stk.skip.' + w, { n })));
+  
+  
+  const wait = new Set(STK.uncaptioned().map(k => k.id)), ids = r.added.map(a => a.id).filter(id => wait.has(id));
+  if (ids.length) { stickerCaption(ids, { lines, pack: r.pack, fresh: true }); return; }
+  sheet(`<h3>${esc(T('stk.title'))}</h3>${lines.map(l => `<p>${esc(l)}</p>`).join('')}<button class="btn2" id="stkBack">${esc(T('ok'))}</button>`, el => {
+    const pk = r.added.length ? r.pack : '';
+    el.querySelector('#stkBack').onclick = () => stickerSheet(pk || undefined);
+  });
+}
+
+
+
+
+
+function stickerCaption(ids, o = {}){
+  const byId = new Map(STK.all().map(k => [k.id, k]));
+  let ks = ids.map(id => byId.get(id)).filter(Boolean);
+  if (!ks.length) { stickerSheet(o.pack); return; }
+  const typed = new Map();   
+  let warned = false;
+  const draw = () => sheet(`<h3>${esc(T('stk.cap.title'))}</h3>${(o.lines || []).map(l => `<p class="stk-note">${esc(l)}</p>`).join('')}
+    <p class="stk-own"></p>
+    <div class="stk-caps">${ks.map((k, i) => `<div class="stk-cap" data-i="${i}"><img alt="" src="${esc(k.src)}" loading="lazy" referrerpolicy="no-referrer">
+      <input type="text" maxlength="${STK.LIMIT.name}" enterkeyhint="next" value="${esc(typed.has(k.id) ? typed.get(k.id) : STK.autoName(k.name) ? '' : k.name)}" placeholder="${esc(T('stk.cap.placeholder'))}">
+      ${o.fresh ? `<button type="button" class="stk-drop" aria-label="${esc(T('stk.cap.drop'))}">✕</button>` : ''}</div>`).join('')}</div>
+    <p class="stk-note stk-left" hidden></p>
+    <button class="btn" id="stkCapSave">${esc(T('stk.cap.save'))}</button><button class="btn2" id="stkCapLater">${esc(T('stk.cap.later'))}</button>`, el => {
+    el.querySelector('.stk-own').textContent = T('stk.cap.why', { name: S.name });
+    const rows = [...el.querySelectorAll('.stk-cap')], val = row => row.querySelector('input').value.trim();
+    const keep = () => rows.forEach(row => typed.set(ks[Number(row.dataset.i)].id, row.querySelector('input').value));
+    rows.forEach(row => {
+      const inp = row.querySelector('input');
+      inp.oninput = () => { row.classList.remove('empty'); if (warned && !left().length) el.querySelector('#stkCapSave').textContent = T('stk.cap.save'); };
+      
+      inp.onkeydown = e => { if (e.key !== 'Enter' || e.isComposing) return; e.preventDefault(); const nx = rows[rows.indexOf(row) + 1]; if (nx) nx.querySelector('input').focus(); else el.querySelector('#stkCapSave').click(); };
+      
+      const x = row.querySelector('.stk-drop');
+      if (x) x.onclick = async () => {
+        if (!x.classList.contains('sure')) { rows.forEach(r => { const o = r.querySelector('.stk-drop'); if (o && o !== x) { o.classList.remove('sure'); o.textContent = '✕'; } }); x.classList.add('sure'); x.textContent = T('stk.cap.drop.sure'); return; }
+        keep(); const k = ks[Number(row.dataset.i)];
+        try { await STK.remove(k.id); } catch(e){ console.error(e); }
+        ks = ks.filter(x => x.id !== k.id); if (!ks.length) { stickerSheet(o.pack); return; } draw();
+      };
+    });
+    const left = () => rows.filter(row => !val(row));
+    el.querySelector('#stkCapSave').onclick = async () => {
+      const empty = left();
+      if (empty.length && !warned){
+        warned = true; empty.forEach(row => row.classList.add('empty'));
+        const note = el.querySelector('.stk-left'); note.hidden = false; note.textContent = T('stk.cap.left', { n: empty.length, name: S.name });
+        el.querySelector('#stkCapSave').textContent = T('stk.cap.anyway'); empty[0].querySelector('input').focus();
+        return;
+      }
+      try { await STK.caption(rows.map(row => ({ id: ks[Number(row.dataset.i)].id, caption: val(row) }))); }
+      catch(e){ console.error(e); toast(T('stk.add.fail')); return; }
+      stickerSheet(o.pack);
+    };
+    el.querySelector('#stkCapLater').onclick = () => stickerSheet(o.pack);
+  });
+  draw();
+}
+
+function stickerManage(pk, unnamedFirst){
+  const ps = stkPacks().filter(p => p.own); if (!ps.length) { stickerSheet(); return; }
+  const p = ps.find(x => x.id === pk) || ps[0];
+  const ks = p.stickers.slice().sort((a, b) => unnamedFirst ? (!b.captioned - !a.captioned) : 0);
+  sheet(`<h3>${esc(T('stk.manage'))}</h3>
+    <div class="stk-tabs">${ps.map(x => `<button type="button" class="stk-tab${x.id === p.id ? ' on' : ''}" data-tab="${esc(x.id)}">${esc(x.title)}</button>`).join('')}</div>
+    <p class="stk-note">${esc(T('stk.manage.how', { name: S.name }))}</p>
+    <div class="stk-grid">${ks.map((k, i) => `<button type="button" class="stk-cell${k.captioned ? '' : ' unnamed'}" data-i="${i}"><img alt="" src="${esc(k.src)}" loading="lazy" referrerpolicy="no-referrer"><small>${esc(STK.autoName(k.name) ? '?' : k.name)}</small></button>`).join('')}</div>
+    <div class="stk-foot"><button type="button" class="btn2" id="stkPackName">${esc(T('stk.pack.rename'))}</button><button type="button" class="btn2" id="stkDone">${esc(T('ok'))}</button></div>`, el => {
+    el.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => stickerManage(b.dataset.tab, unnamedFirst));
+    el.querySelector('#stkDone').onclick = () => stickerSheet(p.id);
+    el.querySelector('#stkPackName').onclick = () => stickerPackName(p);
+    el.querySelectorAll('.stk-cell').forEach(b => b.onclick = () => stickerOne(ks[Number(b.dataset.i)], p, unnamedFirst));
+  });
+}
+function stickerOne(k, p, unnamedFirst){
+  if (!k) return;
+  sheet(`<h3>${esc(T('stk.one'))}</h3><div class="stk-one"><img alt="" src="${esc(k.src)}" referrerpolicy="no-referrer"></div>
+    <p class="stk-note">${esc(T('stk.one.how', { name: S.name }))} ${esc(T('stk.one.unique'))}</p>
+    <input type="text" id="stkName" maxlength="${STK.LIMIT.name}" value="${esc(STK.autoName(k.name) ? '' : k.name)}" placeholder="${esc(T('stk.one.placeholder'))}">
+    <button class="btn" id="stkSave">${esc(T('save'))}</button><button class="btn2" id="stkDel" data-danger>${esc(T('stk.one.delete'))}</button><button class="btn2" id="stkBack">${esc(T('cancel'))}</button>`, el => {
+    const back = () => stickerManage(p.id, unnamedFirst);
+    el.querySelector('#stkBack').onclick = back;
+    el.querySelector('#stkSave').onclick = async () => { const v = el.querySelector('#stkName').value.trim(); if (v) { try { await STK.rename(k.id, v); } catch(e){ console.error(e); toast(T('stk.add.fail')); } } back(); };
+    el.querySelector('#stkDel').onclick = async () => { try { await STK.remove(k.id); toast(T('stk.one.deleted')); } catch(e){ console.error(e); } back(); };
+  });
+}
+function stickerPackName(p){
+  sheet(`<h3>${esc(T('stk.pack.rename'))}</h3><input type="text" id="stkPk" maxlength="${STK.LIMIT.name}" value="${esc(p.title)}"><button class="btn" id="stkPkOk">${esc(T('save'))}</button><button class="btn2" id="stkBack">${esc(T('cancel'))}</button>`, el => {
+    el.querySelector('#stkBack').onclick = () => stickerManage(p.id);
+    el.querySelector('#stkPkOk').onclick = async () => { const v = el.querySelector('#stkPk').value.trim(); if (v && v !== p.title) { try { await STK.renamePack(p.id, v); } catch(e){ console.error(e); toast(T('stk.add.fail')); } } stickerManage(p.id); };
+  });
+}
+
+function stickerHisSheet(){
+  const s = STK.hisSet(), ps = stkPacks();
+  sheet(`<h3></h3><div class="opts">
+    <button type="button" id="stkOn"><span></span><span class="switch ${s.on ? 'on' : ''}"></span></button>
+    ${ps.map((p, i) => `<button type="button" data-pk="${i}"${s.on ? '' : ' disabled'}><span>${esc(p.own ? p.title : T('stk.pack.modu'))} <small>${esc(T('stk.count', { n: p.stickers.filter(k => k.captioned).length }))}</small></span><span class="switch ${s.packs.includes(p.id) ? 'on' : ''}"></span></button>`).join('')}
+    </div><p class="stk-note"></p><button class="btn2" id="stkBack">${esc(T('ok'))}</button>`, el => {
+    el.querySelector('h3').textContent = T('stk.his', { name: S.name });
+    el.querySelector('#stkOn span').textContent = T('stk.his.on', { name: S.name });
+    el.querySelector('.stk-note').textContent = T('stk.his.how', { name: S.name });
+    el.querySelector('#stkBack').onclick = () => stickerSheet();
+    el.querySelector('#stkOn').onclick = async () => { try { await STK.setHis({ on: !STK.hisSet().on }); } catch(e){ console.error(e); toast(T('stk.add.fail')); } stickerHisSheet(); };
+    el.querySelectorAll('[data-pk]').forEach(b => b.onclick = async () => {
+      const id = ps[Number(b.dataset.pk)].id, cur = STK.hisSet().packs;
+      try { await STK.setHis({ packs: cur.includes(id) ? cur.filter(x => x !== id) : cur.concat(id) }); } catch(e){ console.error(e); toast(T('stk.add.fail')); }
+      stickerHisSheet();
+    });
+  });
+}
+
+
+
+
+
+
+const HP = window.ModuHerPhoto || null, SN = window.ModuSenses || null;
+let picBusy = false;
+
+function picInputs(){
+  let a = $('picAlbum');
+  if (!a){
+    a = document.createElement('input'); a.type = 'file'; a.accept = 'image/*'; a.multiple = true; a.id = 'picAlbum'; a.hidden = true;
+    const b = document.createElement('input'); b.type = 'file'; b.accept = 'image/*'; b.setAttribute('capture', 'environment'); b.id = 'picCamera'; b.hidden = true;
+    for (const i of [a, b]){ i.onchange = () => { const fs = [...(i.files || [])]; i.value = ''; if (fs.length) picPicked(fs); }; document.body.appendChild(i); }
+  }
+  return { album: a, camera: $('picCamera') };
+}
+
+function herPicRows(){ return HP ? [{ id: 'album', icon: 'i-album', title: 'pic.album' }, { id: 'camera', icon: 'i-camera', title: 'pic.camera' }] : []; }
+function herPicTap(id){ const p = picInputs(); (id === 'camera' ? p.camera : p.album).click(); }
+
+
+function senseSvcName(svc){
+  if (!svc) return '';
+  if (svc === 'local') return T('settings.local');
+  return M.modelServices && M.modelServices.some(x => x.id === svc) ? svcName(svc) : svc;
+}
+
+function picWhere(){
+  const v = SN ? SN.see(settings) : { state: 'unknown' }, name = S.name, model = v.model || '', svc = senseSvcName(v.svc);
+  if (v.mind) return { key: 'pic.to.mind.no', text: T('pic.to.mind.no', { name }), place: 'phone', how: false };
+  if (v.state === 'yes'){
+    
+    let later = false; try { later = !!(window.ModuScheduler && ModuScheduler.sendOptions().later); } catch (e) { console.error(e); }
+    const key = later ? 'pic.to.later' : 'pic.to.chat';
+    return { key, text: T(key, { name, svc }), place: 'chat:' + v.svc, svc, router: v.svc === 'openrouter' || v.svc === 'siliconflow' };
+  }
+  if (v.state === 'nomodel') return { key: 'senses.see.nomodel', text: T('senses.see.nomodel'), place: 'phone', how: true };
+  
+  if (SN && SN.needsTest(settings)) return { key: 'pic.to.unknown', text: T('pic.to.unknown', { model }), place: 'chat:' + v.svc, svc, testing: true };
+  if (v.state === 'no') return { key: 'pic.to.no', text: T('pic.to.no', { name, model }), place: 'phone', how: true };
+  return { key: 'pic.to.tried', text: T('pic.to.tried', { name, model }), place: 'phone', how: true };
+}
+
+function picFirst(w){
+  if (!SN || SN.told(w.place)) return '';
+  const name = S.name;
+  const body = w.place === 'phone' ? T('senses.see.where', { name }) : T('pic.first.body', { name, dest: w.router ? T('pic.dest.router', { svc: w.svc }) : w.svc, svc: w.svc });
+  return `<div class="pic-first"><b>${esc(T('pic.first.title', { name }))}</b><p>${esc(body)}</p></div>`;
+}
+
+
+async function picPicked(files){
+  if (!HP) return;
+  const st = { pics: [], notes: [] };
+  if (files.length > HP.MAX) st.notes.push(T('pic.max', { n: HP.MAX }));
+  const take = files.slice(0, HP.MAX);
+  picSheet(st, true);
+  for (const f of take){
+    try { const p = await HP.shrink(f); st.pics.push(p); if (p.gif) st.notes.push(T('pic.gif')); }
+    catch (e) { st.notes.push(T('pic.err.' + (['big', 'heic', 'notphoto', 'unreadable'].includes(e && e.code) ? e.code : 'unreadable'))); }
+    if ($('picSheet')) picSheet(st, false);
+  }
+  if (!st.pics.length && $('picSheet')) picSheet(st, false);
+}
+function picSheet(st, loading){
+  const w = picWhere(), cap = $('picCap') ? $('picCap').value : '';
+  const thumbs = st.pics.map((p, i) => `<button type="button" class="pic-thumb" data-i="${i}" aria-label="${esc(T('pic.remove'))}"><img alt="" src="${esc(p.img)}"><span aria-hidden="true">×</span></button>`).join('');
+  const notes = [...new Set(st.notes)].map(n => `<p class="pic-warn">${esc(n)}</p>`).join('');
+  sheet(`<div id="picSheet"><div class="pic-thumbs">${thumbs}${loading ? `<span class="pic-thumb wait">${esc(T('pic.shrinking'))}</span>` : ''}</div>${notes}
+    <textarea id="picCap" rows="2" maxlength="2000" placeholder="${esc(T('pic.caption'))}">${esc(cap)}</textarea>
+    <p class="pic-to" id="picTo" data-key="${esc(w.key)}">${esc(w.text)}${w.how ? ` <button type="button" class="pic-how" id="picHow">${esc(T('pic.to.how'))}</button>` : ''}</p>
+    ${st.pics.length ? picFirst(w) : ''}
+    <button class="btn" id="picGo"${st.pics.length && !loading ? '' : ' disabled'}>${esc(T('pic.send'))}</button><button class="btn2" data-close>${esc(T('cancel'))}</button></div>`, el => {
+    for (const b of el.querySelectorAll('.pic-thumb[data-i]')) b.onclick = () => { st.pics.splice(Number(b.dataset.i), 1); picSheet(st, false); };
+    if (el.querySelector('#picHow')) el.querySelector('#picHow').onclick = () => sensesSheet();
+    el.querySelector('#picGo').onclick = () => picGo(st, w);
+  });
+}
+const picWait = ms => new Promise(r => setTimeout(r, ms));
+
+async function picGo(st, w){
+  if (!HP || picBusy || !st.pics.length) return;
+  if (busy) { toast(T('pic.wait', { name: S.name })); return; }
+  const c = HP.bind(), name = S.name, cap = ($('picCap') ? $('picCap').value : '').trim();
+  picBusy = true; const go = $('picGo'); if (go) go.disabled = true;
+  try {
+    
+    if (SN && SN.needsTest(settings) && !HP.moved(c)) {
+      const line = $('picTo'); if (line) line.textContent = T('senses.try.working', { model: SN.see(settings).model });
+      await SN.preflight(settings);
+    }
+    const d = HP.decide(settings);
+    const ids = await HP.keep(c, st.pics);   
+    if (!ids.length) { toast(T('pic.err.unreadable')); return; }
+    if (SN && st.pics.length && !SN.told(w.place)) SN.markTold(w.place);
+    closeSheet();
+    
+    if (HP.moved(c)) { await HP.away(c, cap, ids, d.seen); toast(T('pic.away', { name })); return; }
+    for (let i = 0; i < 600 && busy; i++) await picWait(200);   
+    if (HP.moved(c)) { await HP.away(c, cap, ids, d.seen); toast(T('pic.away', { name })); return; }
+    const since = +M.now();
+    await say(cap, Object.assign({ pic: { ids, seen: d.seen, why: d.why || undefined }, pictures: d.pictures }, d.pictures ? {} : { picsWhy: d.why }));
+    
+    if (HP.takes && !HP.takes() && await HP.marked(c, ids, d.seen, since, cap) && current === 'chat' && !HP.moved(c)) renderChat();
+  } catch (e) { console.error(e); toast(T('pic.err.keep')); }
+  finally { picBusy = false; }
+}
+
+
+
+
+
+async function herPicCarry(){
+  if (!HP || typeof HP.carry !== 'function') return {};
+  let o = HP.carry(settings);
+  if (o.ask && o.ask.test && SN) {
+    toast(T('senses.try.working', { model: SN.see(settings).model }));
+    try { await SN.preflight(settings); } catch (e) { console.error(e); }
+    o = HP.carry(settings);
+  }
+  
+  if (!o.ask) return o.pictures ? o : { picsWhy: HP.decide(settings).why || '' };
+  if (o.ask.test) return { picsWhy: 'untried' };   
+  const svc = senseSvcName(o.ask.svc), w = { place: o.ask.place, svc, router: o.ask.router };
+  const ok = await new Promise(res => {
+    
+    
+    let said = false; const seen = new MutationObserver(() => { if (!$('picCarry') || !$('scrim').classList.contains('open')) end(false); });
+    const end = v => { if (said) return; said = true; seen.disconnect(); res(v); };
+    sheet(`<div id="picCarry">${picFirst(w)}<button class="btn" id="picCarryGo">${esc(T('pic.send'))}</button><button class="btn2" data-close>${esc(T('cancel'))}</button></div>`, el => {
+      el.querySelector('#picCarryGo').onclick = () => { end(true); closeSheet(); };
+    });
+    seen.observe($('scrim'), { attributes: true, attributeFilter: ['class'] }); seen.observe($('sheet'), { childList: true });
+  });
+  if (!ok) return null;
+  if (SN) SN.markTold(w.place);
+  return { pictures: true };
+}
+
+
+function herPhotoEl(m){
+  const p = HP && HP.picOf(m); if (!p) return null;
+  const d = document.createElement('div'); d.className = 'b me pic'; d.dataset.pic = String(p.ids.length); d.dataset.ids = p.ids.join(' ');
+  const grid = document.createElement('div'); grid.className = 'pic-grid'; grid.dataset.n = String(Math.min(4, p.ids.length)); d.appendChild(grid);
+  const c = HP.bind();
+  for (const id of p.ids){
+    const img = document.createElement('img'); img.className = 'pic-img'; img.alt = T('pic.alt'); img.decoding = 'async'; grid.appendChild(img);
+    HP.get(c, id).then(r => {
+      if (!HP.isData(r)) { img.classList.add('gone'); return; }
+      const log = d.closest('#log'), atEnd = log && log.scrollHeight - log.scrollTop - log.clientHeight < 40;
+      img.onload = () => { if (log && atEnd) log.scrollTop = 1e9; };
+      img.src = r.img; img.onclick = e => { e.stopPropagation(); picBig(r); };
+    }).catch(() => img.classList.add('gone'));
+  }
+  return d;
+}
+const PIC_NOTE = { no: 'pic.note.no', nomind: 'pic.note.mind', refused: 'pic.note.refused' };
+
+
+
+const PIC_WHY_NOTE = { untried: 'pic.note.untried', nomodel: 'pic.note.nomodel', left: 'pic.note.left', later: 'pic.note.later', untold: 'pic.note.untold' };
+function picNote(m){
+  const p = HP && HP.picOf(m), k = p && (p.seen === 'no' && PIC_WHY_NOTE[p.why] || PIC_NOTE[p.seen]); if (!k) return null;
+  const s = document.createElement('button'); s.type = 'button'; s.className = 'sysline pic-note'; s.dataset.seen = p.seen; if (p.why) s.dataset.why = p.why;
+  const again = !!(p.again && !p.done); if (again) s.dataset.again = '1';
+  
+  s.textContent = T(k, { name: S.name }) + (again ? ' · ' + T(p.why === 'cannot' ? 'pic.note.again.model' : 'pic.note.again') : ''); s.onclick = () => sensesSheet();
+  return s;
+}
+function picBig(r){
+  if (!HP || !HP.isData(r)) return;
+  sheet(`<img class="ph-big" alt="${esc(T('pic.alt'))}" src="${esc(r.img)}"><button class="btn2" data-close>${esc(T('photo.close'))}</button>`);
+}
+
+if (HP) M.on((ev, d) => { if (ev === 'pictures' && current === 'chat' && d && d.contact === (M.currentId || '')) setTimeout(() => { if (current === 'chat') renderChat(); }, 0); });
+
+
+function picNoteRedraw(ids){
+  const log = $('log'), el = log && log.querySelector(`.b.me.pic[data-ids="${CSS.escape(ids.join(' '))}"]`); if (!el) return;
+  const m = (M.store.msgs || []).find(x => HP.picOf(x) && HP.picOf(x).ids.join(' ') === ids.join(' ')); if (!m) return;
+  let at = el; if (at.nextElementSibling && at.nextElementSibling.matches('.b.me:not(.pic)')) at = at.nextElementSibling;
+  if (at.nextElementSibling && at.nextElementSibling.matches('.pic-note')) at.nextElementSibling.remove();
+  const pn = picNote(m); if (pn) at.after(pn);
+}
+if (HP) M.on((ev, d) => { if (ev === 'settled' && current === 'chat' && d && d.contact === (M.currentId || '') && Array.isArray(d.photos)) for (const p of d.photos) { try { picNoteRedraw(p.ids || []); } catch (e) { console.error(e); } } });
+
+
+
+
+
+const SNS = window.ModuSenses || null;
+let photoOpen = false;   
+function sensesSee(){
+  const v = SNS ? SNS.see(settings) : { state: 'unknown', model: settings.model || '' }, name = S.name || T('photo.him'), model = v.model, svc = senseSvcName(v.svc);
+  if (v.mind) return { v, big: T('senses.see.mind.no', { name }), sub: T('senses.see.mind.no', { name }) };
+  const by = { yes: v.by === 'list' ? T('senses.see.list', { svc }) : T('senses.see.yes', { model }), maybe: T('senses.see.maybe'), unknown: T('senses.see.unknown'), nomodel: T('senses.see.nomodel'),
+    no: v.by === 'name' ? T('senses.see.no.name') : T('senses.see.no') }[v.state] || T('senses.see.unknown');
+  
+  return { v, big: v.state === 'yes' ? T('senses.see.big.yes') : by, sub: by };
+}
+function renderSensesBlock(){
+  const box = $('sensesBlock'); if (!box) return;
+  if (!SNS) { box.innerHTML = ''; return; }
+  const name = S.name || T('photo.him'), s = sensesSee(), P = window.ModuPhoto, ps = P ? P.settings() : null, prov = ps && P.provider(ps.provider);
+  const send = P && P.ready() ? T('senses.send.yes', { svc: prov ? prov.name : '' }) : T('senses.send.no');
+  const open = photoOpen;
+  box.innerHTML = `<div class="gtitle">${esc(T('senses.title'))}</div>
+<div class="group">
+  <button class="opt" id="snSee"><span style="flex:1"><span>${esc(T('senses.see'))}</span><small id="snSeeV">${esc(s.sub)}</small></span><span class="val">›</span></button>
+  <button class="opt" id="snSend" aria-expanded="${open}"><span style="flex:1"><span>${esc(T('senses.send', { name }))}</span><small>${esc(send)}</small></span><span class="val">${open ? '⌃' : '›'}</span></button>
+  <button class="opt" id="snVoice" data-dev><span style="flex:1"><span>${esc(T('senses.voice', { name }))}</span><small id="snVoiceV"></small></span><span class="val">›</span></button>
+  <button class="opt" id="snFace" data-dev><span style="flex:1"><span>${esc(T('senses.face', { name }))}</span><small id="snFaceV">${esc(T('senses.face.none'))}</small></span><span class="val">›</span></button>
+  <div class="opt" id="snHear" data-dev><span style="flex:1"><span>${esc(T('senses.hear'))}</span><small id="snHearV"></small></span></div>
+</div>
+<div class="foot">${esc(T('senses.foot'))}</div>`;
+  $('snSee').onclick = () => sensesSheet();
+  
+  $('snSend').onclick = () => { photoOpen = !photoOpen; const pb = $('photoBlock'); if (pb) pb.hidden = !photoOpen; renderSensesBlock(); if (photoOpen && typeof renderPhotoBlock === 'function') renderPhotoBlock(); };
+  { const pb = $('photoBlock'); if (pb) pb.hidden = !open; }
+  
+  const va = typeof voiceApproved === 'function' ? voiceApproved() : null;
+  $('snVoiceV').textContent = va ? T('senses.voice.phone', { voice: String(va.name || va.voice || va.engine || '') }) : T('senses.voice.none');
+  $('snVoice').onclick = () => go('voice');
+  
+  $('snFace').onclick = () => go('body');
+  Promise.resolve(M.bodyModel ? M.bodyModel() : null).then(f => { const el = $('snFaceV'); if (el && f) el.textContent = T('senses.face.vrm', { file: String(f.name || 'VRM') }); }).catch(() => {});
+  
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition, chrome = /Chrome\//.test(navigator.userAgent) && !/Edg\//.test(navigator.userAgent);
+  $('snHearV').textContent = T(!SR ? 'senses.hear.no' : chrome ? 'senses.hear.google' : 'senses.hear.yes');
+  applyDev();
+}
+
+function sensesSheet(){
+  if (!SNS) return;
+  const name = S.name || T('photo.him'), s = sensesSee(), v = s.v, svc = senseSvcName(v.svc), model = v.model;
+  
+  const yes = v.state === 'yes';
+  const how = v.mind ? '' : { list: T(yes ? 'senses.see.how.list' : 'senses.see.how.list.no', { svc }), test: T(yes ? 'senses.see.how.test' : 'senses.see.how.test.no'), name: T('senses.see.how.name'), use: T('senses.see.how.use') }[v.by] || '';
+  const who = v.mind ? T('pic.to.mind.no', { name }) + (v.mind.host ? ` (${v.mind.host})` : '') : v.state === 'nomodel' ? '' : v.state === 'yes' ? T('senses.see.who', { model, svc }) : v.state === 'no' ? T('senses.see.cant', { model, name }) : T('senses.see.who', { model, svc });
+  const router = v.svc === 'openrouter' || v.svc === 'siliconflow';
+  const to = v.mind ? '' : v.state === 'yes' ? T(router ? 'senses.see.to.router' : 'senses.see.to.chat', { svc }) : '';
+  sheet(`<h3>${esc(T('senses.see'))}</h3>
+  <p class="sn-big" id="snState" data-state="${esc(v.mind ? 'mind' : v.state)}">${esc(s.big)}</p>
+  ${who ? `<p class="mnote" id="snWho">${esc(who)}</p>` : ''}${how ? `<p class="mnote" id="snHow">${esc(how)}</p>` : ''}
+  ${!v.mind && v.state === 'no' ? `<p class="mnote">${esc(T('senses.see.pick'))}</p><button class="btn2" id="snSwitch">${esc(T('senses.see.switch'))} ›</button>` : ''}
+  ${!v.mind && v.state !== 'nomodel' ? `<button class="btn2" id="snTry">${esc(T('senses.try'))}</button><p class="mnote">${esc(T('senses.try.note'))}</p><div class="opt why" id="snTryWhy" hidden></div>` : ''}
+  ${v.state === 'nomodel' && !v.mind ? `<button class="btn2" id="snModel">${esc(T('senses.see.setmodel'))} ›</button>` : ''}
+  <p class="mnote">${esc(T('senses.see.where', { name }))}${to ? ' ' + esc(to) : ''}</p>
+  <button class="btn2" data-close>${esc(T('photo.close'))}</button>`, el => {
+    const q = id => el.querySelector('#' + id);
+    if (q('snTry')) q('snTry').onclick = () => sensesTry(el);
+    if (q('snSwitch')) q('snSwitch').onclick = () => sensesSwitch();
+    if (q('snModel')) q('snModel').onclick = () => { closeSheet(); go('settings'); setTimeout(() => { const r = $('sService'); if (r) r.scrollIntoView({ block: 'center' }); }, 300); };
+  });
+}
+
+async function sensesTry(el){
+  const b = el.querySelector('#snTry'), MS = window.ModuModelSetup || {};
+  const model = SNS.see(settings).model;
+  b.disabled = true; b.textContent = T('senses.try.working', { model });
+  let r; try { r = await SNS.test(settings); } catch (e) { r = { ok: false, state: 'unknown', why: (e && e.code) || 'other', detail: String((e && e.message) || '') }; }
+  b.disabled = false; b.textContent = T('senses.try');
+  const text = r.why === 'yes' ? T('senses.try.yes', { model }) : r.why === 'wrong' ? T('senses.try.wrong', { model }) : r.why === 'refused' ? T('senses.try.refused', { model })
+    : r.why === 'timeout' ? T('senses.try.timeout', { model }) : (MS.errWords ? MS.errWords({ code: r.why, message: r.detail }) : r.why);
+  const raw = r.ok ? '' : r.detail ? [`${T('settings.modelname')}: ${model}`, r.status ? `HTTP ${r.status}` : '', r.detail].filter(Boolean).join('\n') : '';
+  
+  renderSensesBlock();
+  if (!$('scrim').classList.contains('open') || !document.getElementById('snTryWhy')) return;
+  sensesSheet();
+  const w2 = document.getElementById('snTryWhy'); if (!w2) return;
+  if (MS.showWhy) MS.showWhy(w2, { text, raw }); else { w2.hidden = false; w2.textContent = text; }
+  w2.dataset.why = r.why;
+}
+
+async function sensesSwitch(){
+  closeSheet();
+  let list; try { list = await M.listModels(settings); } catch (e) {
+    go('settings'); setTimeout(() => { const MS = window.ModuModelSetup; if (MS && MS.showWhy) MS.showWhy($('fetchWhy'), { text: MS.errWords(e), raw: MS.rawOf(e, settings) }); const r = $('fetchModels'); if (r) r.scrollIntoView({ block: 'center' }); }, 300);
+    return;
+  }
+  const sees = (list || []).filter(m => Array.isArray(m.takes) && m.takes.includes('image'));
+  modelSheet(sees.length ? sees : list || [], settings.model, m => {
+    settings.model = m.id; persist(); if (Array.isArray(m.takes) && SNS) SNS.remember(settings, { see: m.takes.includes('image') ? 'yes' : 'no', by: 'list' });
+    if (!$('s-settings').hidden) renderSettings(); else renderSensesBlock();
+    toast(T('model.fetch.picked', { model: m.id }));
+  });
+}
+if (SNS) M.on(ev => { if (ev === 'loaded' && !$('s-settings').hidden) renderSensesBlock(); });
+
+
+
+
+
+
+var voiceMine = { who: '', rec: null };
+var svcAudio = null, svcRun = null, svcNoted = false;
+
+function voiceMineRec(){ return voiceMine && voiceMine.who && voiceMine.who === (M.currentId || '') ? voiceMine.rec : null; }
+
+function voiceRecs(){
+  const H = M.chatOf ? M.chatOf() : null, own = H && H.records ? H.records : null;
+  const R = { get: async (t, i) => own ? own.get(t, i) : await M.records.get(t, i),
+    put: async (t, r, o) => own ? own.put(t, r, o) : await M.records.put(t, r, o),
+    remove: async (t, i) => own ? own.remove(t, i) : await M.records.remove(t, i) };
+  return { H, R, who: M.currentId || '' };
+}
+
+
+
+const VOICE_REREAD = [1200, 4000];
+function voiceMineLoad(again = 0){
+  const c = voiceRecs();
+  if (!again) voiceMine = { who: c.who, rec: null, wait: null };
+  if (!c.R || !c.who || voiceMine.who !== c.who) return Promise.resolve(null);
+  const p = Promise.resolve(c.R.get('voice', 'his')).then(r => {
+    if (voiceMine.who !== c.who || (c.H && typeof c.H.same === 'function' && !c.H.same())) return null;
+    const got = r && typeof r === 'object' && r.engine ? r : null;
+    if (got) voiceMine.rec = got;
+    if (!voiceMine.rec && again < VOICE_REREAD.length) setTimeout(() => { if (voiceMine.who === c.who && !voiceMine.rec) voiceMineLoad(again + 1); }, VOICE_REREAD[again]);
+    if (typeof showVoice === 'function') showVoice();
+    if (current === 'voice') renderVoiceSvc();
+    return voiceMine.rec;
+  }).catch(() => null).finally(() => { if (voiceMine.wait === p) voiceMine.wait = null; });
+  voiceMine.wait = p;
+  return p;
+}
+
+function voiceMineSure(){
+  if (voiceMineRec()) return Promise.resolve(voiceMineRec());
+  const who = M.currentId || '';
+  if (voiceMine.who !== who) voiceMine = { who, rec: null, wait: null };
+  return Promise.race([voiceMineLoad(1), new Promise(r => setTimeout(() => r(null), 3000))]);
+}
+M.on(ev => { if (ev === 'loaded') voiceMineLoad(); });
+
+
+function voiceNow(){
+  const card = typeof voiceApproved === 'function' ? voiceApproved() : null;
+  if (!window.ModuVoices) return card && (!card.engine || card.engine === 'browser') ? { mode: 'phone', name: String(card.name || ''), dev: false, by: 'card' } : null;
+  return window.ModuVoices.which({ mine: voiceMineRec(), card, dev: DEV });
+}
+
+
+function callVoiceSkip(){
+  if (!window.ModuVoices) return false;
+  let stored = ''; try { stored = localStorage.getItem('modu-callvoice') || ''; } catch {}
+  return ModuVoices.testDoor({ host: location.hostname, dev: DEV === true, query: qs.get('callvoice') || '', stored });
+}
+
+
+
+
+
+
+let callNoVoiceWait = false;
+function callNoVoice(){
+  if (voiceNow() || callVoiceSkip()) return false;
+  if (callNoVoiceWait) return true;
+  const kind = callKindNext, who = M.currentId || '', from = current;
+  if (window.ModuVoiceWire && ModuVoiceWire.ready()) svcUnlock();
+  callNoVoiceWait = true;
+  let hint = setTimeout(function tick(){ toast(T('call.dialing')); hint = setTimeout(tick, 1500); }, 300);
+  voiceMineSure().then(() => {
+    callNoVoiceWait = false; clearTimeout(hint);
+    const tw = $('toast'); if (tw && tw.textContent === T('call.dialing')) tw.classList.remove('show');
+    if ((M.currentId || '') !== who || current !== from) return;
+    if (voiceNow()) { callKindNext = kind; go('call'); return; }
+    callRefused();
+  });
+  return true;
+}
+function callRefused(){
+  callKindNext = 'video';
+  const name = S.name || T('photo.him'), svc = window.ModuVoiceWire && window.ModuVoiceWire.ready();
+  if (!current) go('home');
+  const stale = window.ModuVoiceWire && ModuVoiceWire.keyStale && ModuVoiceWire.keyStale();
+  sheet(`<h3>${esc(T('voice.call.none', { name }))}</h3><p class="mnote">${esc(T(svc ? 'voice.call.pick' : 'voice.call.svc', { name }))}</p>${stale ? `<p class="mnote" data-vc="stale">${esc(T('voice.key.again'))}</p>` : ''}
+  <button class="btn" data-vc="go">${esc(T('voice.call.go', { name }))}</button><button class="btn2" data-close>${esc(T('voice.call.no'))}</button>`, el => {
+    el.querySelector('[data-vc="go"]').onclick = () => { closeSheet(); go('voice'); };
+  });
+  return true;
+}
+
+
+
+
+
+var svcOpen = false, svcPlayEnd = null;
+function svcUnlock(){
+  if (!window.ModuVoices) return;
+  svcEndPlay();
+  if (typeof svcHintGone === 'function') svcHintGone();
+  vlogSound('unlock (silent clip) called');
+  try { svcAudio = svcAudio || new Audio(); const clip = svcAudio.src = ModuVoices.silentWav(); svcOpen = true;
+    if (vlogOn()) for (const ev of ['playing', 'ended']) svcAudio.addEventListener(ev, () => { if (svcAudio.src === clip) vlogSound('unlock ' + ev); }, { once: true });
+    const p = svcAudio.play(); if (p && p.then) p.then(() => vlogSound('unlock resolved'), () => {}); if (p && p.catch) p.catch(e => { vlogSound('unlock rejected', { name: e && e.name, message: e && e.message }); if (e && e.name === 'NotAllowedError') svcOpen = false; }); } catch {}
+}
+
+function svcEndPlay(){ const f = svcPlayEnd; svcPlayEnd = null; if (f) f(); }
+
+function svcStop(){
+  vlogSound('stop (all his sound)');
+  svcPending = null;
+  const r = svcRun; svcRun = null; if (r) r.stop();
+  svcEndPlay();
+  if (svcAudio) try { svcAudio.pause(); svcAudio.removeAttribute('src'); svcAudio.load(); } catch {}
+}
+
+
+
+
+const SVC_START_MS = 12000, SVC_END_MS = 8000, SVC_QUIET = 0.003, SVC_SHORT = 0.05;
+
+const PICK_MS = 45000;
+
+
+function svcHollow(blob){
+  const OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+  if (!OAC || !blob || typeof blob.arrayBuffer !== 'function') return Promise.resolve('');
+  const look = (async () => {
+    const ab = await blob.arrayBuffer(), ctx = new OAC(1, 1, 44100);
+    let buf = null;
+    try { buf = await new Promise((res, rej) => { const p = ctx.decodeAudioData(ab, res, rej); if (p && p.then) p.then(res, rej); }); } catch (e) { vlogSound('decode refused', { name: e && e.name, message: e && e.message }); return 'bad'; }
+    if (!buf || buf.duration < SVC_SHORT) return 'silent';
+    let peak = 0;
+    for (let ch = 0; ch < buf.numberOfChannels; ch++){ const d = buf.getChannelData(ch); for (let i = 0; i < d.length; i += 3){ const v = Math.abs(d[i]); if (v > peak) peak = v; } }
+    return peak < SVC_QUIET ? 'silent' : '';
+  })().catch(() => '');
+  return Promise.race([look, new Promise(r => setTimeout(() => r(''), 3000))]);
+}
+function svcPlay(blob, signal, moved){
+  svcEndPlay();
+  vlogSound('play.blob', { bytes: blob && blob.size, type: blob && blob.type });
+  return svcHollow(blob).then(h => {
+    vlogSound('play.decoded', { result: h || 'sound or not known' });
+    if (signal && signal.aborted) return;
+    if (h === 'silent') throw Object.assign(new Error(h), { code: h });
+    return svcPlayNow(blob, signal, h === 'bad', moved);
+  });
+}
+
+
+
+
+function svcLetGo(a){ try { a.removeAttribute('src'); a.load(); } catch {} }
+function svcPlayNow(blob, signal, doubt, moved){
+  svcEndPlay();
+  return new Promise((res, rej) => {
+    const a = svcAudio = svcAudio || new Audio(), url = URL.createObjectURL(blob);
+    let done = false, began = false, far = 0;
+    const dogs = [];
+    const fin = (f, x) => { if (done) return; vlogSound('play.end', { ok: f === res, heard: f === res ? x : false, code: f === res ? '' : x && x.code, began, moved: far }); done = true; for (const d of dogs) clearTimeout(d); if (svcPlayEnd === stop) svcPlayEnd = null; a.onended = a.onerror = a.onplaying = a.ondurationchange = a.ontimeupdate = null; if (signal) signal.removeEventListener('abort', onAbort); svcLetGo(a); setTimeout(() => { try { URL.revokeObjectURL(url); } catch {} }, 0); f(x); };
+    
+    const stop = () => { try { a.pause(); } catch {} fin(res, began); };
+    const stuck = () => { try { a.pause(); } catch {} fin(rej, Object.assign(new Error('play'), { code: 'play' })); };
+    const onAbort = stop;
+    if (signal){ if (signal.aborted) { fin(res); return; } signal.addEventListener('abort', onAbort); }
+    svcPlayEnd = stop;
+    let tu = false;
+    a.ontimeupdate = () => { if (!tu) { tu = true; vlogSound('play.timeupdate first', { at: a.currentTime }); } if (a.currentTime > far) far = a.currentTime; if (moved && began && far >= SVC_SHORT) { const m = moved; moved = null; try { m(); } catch {} } };
+    a.onended = () => {
+      vlogSound('play.ended', { at: a.currentTime, duration: a.duration });
+      if (a.currentTime > far) far = a.currentTime;
+      if (began && far >= SVC_SHORT) { fin(res, true); return; }
+      const code = doubt ? 'decode' : 'silent';
+      fin(rej, Object.assign(new Error(code), { code }));
+    };
+    a.onerror = () => { vlogSound('play.error', Object.assign({ mediaError: a.error && a.error.code, message: a.error && a.error.message }, vlogEl(a))); fin(rej, Object.assign(new Error('play'), { code: doubt ? 'decode' : 'play' })); };
+    a.onplaying = () => { vlogSound('play.playing', { at: a.currentTime }); began = true; };
+    a.ondurationchange = () => { vlogSound('play.duration', { duration: a.duration }); if (isFinite(a.duration) && a.duration > 0) dogs.push(setTimeout(stuck, a.duration * 1000 + SVC_END_MS)); };
+    dogs.push(setTimeout(() => { if (!began) { vlogSound('play.start limit (12 s)', vlogEl(a)); stuck(); } }, SVC_START_MS));
+    a.src = url;
+    vlogSound('play() called', Object.assign({ doubt: !!doubt }, vlogEl(a)));
+    const p = a.play(); if (p && p.then) p.then(() => vlogSound('play() resolved'), e => vlogSound('play() rejected', { name: e && e.name, message: e && e.message }));
+    if (p && p.catch) p.catch(e => { if (e && e.name === 'NotAllowedError') svcOpen = false; fin(rej, Object.assign(new Error('play'), { code: e && e.name === 'NotAllowedError' ? 'locked' : 'play' })); });
+  });
+}
+
+
+
+
+
+var svcPending = null;
+function svcTapOpen(play = true){
+  const v = voiceNow(); if (!v || v.mode !== 'service') return;
+  if (svcOpen && !svcPending) return;
+  svcUnlock();
+  if (!play) return;
+  const p = svcPending; svcPending = null;
+  if (p && call && !call.ended) svcSpeak(p.t, p.cb, p.v);
+}
+
+
+function voiceWords(t){
+  let s = String(t == null ? '' : t);
+  if (window.ModuStickers) s = ModuStickers.strip(s);
+  if (M.photoTags) { try { s = M.photoTags(s, '').text; } catch {} }
+  return window.ModuVoices ? ModuVoices.spoken(s) : '';
+}
+
+
+
+
+function svcMayRead(m, fresh){
+  if (current !== 'chat' || document.visibilityState !== 'visible' || !svcOpen) return false;
+  if (!m || m.is_user) return false;
+  if (fresh) return true;
+  const t = M.msgDate ? M.msgDate(m) : 0;
+  return !!t && Date.now() - t < 2 * 60 * 1000;
+}
+
+
+
+var svcHinted = false;
+function svcLockedHint(m, fresh){
+  if (svcOpen || svcHinted || current !== 'chat' || document.visibilityState !== 'visible' || !m || m.is_user) return;
+  const t = M.msgDate ? M.msgDate(m) : 0;
+  if (!fresh && !(t && Date.now() - t < 2 * 60 * 1000)) return;
+  const log = $('log'); if (!log) return;
+  svcHinted = true;
+  const d = document.createElement('div'); d.className = 'vs-locked'; d.setAttribute('role', 'button'); d.tabIndex = 0;
+  d.style.cssText = 'margin:6px auto;padding:4px 12px;font-size:12px;opacity:.7;text-align:center;cursor:pointer';
+  d.textContent = '▶ ' + T('voice.locked', { name: S.name || T('photo.him') });
+  d.onclick = e => { e.stopPropagation(); svcUnlock(); };
+  log.appendChild(d); log.scrollTop = 1e9;
+}
+function svcHintGone(){ for (const x of document.querySelectorAll('.vs-locked')) x.remove(); }
+
+
+
+
+
+function svcSpeak(t, cb = {}, v = voiceNow()){
+  svcStop();
+  const E = v && v.mode === 'service' && window.ModuVoices ? ModuVoices.get(v.engine) : null;
+  const inCall = !!(cb.call && call && !call.ended);
+  if (E && !svcOpen && inCall && voiceWords(t)) { svcPending = { t, cb, v }; vlogSound('his answer waits for her tap (sound locked)'); svcLockedCall(); if (cb.end) cb.end(false); return; }
+  const words = E && svcOpen ? voiceWords(t) : '';
+  if (!E || !words) { if (cb.end) cb.end(false); return; }
+  const run = svcRun = ModuVoices.lines({ text: words, whole: !!cb.whole,
+    fetchLine: (p, signal) => { vlogSound('svc.fetch', { engine: v.engine, len: p.length }); const q = Promise.resolve(E.speak(p, { model: v.model, voice: v.voice, signal, seen: vlogSeen })); q.catch(e => vlogSound('svc.fetch.failed', { code: e && e.code, status: e && e.status })); return q; },
+    play: svcPlay,
+    onStart: () => { if (svcRun === run && cb.start) cb.start(); },
+    onEnd: ok => { if (cb.end) cb.end(ok); },
+    onFail: e => { if (e && e.code === 'locked' && inCall && call && !call.ended) { svcPending = { t, cb, v }; vlogSound('his answer waits for her tap (sound locked)'); svcLockedCall(); return; } if (cb.fail) { cb.fail(e); return; } svcNote(e); } });   
+}
+function svcLockedCall(){
+  if (!call || call.lockNoted) return;
+  call.lockNoted = true;
+  toast(T('voice.call.locked', { name: S.name || T('photo.him') }));
+}
+function svcNote(e){
+  const code = (e && e.code) || 'other';
+  if (code === 'stopped') return;
+  
+  if (call) { const n = call.voiceNoted = call.voiceNoted instanceof Set ? call.voiceNoted : new Set(); if (n.has(code)) return; n.add(code); }
+  else { const n = svcNoted = svcNoted instanceof Set ? svcNoted : new Set(); if (n.has(code)) return; n.add(code); }
+  toast(T('voice.line.fail', { name: S.name || T('photo.him') }) + ' · ' + T(voiceErrKey(code), { name: S.name || T('photo.him') }));
+}
+const VOICE_ERRS = ['nokey', 'nomodel', 'net', 'slow', 'cut', 'big', 'notaudio', 'format', 'key', 'money', 'busy', 'refused', 'voice', 'model', 'noservice', 'locked', 'play', 'silent', 'decode'];
+function voiceErrKey(code){ return 'voice.err.' + (VOICE_ERRS.includes(code) ? code : 'other'); }
+
+
+function renderVoiceSvc(){
+  const box = $('voiceSvcBlock'); if (!box) return;
+  const VW = window.ModuVoiceWire;
+  if (!VW || !window.ModuVoices) { box.innerHTML = ''; return; }
+  const name = S.name || T('photo.him'), s = VW.settings(), P = VW.service(s.service), v = voiceNow(), mine = voiceMineRec();
+  const cs = VW.chatService(), csName = cs && typeof photoChatName === 'function' ? photoChatName(cs) : '';
+  const his = !v ? T('voice.his.none', { name }) : v.mode === 'service' ? T('voice.his.svc', { voice: v.voice || T('voice.his.dflt'), model: v.model }) : T('voice.his.phone', { voice: v.name || T('voice.voice.default') });
+  const svcName = p => p.id === 'chat' ? T('voice.svc.chat') + (csName ? ` · ${csName}` : '') : p.id === 'compat' ? T('voice.svc.compat') : p.name;
+  const sub = !P ? T('voice.svc.none.sub', { name }) : P.chat ? (cs ? T('voice.svc.sub.chat', { svc: csName }) : T('voice.err.nochat')) : T('voice.svc.sub.' + P.id);
+  box.innerHTML = `<div class="gtitle">${esc(T('voice.his.title', { name }))}</div>
+<div class="group">
+  <div class="opt" id="vsHis"><span style="flex:1"><span>${esc(his)}</span>${v && v.by === 'card' ? `<small>${esc(T('voice.his.bycard'))}</small>` : ''}${v && v.dev ? `<small>${esc(T('voice.his.devonly'))}</small>` : ''}</span></div>
+  <button class="opt" data-vs="pick"><span>${esc(T('voice.his.pick', { name }))}</span><span class="val">›</span></button>
+  ${mine ? `<button class="opt" data-vs="clear"><span>${esc(T('voice.his.clear', { name }))}</span><span class="val">›</span></button>` : ''}
+</div>
+<div class="gtitle">${esc(T('voice.svc.title'))}</div>
+<div class="group">
+  <button class="opt" data-vs="svc"><span style="flex:1"><span>${esc(T('voice.svc'))}</span><small>${esc(sub)}</small></span><span class="val">${esc(P ? (P.chat ? T('voice.svc.chat.short') : P.id === 'compat' ? T('voice.svc.compat.short') : P.name) : T('voice.svc.none'))} ›</span></button>
+  ${P && P.needsBase ? `<label class="opt"><span>${esc(T('photo.base'))}</span><input data-vsf="base" spellcheck="false" autocapitalize="off" inputmode="url" placeholder="${esc(T('photo.base.empty'))}" value="${esc(s.base)}"></label>` : ''}
+  ${P && !P.chat ? `<label class="opt"><span>${esc(T('photo.key'))}</span><input data-vsf="key" type="password" autocomplete="off" spellcheck="false" autocapitalize="off" placeholder="${esc(s.key ? VW.masked(s.key) : T(P.needsBase ? 'voice.key.empty.relay' : 'photo.key.empty'))}" value=""></label>
+  ${VW.keyStale && VW.keyStale() ? `<div class="opt why" id="vsStale">${esc(T('voice.key.again'))}</div>` : ''}
+  ${P.keyUrl ? `<a class="opt" href="${esc(P.keyUrl)}" target="_blank" rel="noopener noreferrer"><span>${esc(T('photo.key.where', { svc: P.name }))}</span><span class="val">›</span></a>` : ''}` : ''}
+  ${P ? `<label class="opt"><span>${esc(T('voice.model'))}</span><input data-vsf="model" spellcheck="false" autocapitalize="off" placeholder="${esc(T('voice.model.empty'))}" value="${esc(s.model)}"></label>
+  <button class="opt" data-vs="models"><span>${esc(T('voice.models'))}</span><span class="val">›</span></button>
+  <button class="opt" data-vs="try"><span style="flex:1"><span>${esc(T('voice.svc.try'))}</span><small>${esc(T('voice.svc.try.sub'))}</small></span><span class="val">›</span></button>
+  <div class="opt why" id="vsWhy" hidden></div>
+  <button class="opt" data-vs="forget"><span>${esc(T('voice.svc.forget'))}</span><span class="val">›</span></button>` : ''}
+</div>
+<div class="foot">${esc(T('voice.svc.foot', { name }))}</div>`;
+  const q = sel => box.querySelector(sel);
+  q('[data-vs="pick"]').onclick = () => voicePickSheet();
+  if (q('[data-vs="clear"]')) q('[data-vs="clear"]').onclick = () => voiceChoose(null);
+  q('[data-vs="svc"]').onclick = () => choose(T('voice.svc'), [['', T('voice.svc.none')]].concat(VW.SERVICES.map(p => [p.id, svcName(p)])), s.service, x => {
+    if (x === s.service) return;
+    VW.save({ service: x, key: '' }); renderVoiceSvc();   
+  });
+  if (!P) return;
+  for (const i of box.querySelectorAll('[data-vsf]')) i.onchange = () => { const x = i.value.trim(); if (i.dataset.vsf === 'key' && !x) return; VW.save({ [i.dataset.vsf]: x }); if (i.dataset.vsf !== 'key') renderVoiceSvc(); else i.value = ''; };
+  
+  const keep = () => { for (const f of ['base', 'key', 'model']) { const el = q(`[data-vsf="${f}"]`), x = el ? el.value.trim() : ''; if (x) VW.save({ [f]: x }); } };
+  q('[data-vs="models"]').onclick = async () => {
+    keep();
+    const b = q('[data-vs="models"] .val'); if (b) b.textContent = '…';
+    try {
+      const list = await VW.models();
+      if (b) b.textContent = '›';
+      if (!list.length) { voiceWhy(T('voice.err.nomodels')); return; }
+      choose(T('voice.model'), list.map(m => [m.id, m.id + (m.format ? '' : ' ' + T('voice.model.pcm')), !m.format]), VW.settings().model, x => { VW.save({ model: x }); renderVoiceSvc(); });
+    } catch (e) { if (b) b.textContent = '›'; voiceWhy(T(e && e.code === 'noservice' ? 'voice.err.nomodels.list' : voiceErrKey(e && e.code), { name }), e); }
+  };
+  
+  q('[data-vs="try"]').onclick = () => { keep(); svcUnlock(); voiceSvcTry(); };
+  q('[data-vs="forget"]').onclick = () => { svcStop(); VW.forget(); renderVoiceSvc(); showVoice(); toast(T('voice.svc.forgot')); };
+}
+function voiceWhy(text, e){
+  const w = $('vsWhy'); if (!w) { toast(text); return; }
+  const raw = e && (e.status || e.detail) ? [e.status ? 'HTTP ' + e.status : '', e.detail || ''].filter(Boolean).join('\n') : '';
+  const MS = window.ModuModelSetup;
+  if (MS && MS.showWhy) MS.showWhy(w, { text, raw }); else { w.hidden = false; w.textContent = text + (raw ? '\n' + raw : ''); }
+}
+
+
+async function voiceFirst(model){
+  const VW = window.ModuVoiceWire, v = voiceNow();
+  if (v && v.mode === 'service' && v.model === model && v.voice) return { voice: v.voice, m: null };
+  let list = []; try { list = await VW.models(); } catch {}
+  return { voice: '', m: list.find(x => x.id === model) || null };
+}
+async function voiceSvcTry(){
+  const VW = window.ModuVoiceWire, name = S.name || T('photo.him'), s = VW.settings();
+  if (!s.model) { voiceWhy(T('voice.err.nomodel')); return; }
+  voiceWhy(T('voice.try.working', { model: s.model }));
+  const f = await voiceFirst(s.model);
+  if (f.m && !f.m.format) { voiceWhy(T('voice.err.format')); return; }
+  if (!f.voice) { voiceWhy(T('voice.try.pick', { name })); voicePickSheet(); return; }
+  const t0 = Date.now();
+  try {
+    const blob = await VW.speak(voiceWords(T('voice.try.line')), { model: s.model, voice: f.voice });
+    const secs = Math.max(1, Math.round((Date.now() - t0) / 1000));
+    await svcPlay(blob);
+    voiceWhy(T(secs > 4 ? 'voice.try.ok.slow' : 'voice.try.ok', { model: s.model, voice: f.voice, n: secs }));
+  } catch (e) { voiceWhy(T(voiceErrKey(e && e.code), { name }), e); }
+}
+
+
+
+const voiceHeard = new Map(), voiceGot = new Map();
+async function voicePickSheet(){
+  const VW = window.ModuVoiceWire, name = S.name || T('photo.him'), s = VW.settings(), who = M.currentId || '';
+  const ready = VW.ready() && !!s.model;
+  let m = null, err = null;
+  if (ready) { try { m = (await VW.models()).find(x => x.id === s.model) || null; } catch (e) { err = e; } }
+  if ((M.currentId || '') !== who) return;
+  const voices = m && m.voices ? m.voices : null, mine = voiceMineRec();
+  
+  if (vlogOn() && m) { vlogKnown.add(String(m.id)); for (const x of voices || []) vlogKnown.add(String(x)); }
+  
+  
+  
+  const sug = window.ModuVoices ? ModuVoices.suggest(cardVoice()) : null, sugE = sug && ModuVoices.ready(sug.engine) ? ModuVoices.get(sug.engine) : null;
+  const sugOk = !!(sugE && (sug.engine !== 'wire' || sug.model));
+  const sugRow = sugOk ? `<div class="gtitle">${esc(T('voice.list.card'))}</div><div class="group"><div class="opt vs-row"><span class="vs-name">${esc(sug.voice)} · ${esc(sug.model)}${mine && mine.voice === sug.voice && mine.model === sug.model ? ' ✓' : ''}</span><button class="btn2 vs-play" data-sug-play>▶</button><button class="btn2 vs-use" data-sug-use ${voiceHeard.has(sug.model + '|' + sug.voice) ? '' : 'hidden'}>${esc(T('voice.pick.use'))}</button></div></div>` : '';
+  
+  
+  const row = id => `<div class="opt vs-row"><span class="vs-name">${esc(id)}${mine && mine.voice === id && mine.model === s.model ? ' ✓' : ''}</span><button class="btn2 vs-play" data-play="${esc(id)}" aria-label="${esc(T('voice.try'))}">▶</button><button class="btn2 vs-use" data-use="${esc(id)}" ${voiceHeard.has(s.model + '|' + id) ? '' : 'hidden'}>${esc(T('voice.pick.use'))}</button></div>`;
+  sheet(`<h3>${esc(T('voice.pick.title', { name }))}</h3>
+  ${sugRow}
+  ${!ready ? `<p class="mnote">${esc(T(VW.ready() ? 'voice.pick.nomodel' : 'voice.pick.nosvc'))}</p>` : `<p class="mnote">${esc(T('voice.pick.cost', { model: s.model }))}</p>
+  ${m && !m.format ? `<p class="mnote">${esc(T('voice.err.format'))}</p>` : voices ? `<p class="mnote">${esc(T('voice.pick.hear'))}</p>${m && m.mixed ? `<p class="mnote" data-mixed>${esc(T('voice.pick.mixed'))}</p>` : ''}${voices.length > 12 ? `<input class="vs-find" data-find placeholder="${esc(T('voice.pick.find'))}">` : ''}<div class="group vs-list">${voices.map(row).join('')}</div>`
+    : `<p class="mnote">${esc(T(err ? voiceErrKey(err.code) : 'voice.pick.type.note', { name }))}</p><div class="group"><label class="opt"><input data-own placeholder="${esc(T('voice.pick.type'))}" spellcheck="false" autocapitalize="off"></label><div class="opt vs-row"><span class="vs-name"></span><button class="btn2 vs-play" data-play-own>▶</button><button class="btn2 vs-use" data-use-own hidden>${esc(T('voice.pick.use'))}</button></div></div>`}`}
+  <p class="mnote" data-said hidden></p>
+  ${vlogOn() ? `<div class="gtitle">${esc(T('voice.log.title'))}</div><div data-vlog-box><p class="mnote">${esc(T('call.log.note'))}</p><pre class="vlog" data-vlog style="white-space:pre-wrap;word-break:break-all;font-size:11px;max-height:40vh;overflow:auto;user-select:text;-webkit-user-select:text"></pre><button class="btn2" data-vlog-copy>${esc(T('call.log.copy'))}</button></div>` : ''}
+  ${DEV ? `<div class="gtitle">${esc(T('voice.list.phone'))}</div><div class="group"><button class="opt" data-phone><span>${esc(T('voice.pick.phone', { name }))}</span><span class="val">›</span></button></div>` : ''}
+  <button class="btn2" data-close>${esc(T('photo.close'))}</button>`, el => {
+    const said = el.querySelector('[data-said]');
+    
+    
+    const tell = (t, btn) => { const row = btn && btn.closest('.vs-row'); if (t && row && row.parentNode) row.after(said); said.hidden = !t; said.textContent = t || ''; if (t) try { said.scrollIntoView({ block: 'nearest' }); } catch {} };
+    
+    const logBox = el.querySelector('[data-vlog-box]');
+    if (logBox) { if (!vlogs.pick) vlogBegin('pick'); vlogBind(logBox, 'pick'); }
+    let tries = 0;
+    const play = async (model, id, btn, use, E = VW) => {
+      svcUnlock();   
+      const k = model + '|' + id, mine = ++tries;
+      btn.disabled = true; btn.textContent = '…'; tell('');
+      vlogAdd('pick', 'tap', { n: mine, model, voice: id, kept: voiceGot.has(k) });
+      
+      
+      
+      
+      
+      let fetched = false, late = null, gaveUp = false;
+      const limit = new Promise((_, rej) => { late = setTimeout(() => { gaveUp = true; vlogAdd('pick', 'tap time limit', Object.assign({ n: mine, fetched }, svcAudio ? vlogEl(svcAudio) : {})); rej(Object.assign(new Error('late'), { code: fetched ? 'play' : 'slow' })); if (fetched) svcEndPlay(); }, PICK_MS); });
+      try {
+        const run = (async () => {
+          let blob = voiceGot.get(k);
+          if (!blob) { blob = await E.speak(voiceWords(T('voice.try.line')), { model, voice: id, seen: d => vlogAdd('pick', 'svc.answer', { n: mine, status: d.status, type: d.type, bytes: d.bytes, head: d.head, kind: d.kind || 'none', asked: d.asked }) }); voiceGot.set(k, blob); }
+          if (gaveUp) return false;   
+          fetched = true;
+          if (tries === mine) btn.textContent = '■';
+          
+          
+          return svcPlay(blob, undefined, () => { clearTimeout(late); vlogAdd('pick', 'tap sound moving (limit off)', { n: mine }); });
+        })();
+        run.catch(() => {});
+        const got = await Promise.race([run, limit]);
+        
+        if (got === true) { voiceHeard.set(k, true); if (use) use.hidden = false; vlogAdd('pick', 'tap heard', { n: mine }); }
+        else if (tries === mine) { vlogAdd('pick', 'tap no sound', { n: mine, got: String(got) }); tell(T('voice.err.play', { name }), btn); }
+      } catch (e) {
+        voiceGot.delete(k);
+        vlogAdd('pick', 'tap failed', { n: mine, code: e && e.code, status: e && e.status });
+        if (tries === mine) tell(T(voiceErrKey(e && e.code), { name }) + (e && e.detail ? '\n' + e.detail.slice(0, 200) : ''), btn);
+      }
+      clearTimeout(late);
+      btn.disabled = false; btn.textContent = '▶';
+    };
+    const pick = async (model, id, engine = 'wire') => { if ((M.currentId || '') !== who) { closeSheet(); return; } if (!voiceHeard.has(model + '|' + id)) return; await voiceChoose({ engine, model, voice: id }); closeSheet(); toast(T('voice.pick.done', { name, voice: id })); };
+    for (const b of el.querySelectorAll('[data-play]')) b.onclick = () => play(s.model, b.dataset.play, b, el.querySelector(`[data-use="${CSS.escape(b.dataset.play)}"]`));
+    for (const b of el.querySelectorAll('[data-use]')) b.onclick = () => pick(s.model, b.dataset.use);
+    if (sugOk){ const pb = el.querySelector('[data-sug-play]'), ub = el.querySelector('[data-sug-use]'); pb.onclick = () => play(sug.model, sug.voice, pb, ub, sugE); ub.onclick = () => pick(sug.model, sug.voice, sug.engine); }
+    const own = el.querySelector('[data-own]');
+    if (own) {
+      const pb = el.querySelector('[data-play-own]'), ub = el.querySelector('[data-use-own]');
+      own.oninput = () => { ub.hidden = !voiceHeard.has(s.model + '|' + own.value.trim()); };
+      pb.onclick = () => { const id = own.value.trim(); if (id) play(s.model, id, pb, ub); };
+      ub.onclick = () => { const id = own.value.trim(); if (id) pick(s.model, id); };
+    }
+    const find = el.querySelector('[data-find]');
+    if (find) find.oninput = () => { const x = find.value.trim().toLowerCase(); for (const r of el.querySelectorAll('.vs-row')) r.hidden = !!x && !r.textContent.toLowerCase().includes(x); };
+    const ph = el.querySelector('[data-phone]');
+    if (ph) ph.onclick = async () => {
+      const v = hisVoice('');   
+      await voiceChoose({ engine: 'browser', name: look.voiceName || (v && v.name) || '', dev: true });
+      closeSheet(); toast(T('voice.pick.done', { name, voice: T('voice.his.phone.short') }));
+    };
+  });
+}
+
+function cardVoice(){
+  const c = S.card && S.card.extensions && S.card.extensions.modu && S.card.extensions.modu.voice, p = M.params ? M.params.get() : null;
+  return [p && p.voice, c].find(x => x && typeof x === 'object') || null;
+}
+
+
+async function voiceChoose(rec){
+  const c = voiceRecs(); if (!c.R || !c.who) return;
+  try {
+    if (rec) { const r = Object.assign({ id: 'his', by: 'her', at: Date.now() }, rec); await c.R.put('voice', r, { app: 'voice' }); if (voiceMine.who === c.who) voiceMine.rec = r; }
+    else { await c.R.remove('voice', 'his'); if (voiceMine.who === c.who) voiceMine.rec = null; }
+  } catch { toast(T('voice.pick.fail')); }
+  showVoice();
+  if (current === 'voice') renderVoice();
+}
+
+voiceMineLoad();
+
+
+
+
+
+
+
+
+
+function partStyleIds(){ return ['lace', 'gingham', 'tulle', 'grid', 'botanic']; }
+function partFrameIds(){ return ['pill', 'lace', 'star', 'tape', 'ticket']; }
+function partFontIds(){ return ['system', 'plain', 'serif']; }
+
+function partSetList(){
+  return [
+    ['default', { skin: 'rouguang', style: '', font: 'system', icons: '', bubble: 'round', frame: '' }],
+    ['diary', { skin: 'rouguang', style: 'grid', font: 'plain', icons: 'sticker', bubble: 'round', frame: 'tape' }],
+    ['tea', { skin: 'rouguang', style: 'lace', font: 'serif', icons: 'line', bubble: 'round', frame: 'lace' }],
+    ['tulle', { skin: 'rouguang', style: 'tulle', font: 'plain', icons: 'line', bubble: 'round', frame: 'star' }],
+    ['picnic', { skin: 'rouguang', style: 'gingham', font: 'system', icons: 'sticker', bubble: 'round', frame: 'ticket' }],
+    ['botanic', { skin: 'rouguang', style: 'botanic', font: 'serif', icons: 'line', bubble: 'round', frame: 'pill' }],
+  ];
+}
+
+function partRid(v){ return typeof v === 'string' && /^pack:[a-z0-9_-]{1,80}$/.test(v) ? v.slice(5) : ''; }
+
+function partNorm(){
+  if (!partStyleIds().includes(look.style)) look.style = '';
+  if (look.style) look.skin = 'rouguang';
+  if (!['', 'line', 'sticker'].includes(look.icons) && !partRid(look.icons)) look.icons = '';
+  if (!partFrameIds().includes(look.frame)) look.frame = '';
+  if (look.fontLatin && !partRid(look.fontLatin)) look.fontLatin = '';   
+}
+
+
+function wearParts(){
+  partNorm();
+  const r = document.documentElement, put = (k, v) => { if (v) r.dataset[k] = v; else delete r.dataset[k]; };
+  put('style', look.style); put('frame', look.frame);
+  put('icons', partRid(look.icons) ? 'pack' : look.icons);
+  if (partRid(look.font)) r.dataset.font = 'pack';
+  put('fontLatin', partRid(look.fontLatin) ? 'pack' : '');   
+  const LK = window.ModuLook;
+  if (LK && typeof LK.setParts === 'function') LK.setParts({ font: partRid(look.font), icons: look.icons === '' ? '' : partRid(look.icons) || 'none', latin: partRid(look.fontLatin) });
+}
+
+
+
+if (PK && typeof M.on === 'function') M.on((ev, d) => {
+  if (ev !== 'records' || !d || d.owner !== 'her' || SAFE || !L || typeof L.partState !== 'function') return;
+  const s = L.partState(), want = { font: partRid(look.font), icons: partRid(look.icons), latin: partRid(look.fontLatin) };
+  const key = JSON.stringify(want);
+  
+  
+  if ((d.type === 'plaza' || key !== partRetried) && ((want.font && s.font !== want.font) || (want.icons && s.icons !== want.icons) || (want.latin && s.latin !== want.latin))){ partRetried = key; L.applyUserCSS(); }
+});
+var partRetried = '';   
+function partUndo(p){
+  const back = (p && p.back) || {}, set = (p && p.set) || {};
+  let changed = false;
+  for (const k of ['font', 'icons', 'bubble', 'frame', 'fontLatin']) if (k in back && look[k] === set[k]){ look[k] = back[k]; changed = true; }
+  if (changed) saveLook();
+}
+
+
+function partsOfRec(r){ return PK && typeof PK.partsOf === 'function' && r && r.item ? PK.partsOf(r.item) : null; }
+function partLightItem(item){ const ps = PK && typeof PK.partsOf === 'function' ? PK.partsOf(item) : null; return !!(ps && !ps.includes('style')); }
+function partLight(r){ return !!(r && r.item && partLightItem(r.item)); }
+function partLatin(r){ const f = r && r.item && r.item.package && r.item.package.font; return !!(f && f.covers === 'latin'); }
+
+function partValues(r, which){
+  const rid = PK.recordId(r.item.id), pkg = r.item.package || {}, ps = partsOfRec(r) || [], set = {};
+  for (const p of which){
+    if (!ps.includes(p)) continue;
+    
+    if (p === 'font'){ if (partLatin(r)) set.fontLatin = 'pack:' + rid; else set.font = 'pack:' + rid; }
+    if (p === 'icons') set.icons = 'pack:' + rid;
+    if (p === 'bubbles'){ set.bubble = PK.lookFields(pkg).bubble; const f = pkg.look && pkg.look.frame; set.frame = partFrameIds().includes(f) ? f : ''; }
+  }
+  return set;
+}
+
+
+
+function partWear(r, which, fresh){ return packHeld(() => partWearIn(r, which, fresh)); }
+async function partWearIn(r, which, fresh){
+  if (!r || !r.item || !PK) return;
+  await packSettle();
+  const set = partValues(r, which || []), name = packName(r), back = {};
+  if (!Object.keys(set).length) return;
+  if (!fresh && Object.keys(set).every(k => look[k] === set[k])) return toast(T('beauty.parts.already', { name }));
+  for (const k of Object.keys(set)) back[k] = fresh && look[k] === set[k] ? (k === 'font' ? 'system' : k === 'bubble' ? 'round' : '') : (look[k] || '');
+  Object.assign(look, set); saveLook(); renderBeauty();
+  if (!packOurs(r.item) && !packTrusted(r.item)) packTrial(r.item, {}, name, 0, true, null, { back, set });
+  else toast(T('beauty.parts.worn', { name }));
+}
+
+
+async function partDirect(item, wear, from){
+  await packSettle();
+  let rec;
+  try { rec = await PK.add(item, packOpts({ from })); }
+  catch(e){ return { installed: false, said: e && e.code === 'store' ? T('beauty.pack.store') : packWhy(((e && e.why) || ['other'])[0]) }; }
+  const rid = PK.recordId(item.id), wornNow = ['font', 'icons', 'fontLatin'].some(k => look[k] === 'pack:' + rid);
+  if (wear || wornNow) await partWear(rec, partsOfRec(rec) || [], wornNow);
+  else renderBeauty();
+  return { installed: true, worn: !!wear };
+}
+
+
+
+async function partGate(){
+  if (!PK || SAFE || packGateHold || packLive) return;
+  const rids = ['font', 'icons', 'fontLatin'].map(k => partRid(look[k])).filter(Boolean);
+  if (!rids.length) return;
+  const recs = await packRecs();
+  if (packGateHold || packLive) return;
+  for (const rid of rids){
+    const r = recs.find(x => PK.recordId(x.item.id) === rid);
+    if (!r || packOurs(r.item) || packTrusted(r.item)) continue;   
+    const back = {}, set = {};
+    for (const k of ['font', 'icons', 'fontLatin']) if (look[k] === 'pack:' + rid){ set[k] = look[k]; back[k] = k === 'font' ? 'system' : ''; }
+    packTrial(r.item, {}, packName(r), 0, true, null, { back, set });
+    return;
+  }
+}
+
+function partForget(r){
+  if (!r || !r.item || !PK) return;
+  const v = 'pack:' + PK.recordId(r.item.id); let changed = false;
+  if (look.font === v){ look.font = 'system'; changed = true; }
+  if (look.icons === v){ look.icons = ''; changed = true; }
+  if (look.fontLatin === v){ look.fontLatin = ''; changed = true; }
+  if (changed) saveLook();
+}
+
+
+
+
+async function partLeavePack(){ if (PK && packCssOn()) { await packSettle(); await packOff(); } }
+function partStyleTiles(packOnNow){
+  return partStyleIds().map(s => `<button class="look ${s === look.style && !packOnNow ? 'on' : ''}" type="button" data-style="${s}"><div class="shot pst" data-pst="${s}"><div class="pchat"><div class="b ta">${esc(T('beauty.parts.say.ta'))}</div><div class="b me">${esc(T('beauty.parts.say.me'))}</div></div></div><span>${esc(T('beauty.style.' + s))}</span></button>`).join('');
+}
+function partStyleWire(){
+  $('looks').querySelectorAll('[data-style]').forEach(b => b.onclick = async () => {
+    const s = b.dataset.style, name = T('beauty.style.' + s);
+    if (s === look.style && !(PK && packCssOn())) return toast(T('beauty.skin.already', { name }));
+    await partLeavePack();
+    look.style = s; look.skin = 'rouguang'; saveLook(); renderBeauty();
+    toast(T('beauty.skin.done', { name }));
+  });
+}
+function partChip(row, o){
+  const b = document.createElement('button'); b.type = 'button'; b.className = 'pchip' + (o.on ? ' on' : ''); b.dataset.v = o.v;
+  b.setAttribute('aria-pressed', o.on ? 'true' : 'false');
+  if (o.attrs) for (const [k, v] of Object.entries(o.attrs)) b.setAttribute(k, v);
+  b.innerHTML = (o.html || '') + `<span class="pn"></span>`;
+  b.querySelector('.pn').textContent = o.label;   
+  b.onclick = o.tap;
+  row.appendChild(b);
+  return b;
+}
+const partSay = () => `<div class="pchat"><div class="b ta">${esc(T('beauty.parts.say.ta'))}</div><div class="b me">${esc(T('beauty.parts.say.me'))}</div></div>`;
+function partSetRow(){
+  const row = $('partSet'); if (!row) return; row.textContent = '';
+  const worn = !!(PK && packCssOn());
+  for (const [id, s] of partSetList()){
+    const on = !worn && Object.entries(s).every(([k, v]) => (look[k] || '') === v);
+    partChip(row, { v: id, label: T('beauty.parts.set.' + id), on, attrs: { 'data-pst': s.style || 'base' }, html: `<span class="pdot"></span>`, tap: async () => {
+      await partLeavePack();
+      Object.assign(look, s); saveLook(); renderBeauty(); toast(T('beauty.skin.done', { name: T('beauty.parts.set.' + id) }));
+      partReveal(); setTimeout(partReveal, 120);   
+    } });
+  }
+}
+
+function partReveal(){
+  for (const sel of ['#looks .look.on', '#partFont .pchip.on', '#partIcons .pchip.on', '#partBubbles .pchip.on']){
+    const el = document.querySelector(sel), row = el && el.parentElement; if (!row) continue;
+    const l = el.offsetLeft, r = l + el.offsetWidth;
+    if (l < row.scrollLeft || r > row.scrollLeft + row.clientWidth) row.scrollLeft = Math.max(0, l - 12);
+  }
+}
+
+
+
+
+
+
+
+const partDl = new Map();     
+const partFailed = new Map(); 
+const partStop = new Map();   
+let partShelfCache = null;
+async function partShelf(){
+  if (!PK || SAFE || typeof PK.fetchList !== 'function') return null;   
+  let r = null; try { r = await PK.fetchList('modu'); } catch {}
+  const L = r && r.list; if (!L || !Array.isArray(L.entries)) return partShelfCache;   
+  const want = e => !e.removed && !e.later && e.line && e.line.kind === 'look' && Array.isArray(e.line.requires) && e.line.requires.includes('parts/0.1')
+    && Array.isArray(e.line.parts) && e.line.parts.length === 1 && e.line.parts[0] === 'font';
+  return (partShelfCache = { source: r.source, entries: L.entries.filter(want) });
+}
+const partMB = n => n > 0 ? (n / 1048576 >= 0.1 ? (n / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(n / 1024)) + ' KB') : '';
+function partDlLabel(id){
+  const v = partDl.get(id);
+  return v === '' || v === undefined ? T('beauty.fonts.getting') : v === 100 ? T('beauty.fonts.adding') : v >= 0 ? T('beauty.fonts.got', { n: v }) : T('beauty.fonts.gotkb', { n: Math.round(-v / 1024) });
+}
+
+const partStopTail = id => partStop.has(id) ? ' · ' + T('beauty.fonts.stop') : '';
+async function partDownload(src, e){
+  const id = e.line.id; if (partDl.has(id)) return;
+  const ctl = typeof AbortController === 'function' ? new AbortController() : null;
+  partDl.set(id, ''); partFailed.delete(id); if (ctl) partStop.set(id, ctl); renderParts();
+  const show = () => { const c = document.querySelector(`.pchip[data-line="${CSS.escape(id)}"] .pn`); if (c) c.textContent = partDlLabel(id) + partStopTail(id); };
+  try {
+    const got = await PK.fetchItem(e, { signal: ctl ? ctl.signal : undefined, progress: (g, n) => { partDl.set(id, n ? Math.min(99, Math.round(g * 100 / n)) : -g); show(); } });
+    partStop.delete(id);   
+    partDl.set(id, 100); show();
+    if (typeof M.stageImport !== 'function' || typeof M.stageImport.apply !== 'function') throw Object.assign(new Error('nolook'), { code: 'nolook' });
+    let st; try { st = await M.stageImport([got.file]); } catch(x){ throw Object.assign(new Error('refused'), { code: 'refused' }); }
+    const it = ((st && st.items) || []).find(x => x.kind === 'look'); if (!it) throw Object.assign(new Error('refused'), { code: 'refused' });
+    const [r] = await M.stageImport.apply({ items: [it], how: { seen: true, wear: true, from: { source: (src && src.id) || 'modu', way: 'beauty' } } });
+    if (!r || !r.ok) throw Object.assign(new Error('refused'), { code: 'refused', said: r && r.said });
+    if (typeof PK.markGot === 'function') await PK.markGot((src && src.id) || 'modu', id, e.line.version).catch(() => {});
+  } catch(x){
+    const code = (x && x.code) || 'reach'; partFailed.set(id, code);
+    if (code === 'cancel') return toast(T('beauty.fonts.fail.cancel'));
+    toast(x && x.said ? x.said : T(('beauty.fonts.fail.' + code) in WORDS ? 'beauty.fonts.fail.' + code : 'beauty.fonts.fail.reach'));
+  } finally { partDl.delete(id); partStop.delete(id); renderParts(); }
+}
+
+function partCancel(id){ const c = partStop.get(id); if (c) c.abort(); }
+
+function partFontChip(row, o){
+  const { e, r, src, slot } = o, id = e ? e.line.id : r.item.id, rid = PK.recordId(id), v = 'pack:' + rid, on = look[slot] === v;
+  const name = r ? packName(r) : (e.line.title && (e.line.title.zh || Object.values(e.line.title)[0])) || id;
+  const busy = partDl.has(id), failed = !r && partFailed.has(id);
+  const label = busy ? partDlLabel(id) + partStopTail(id) : failed ? T(partFailed.get(id) === 'cancel' ? 'beauty.fonts.again.cancel' : 'beauty.fonts.again', { name }) : r ? name : T('beauty.fonts.get', { name, size: partMB(Number(e.line.size) || 0) });
+  const c = partChip(row, { v, label, on, attrs: { 'data-line': id, 'data-state': busy ? 'getting' : failed ? 'failed' : r ? 'have' : 'shelf' },
+    html: `<span class="pfs" data-pf="${slot === 'fontLatin' ? 'latin' : 'pack'}">${esc(T(slot === 'fontLatin' ? 'beauty.fonts.say.latin' : 'beauty.parts.say.font'))}</span>`,
+    tap: () => { if (busy) return partCancel(id); if (!r) return partDownload(src, e); if (on) return packSheetOf(r); partWear(r, ['font']); } });
+  if (busy) c.setAttribute('aria-busy', 'true');
+  return c;
+}
+function partFontRow(packs, shelf){
+  const row = $('partFont'); if (!row) return; row.textContent = '';
+  for (const f of partFontIds()) partChip(row, { v: f, label: T('beauty.font.' + f), on: look.font === f, html: `<span class="pfs" data-pf="${f}">${esc(T('beauty.parts.say.font'))}</span>`,
+    tap: () => { if (look.font === f) return; look.font = f; saveLook(); renderBeauty(); } });
+  partFontPacks(row, packs, shelf, false);
+  const lat = $('partFontLatin'); if (!lat) return; lat.textContent = '';
+  partChip(lat, { v: '', label: T('beauty.fonts.latin.none'), on: !look.fontLatin, html: `<span class="pfs" data-pf="latin-none">${esc(T('beauty.fonts.say.latin'))}</span>`,
+    tap: () => { if (!look.fontLatin) return; look.fontLatin = ''; saveLook(); renderBeauty(); } });
+  partFontPacks(lat, packs, shelf, true);
+}
+function partFontPacks(row, packs, shelf, latin){
+  const slot = latin ? 'fontLatin' : 'font', had = new Set();
+  for (const e of (shelf && shelf.entries) || []){
+    if ((e.line.covers === 'latin') !== latin) continue;
+    
+    const found = packs.find(x => x.item.id === e.line.id), r = found && !found.fileless ? found : null; had.add(e.line.id);
+    partFontChip(row, { e, r, src: shelf.source, slot });
+  }
+  for (const r of packs) if (!had.has(r.item.id) && !r.fileless && (partsOfRec(r) || []).includes('font') && partLatin(r) === latin) partFontChip(row, { r, slot });
+}
+const partIconSample = () => ['chat', 'diary', 'palette'];
+function partIconsRow(packs){
+  const row = $('partIcons'); if (!row) return; row.textContent = '';
+  const worn = !!(PK && packCssOn());
+  
+  const lineHtml = `<span class="pic">${partIconSample().map(i => `<i><svg class="ic"><use href="#l-${i}"/></svg></i>`).join('')}</span>`;
+  if (worn) partChip(row, { v: '', label: T('beauty.icons.set'), on: look.icons === '', html: lineHtml, tap: () => { if (look.icons === '') return; look.icons = ''; saveLook(); renderBeauty(); } });
+  partChip(row, { v: 'line', label: T('beauty.icons.line'), on: look.icons === 'line' || (look.icons === '' && !worn), html: lineHtml,
+    tap: () => { if (look.icons === 'line' || (look.icons === '' && !worn)) return; look.icons = 'line'; saveLook(); renderBeauty(); } });
+  partChip(row, { v: 'sticker', label: T('beauty.icons.sticker'), on: look.icons === 'sticker', html: `<span class="pic pk">${partIconSample().map(i => `<img src="parts/sticker/${i}.png" alt="">`).join('')}</span>`,
+    tap: () => { if (look.icons === 'sticker') return; look.icons = 'sticker'; saveLook(); renderBeauty(); } });
+  for (const r of packs) if ((partsOfRec(r) || []).includes('icons'))
+    partChip(row, { v: 'pack:' + PK.recordId(r.item.id), label: packName(r), on: look.icons === 'pack:' + PK.recordId(r.item.id), html: lineHtml, tap: () => partWear(r, ['icons']) });
+}
+function partBubblesRow(packs){
+  const row = $('partBubbles'); if (!row) return; row.textContent = '';
+  const opts = [['round', 'round', ''], ['square', 'square', '']].concat(partFrameIds().map(f => [f, 'round', f]));
+  for (const [v, shape, frame] of opts){
+    const on = frame ? look.frame === frame : !look.frame && look.bubble === shape;
+    partChip(row, { v, label: T(frame ? 'beauty.frame.' + frame : 'beauty.bubble.' + shape), on, attrs: { 'data-pfr': frame || 'none', style: `--m-bubble-radius:${shape === 'square' ? 7 : 19}px` }, html: partSay(),
+      tap: () => { if (on) return; if (frame) look.frame = frame; else { look.frame = ''; look.bubble = shape; } saveLook(); renderBeauty(); } });
+  }
+  for (const r of packs) if ((partsOfRec(r) || []).includes('bubbles')){
+    const s = partValues(r, ['bubbles']);
+    partChip(row, { v: 'pack:' + PK.recordId(r.item.id), label: packName(r), on: look.bubble === s.bubble && look.frame === s.frame, attrs: { 'data-pfr': s.frame || 'none' }, html: partSay(), tap: () => partWear(r, ['bubbles']) });
+  }
+}
+let partSeq = 0;
+
+
+
+let partPacksLast = [];
+const PART_STRIPS = ['partSet', 'partFont', 'partFontLatin', 'partIcons', 'partBubbles'];
+function partDraw(fn){
+  const at = PART_STRIPS.map(id => { const r = $(id); return [r, r ? r.scrollLeft : 0]; });
+  fn();
+  for (const [r, x] of at) if (r) r.scrollLeft = x;
+}
+async function renderParts(){
+  const my = ++partSeq;
+  partDraw(() => { partSetRow(); partFontRow(partPacksLast, partShelfCache); partIconsRow(partPacksLast); partBubblesRow(partPacksLast); });
+  const packs = (await packRecs()).filter(partLight);
+  if (my !== partSeq) return;
+  partPacksLast = packs;
+  partDraw(() => { partIconsRow(packs); partBubblesRow(packs); partFontRow(packs, partShelfCache); });
+  const shelf = await partShelf();   
+  if (my !== partSeq) return;
+  partDraw(() => partFontRow(packs, shelf));
+}
+
+
+
+
+
+
+
+var vbNow = null, vbDrawn = null;
+var vbOpen = new WeakSet(), vbWhyOf = new WeakMap();
+
+
+var VB_MAX_SECS = 20;
+
+function vbCan(){
+  const n = typeof voiceNow === 'function' ? voiceNow() : null;
+  return !!(n && (n.mode === 'service' || (n.mode === 'phone' && 'speechSynthesis' in window)));
+}
+function vbActive(){ return look.voiceBubble === true && vbCan(); }
+
+function vbWhyOff(){
+  const mine = typeof voiceMineRec === 'function' ? voiceMineRec() : null;
+  const svc = mine && mine.engine && mine.engine !== 'browser' && mine.engine !== 'phone';
+  return svc ? 'voice.bubble.off.svc' : 'voice.bubble.off.voice';
+}
+
+
+
+function vbSecs(words){
+  const s = String(words || '');
+  const han = (s.match(/[぀-ヿ㐀-䶿一-鿿가-힯豈-﫿]/g) || []).length;
+  const lat = (s.match(/[A-Za-z0-9]+(?:['’][A-Za-z]+)*/g) || []).length;
+  return Math.max(1, Math.ceil(han / 4 + lat / 2.5));
+}
+
+function vbSay(parts){ return parts.filter(p => p.kind === 'say').map(p => p.text).join('\n'); }
+
+
+
+function vbFits(m, parts){
+  if (!m || m.is_user || m.is_system || isGone(m) || cardKind(m) || cardApp(m) || isSceneMsg(m)) return null;
+  parts = parts || hisParts(m);
+  if (!parts.length || parts.some(p => p.kind !== 'say' && p.kind !== 'act')) return null;
+  const text = vbSay(parts), words = text && typeof voiceWords === 'function' ? voiceWords(text) : '';
+  if (!words) return null;
+  const secs = vbSecs(words);
+  return secs > VB_MAX_SECS ? null : { text, secs };
+}
+
+
+
+
+
+
+
+var VB_CHANCE = 30, VB_CHANCE_REACH = 60, VB_DAY_MAX = 3;
+
+function vbRoll(key){
+  let h = 0x811c9dc5;
+  for (let i = 0; i < key.length; i++){ h ^= key.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; }
+  return h % 100;
+}
+function vbLucky(m){
+  const x = m.extra || {}, key = String(x.modu_id || m.send_date || '');
+  if (!key) return false;
+  const reach = !!(x.modu_reach && typeof x.modu_reach === 'object' && x.modu_reach.kind !== 'reply-later');
+  return vbRoll(key) < (reach ? VB_CHANCE_REACH : VB_CHANCE);
+}
+function vbDayOf(m){ const d = M.msgDate ? M.msgDate(m) : null; return d && !isNaN(d) ? d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate() : ''; }
+
+var vbTick = null;
+function vbChosen(m){
+  const day = vbDayOf(m); if (!day) return false;
+  if (!vbTick){ vbTick = { days: null, picked: new Map() }; Promise.resolve().then(() => { vbTick = null; }); }
+  if (!vbTick.days){ const days = new Map(); for (const x of S.msgs) { if (!x || x.is_user) continue; const k = vbDayOf(x); if (!k) continue; if (!days.has(k)) days.set(k, []); days.get(k).push(x); } vbTick.days = days; }
+  let set = vbTick.picked.get(day);
+  if (!set){
+    set = new Set();
+    for (const x of vbTick.days.get(day) || []) { if (set.size >= VB_DAY_MAX) break; if (vbLucky(x) && vbFits(x)) set.add(x); }
+    vbTick.picked.set(day, set);
+  }
+  return set.has(m);
+}
+
+
+function voiceEls(m, parts){
+  const on = vbActive(); vbDrawn = on;
+  if (!on || !parts) return null;
+  const fit = vbFits(m, parts); if (!fit || !vbChosen(m)) return null;
+  const text = fit.text, secs = fit.secs;
+  const said = parts.filter(p => p.kind === 'say').map(partWords).join('\n');
+  const out = []; let put = false;
+  for (const p of parts){
+    if (p.kind !== 'say') { out.push(own(partEl(p, m), m, partWords(p))); continue; }
+    if (put) continue; put = true;
+    out.push(own(vbEl(m, secs), m, said));
+    const f = ofMsg(vbFoot(m), m); f.vbQuiet = true; out.push(f);
+    if (vbOpen.has(m)) { const t = own(vbText(text), m, said); t.vbQuiet = true; out.push(t); }
+  }
+  return out;
+}
+
+
+function vbEl(m, secs){
+  const d = document.createElement('div'); d.className = 'b ta vb'; d.setAttribute('role', 'button'); d.tabIndex = 0;
+  d.style.setProperty('--vbs', String(secs)); d.dataset.secs = String(secs);
+  d.innerHTML = '<svg class="vb-g" viewBox="0 0 16 16" aria-hidden="true"><path class="vb-play" d="M4.5 2.8v10.4L13 8z"/><rect class="vb-stop" x="4" y="4" width="8" height="8" rx="1.5"/></svg><span class="vb-w" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span class="vb-s"></span>';
+  d.querySelector('.vb-s').textContent = secs + '″';
+  vbMark(d, !!(vbNow && vbNow.m === m));
+  d.onclick = () => vbTap(m);
+  d.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); vbTap(m); } };
+  return d;
+}
+function vbMark(d, on){
+  d.classList.toggle('vb-on', on); d.setAttribute('aria-pressed', String(on));
+  d.setAttribute('aria-label', on ? T('chat.vb.stop') : T('chat.vb.label', { n: d.dataset.secs }));
+}
+
+function vbFoot(m){
+  const f = document.createElement('div'); f.className = 'vb-foot';
+  f.innerHTML = '<button type="button" class="vb-conv"></button><span class="vb-why" role="status"></span>';
+  const b = f.querySelector('.vb-conv');
+  b.textContent = T(vbOpen.has(m) ? 'chat.vb.hide' : 'chat.vb.conv'); b.setAttribute('aria-expanded', String(vbOpen.has(m)));
+  b.onclick = () => vbFlip(m, f);
+  f.querySelector('.vb-why').textContent = vbWhyOf.get(m) || '';
+  return f;
+}
+
+function vbText(text){ const t = bubble(text, false); t.classList.add('vb-text'); return t; }
+
+function vbFlip(m, foot){
+  const open = !vbOpen.has(m);
+  if (open) vbOpen.add(m); else vbOpen.delete(m);
+  const b = foot.querySelector('.vb-conv'); b.textContent = T(open ? 'chat.vb.hide' : 'chat.vb.conv'); b.setAttribute('aria-expanded', String(open));
+  const next = foot.nextElementSibling, shown = next && next.classList.contains('vb-text') ? next : null;
+  if (!open) { if (shown) shown.remove(); return; }
+  if (shown) return;
+  const v = foot.previousElementSibling, said = v && v.moduPart != null ? v.moduPart : '';
+  const parts = hisParts(m), t = own(vbText(vbSay(parts)), m, said);
+  foot.after(t);
+  
+  const log = $('log'), below = log ? t.getBoundingClientRect().bottom - log.getBoundingClientRect().bottom : 0;
+  if (below > 0) log.scrollTop += below + 8;
+}
+
+function vbPaint(){ for (const d of document.querySelectorAll('#log .vb')) vbMark(d, !!(vbNow && d.moduMsg === vbNow.m)); }
+function vbWhy(m, text){
+  if (text) vbWhyOf.set(m, text); else vbWhyOf.delete(m);
+  for (const d of document.querySelectorAll('#log .vb')) if (d.moduMsg === m) { const f = d.nextElementSibling, w = f && f.querySelector('.vb-why'); if (w) w.textContent = text || ''; }
+}
+
+
+function vbTap(m){
+  if (vbNow && vbNow.m === m) { vbStop(); return; }
+  const parts = hisParts(m), text = vbSay(parts);
+  if (!text) return;
+  if (typeof svcUnlock === 'function') svcUnlock();
+  const n = typeof voiceNow === 'function' ? voiceNow() : null, phone = !(n && n.mode === 'service');
+  const run = vbNow = { m, stopped: false, failed: '', sync: true, started: false, who: M.currentId || '' };
+  vbWhy(m, ''); vbPaint();
+  const name = S.name || T('photo.him');
+  speak(text, { whole: true,
+    start: () => { run.started = true; },
+    fail: e => { run.failed = (e && e.code) || 'other'; },
+    end: ok => {
+      if (vbNow !== run) return;   
+      vbNow = null; vbPaint();
+      
+      
+      const code = run.failed || (!ok && !run.stopped && (run.sync || (phone && !run.started)) ? 'other' : '');
+      if (code && code !== 'stopped' && typeof voiceErrKey === 'function') vbWhy(m, T(voiceErrKey(code), { name }));
+    } });
+  run.sync = false;
+}
+function vbStop(){
+  const r = vbNow; if (!r) return;
+  r.stopped = true; vbNow = null;
+  if (typeof svcStop === 'function') svcStop();
+  if ('speechSynthesis' in window) try { speechSynthesis.cancel(); } catch {}
+  vbPaint();
+}
+
+
+function vbLeave(){ vbStop(); }
+M.on(ev => { if (ev === 'loaded' && vbNow && vbNow.who !== (M.currentId || '')) vbStop(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) vbStop(); });
+
+
+function vbSync(){
+  if (vbDrawn === null || typeof current === 'undefined' || current !== 'chat') return;
+  if (vbActive() !== vbDrawn) renderChat();
+}
+
+function renderVoiceBubble(){
+  const row = $('vbSwitch'); if (!row) return;
+  const name = S.name || T('photo.him'), can = vbCan(), n = can ? voiceNow() : null;
+  $('vbSw').classList.toggle('on', can && look.voiceBubble === true);
+  $('vbTitle').textContent = T('voice.bubble', { name });
+  $('vbSub').textContent = T(!can ? vbWhyOff() : n.mode === 'service' ? 'voice.bubble.sub' : 'voice.bubble.sub.phone', { name });
+  row.setAttribute('aria-disabled', String(!can));
+}
+if ($('vbSwitch')) $('vbSwitch').onclick = () => {
+  if (!vbCan()) { toast(T(vbWhyOff(), { name: S.name || T('photo.him') })); renderVoiceBubble(); return; }
+  look.voiceBubble = look.voiceBubble !== true; saveLook();
+  if (!look.voiceBubble) vbStop();
+  renderVoiceBubble();
+};
+
+
+
+
+
+
+
+const VLOG_MAX = 800;
+const vlogs = { call: null, pick: null };
+const vlogOn = () => DEV === true;
+function vlogBegin(which){
+  if (!vlogOn()) { vlogs[which] = null; return; }
+  vlogs[which] = { t0: performance.now(), lines: [], seen: null };
+  vlogAdd(which, 'ua', { ua: navigator.userAgent });
+  let as = 'none'; try { as = navigator.audioSession ? String(navigator.audioSession.type) : 'none'; } catch {}
+  vlogAdd(which, 'audioSession', { exists: !!navigator.audioSession, session: as });
+}
+
+const vlogCodes = () => new Set([...(typeof VOICE_ERRS !== 'undefined' ? VOICE_ERRS : []), 'stopped', 'other', 'late']);
+
+
+const vlogKnown = new Set();
+const VLOG_KEYISH =/\bsk-|bearer|token|secret|api[-_ ]?key|[A-Za-z0-9_-]{24,}/i;
+
+
+function vlogSafe(k, v){
+  if (v == null) return String(v);
+  if (typeof v === 'number') return Number.isFinite(v) ? String(Math.round(v * 1000) / 1000) : String(v);
+  if (typeof v === 'boolean') return String(v);
+  const s = String(v);
+  if (k === 'ua') return /^[\x20-\x7e]{1,400}$/.test(s) && !/\/\/|[?=@]/.test(s) ? s : '·';
+  
+  if (k === 'type') { const m = s.split(';')[0].trim().toLowerCase(); return /^[a-z0-9.+-]{1,40}\/[a-z0-9.+-]{1,60}$/.test(m) ? m : '·'; }
+  
+  if (k === 'head') return /^([0-9a-f]{2}){1,16}$/.test(s) || /^(text|json|html)$/.test(s) ? s : '·';
+  
+  
+  if ((k === 'voice' || k === 'model') && vlogKnown.has(s) && s.length <= 120 && /^[\x21-\x7e]+$/.test(s) && !/\/\/|[?=@]/.test(s)) return s;
+  if (k === 'code') return vlogCodes().has(s) ? s : /^[a-z-]{1,24}$/.test(s) && !VLOG_KEYISH.test(s) ? s : '·';
+  
+  
+  if (k === 'message') return s.length <= 160 && /^[\x20-\x7e]*$/.test(s) && !/\/\/|[?=@]/.test(s) && !VLOG_KEYISH.test(s) ? s : '·';
+  if (s.length > 80 || !/^[A-Za-z0-9 _.:\/+()-]*$/.test(s) || /\/\/|key/i.test(s) || VLOG_KEYISH.test(s)) return '·';
+  return s;
+}
+function vlogAdd(which, ev, d){
+  const L = vlogs[which]; if (!L) return;
+  const ms = Math.round(performance.now() - L.t0);
+  const parts = d ? Object.keys(d).map(k => k + '=' + vlogSafe(k, d[k])) : [];
+  L.lines.push(`+${ms}ms ${vlogSafe('ev', ev)}${parts.length ? ' ' + parts.join(' ') : ''}`);
+  if (L.lines.length > VLOG_MAX) L.lines.splice(1, L.lines.length - VLOG_MAX);   
+  if (L.seen) try { L.seen(); } catch {}
+}
+
+function vlogSound(ev, d){ vlogAdd(call && !call.ended ? 'call' : 'pick', ev, d); }
+function vlogText(which){ const L = vlogs[which]; return L ? L.lines.join('\n') : ''; }
+
+function vlogEl(a){ try { return { readyState: a.readyState, networkState: a.networkState, paused: a.paused, muted: a.muted }; } catch { return {}; } }
+
+function vlogSeen(d){ vlogSound('svc.answer', { status: d.status, type: d.type, bytes: d.bytes, head: d.head, kind: d.kind || 'none', asked: d.asked }); }
+
+
+const VLOG_SR_EVENTS = ['start', 'audiostart', 'soundstart', 'speechstart', 'speechend', 'soundend', 'audioend', 'result', 'nomatch', 'error', 'end'];
+function vlogRecognizer(r, gen){
+  if (!vlogs.call || !r || typeof r.addEventListener !== 'function') return;
+  for (const t of VLOG_SR_EVENTS) try { r.addEventListener(t, ev => {
+    const d = { listen: gen };
+    if (t === 'result') { try { const x = ev.results[ev.results.length - 1]; d.final = !!x.isFinal; d.len = String((x[0] && x[0].transcript) || '').length; d.alts = x.length; } catch {} }
+    if (t === 'error') { d.error = ev && ev.error; d.message = ev && ev.message; }
+    vlogAdd('call', 'sr.' + t, d);
+  }); } catch {}
+}
+document.addEventListener('visibilitychange', () => vlogAdd('call', 'visibility', { state: document.visibilityState }));
+
+function vlogCallSheet(){
+  if (!vlogs.call) return;
+  sheet(`<h3>${esc(T('call.log.title'))}</h3><p class="mnote">${esc(T('call.log.note'))}</p>
+  <pre class="vlog" data-vlog style="white-space:pre-wrap;word-break:break-all;font-size:11px;max-height:55vh;overflow:auto;user-select:text;-webkit-user-select:text"></pre>
+  <button class="btn" data-vlog-copy>${esc(T('call.log.copy'))}</button><button class="btn2" data-close>${esc(T('photo.close'))}</button>`, el => vlogBind(el, 'call'));
+}
+function vlogBind(el, which){
+  const pre = el.querySelector('[data-vlog]'), cp = el.querySelector('[data-vlog-copy]'), L = vlogs[which];
+  if (!pre || !L) return;
+  const draw = () => { if (!pre.isConnected) { if (L.seen === draw) L.seen = null; return; } pre.textContent = vlogText(which); pre.scrollTop = 1e9; };
+  L.seen = draw; draw();
+  if (cp) cp.onclick = () => editCopy(vlogText(which));
+}
+
 applyLook();
 L.applyUserCSS();
 fitViewport();
-// No service worker (one left Safari on an iPhone blank; the manifest alone makes the phone app). One left
-// from an older version on this phone is taken away (sw.js removes itself too).
+
+
 if ('serviceWorker' in navigator && navigator.serviceWorker.getRegistrations) navigator.serviceWorker.getRegistrations().then(rs => rs.forEach(r => r.unregister())).catch(() => {});
-// 开屏: once per visit (this tab), gone within 1.2 s, a tap skips it; the phone boots underneath.
-// Never in screenshots (?shot=1) unless ?splash=1, which keeps it on screen to be photographed.
+
+
 (function splash(){
   const el = $('splash'), shot = qs.has('shot'), force = qs.get('splash') === '1';
   let seen = false; try { seen = sessionStorage.getItem('modu-splash') === '1'; sessionStorage.setItem('modu-splash', '1'); } catch {}
@@ -3623,16 +6403,16 @@ if ('serviceWorker' in navigator && navigator.serviceWorker.getRegistrations) na
   const gone = () => el.remove();
   el.onclick = () => { el.classList.add('out'); setTimeout(gone, 420); };
   if (shot) return;
-  // on screen about 0.7 s, less if the page was slow to start, so it is gone by about 1.1 s after the page began
+  
   const hold = Math.max(150, Math.min(700, 700 - performance.now()));
   el.style.setProperty('--splash-hold', hold + 'ms'); el.classList.add('run');
   el.addEventListener('animationend', e => { if (e.animationName === 'splash-out') gone(); });
-  setTimeout(gone, hold + 600);   // and if animationend never comes, it still goes
+  setTimeout(gone, hold + 600);   
 })();
 if (settings.bridge) M.bridgeConnect(settings.bridge);
-if (qs.get('presence')) M.setPresence(qs.get('presence'));   // for trying the lock screen
-// For screenshots: ?page=2 opens the home screen's second page, ?tab=devices the 身体 devices tab,
-// ?tap=<selector> taps one thing (a sheet, a choice) after the screen opens, ?scroll=<selector> scrolls it into view.
+if (qs.get('presence')) M.setPresence(qs.get('presence'));   
+
+
 function openAt(){
   if (SAFE) setTimeout(safeSheet, 400);
   if (qs.get('page') === '2') requestAnimationFrame(() => { $('pages').scrollLeft = $('pages').clientWidth; });
@@ -3644,7 +6424,7 @@ function openAt(){
   await Promise.all([loadWords(), A.ready, window.ModuKaomoji ? window.ModuKaomoji.load() : null]); applyWords(); applyDev(); holdBeta(); renderPage2(); watchApps(); tick(); if (window.ModuScheduler) ModuScheduler.init({ T, toast, go, sheet, choose, esc, $, settings: () => settings, persist, current: () => current, name: () => S.name, redrawChat: () => { if (current === 'chat') renderChat(); } }); showStaged(); renderBridge({ status:'off', drivers:[] });
   if (bridgeAsk) askBridge(bridgeAsk);
   if (DEMO){
-    // ?demo=1: the default companion char with a sample chat (samples/char_zh*); ?demo=en: char in English; anything else: char
+    
     const who = { en:'char_en' }[qs.get('demo')] || 'char_zh';
     try { staged = await M.loadDemo('../samples/', who); showStaged(); }
     catch(e){ note(T('import.demo.fail'), true); }
@@ -3652,17 +6432,17 @@ function openAt(){
     if (qs.has('go') || (want && want !== 'import')) { await M.loadStaged(staged); staged = null; go(qs.get('go') || want); openAt(); return; }
     go('import'); openAt(); return;
   }
-  // Everyone she has brought home is in this browser's contacts. A fresh install (no companion ever)
-  // first gets the default companion char (samples/char_zh.png; char_en.png with ?lang=en; core firstRun). Then it opens like a phone: the lock
-  // screen, then home (or the screen she was on). The last companion is opened if the browser allows it
-  // without asking; otherwise 聊天 lists them (one tap lets the browser ask).
-  if (M.storageCheck) M.storageCheck().then(storageWarn);   // beside the start, never holding it up (a core of her own may not have it)
+  
+  
+  
+  
+  if (M.storageCheck) M.storageCheck().then(storageWarn);   
   await M.loadContacts();
   await seedFirst();
   showFirstRun(); firstRunAgain();
   const last = M.current() || M.contacts[0];
   let opened = false;
-  // a folder that will not open is said in plain words (the core's sentence), never a blank phone
+  
   if (last && await M.canOpenWithoutAsking(last)) { try { opened = await M.openContact(last.id); } catch(e){ toast(T('boot.open.fail', { name: last.name, why: /[\u4e00-\u9fff]/.test(e && e.message || '') ? e.message : T('import.toast.notopened') })); } }
   const want = location.hash.slice(1);
   lockTarget = !opened && M.contacts.length ? 'chats' : want && want !== 'lock' && want !== 'import' ? want : 'home';

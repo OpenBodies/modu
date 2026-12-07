@@ -1,10 +1,10 @@
-// ---------- 我的称号 (her titles) ----------
-// 聊天设置 › 我的称号: the titles on her phone, the one beside her name,
-// and the two ways to take one in: 从图片领取 (the saved 称号卡; its QR code is read here, offline) and 输入领取码. A title is
-// hers, in her own store: never in his folder, never in his prompt, and nothing is sent anywhere. A badge is always the
-// core's draw(): a DOM element built from the record, never HTML text. A core without titles (a self-builder's own) shows
-// no 我的称号 row at all.
-const honorApi = () => ('honors' in M && M.honors && typeof M.honors.list === 'function' ? M.honors : null);   // asked with `in`: a core of one's own may have none
+
+
+
+
+
+
+const honorApi = () => ('honors' in M && M.honors && typeof M.honors.list === 'function' ? M.honors : null);   
 const honorBadge = (rec, size) => { const h = honorApi(); return h ? h.draw(rec, { size, blank: T('honor.blank') }) : null; };
 let honorPicker = null;
 function honorFile(){
@@ -19,7 +19,7 @@ function honorFile(){
   };
   return honorPicker;
 }
-// what came of a code or a picture, in her words
+
 function honorDone(r, how){
   if (r && r.ok){
     const L = honorApi().look(r.record || { honor: r.honor });
@@ -27,23 +27,23 @@ function honorDone(r, how){
     honorSheet(); return;
   }
   const why = r && r.why || 'unknown';
-  $('toast').classList.remove('show');   // 正在读图 is over: the answer is on the sheet
+  $('toast').classList.remove('show');   
   const key = { empty: 'honor.why.empty', unknown: how === 'picture' ? 'honor.why.unknown.pic' : 'honor.why.unknown', store: 'honor.why.store',
     'no-code': 'honor.why.nocode', picture: 'honor.why.picture', 'too-big': 'honor.why.toobig', 'no-reader': 'honor.why.noreader' }[why] || 'honor.why.unknown';
   if (how === 'typed'){ const el = document.getElementById('honorWhy'); if (el){ el.textContent = T(key); el.hidden = false; return; } }
   honorSheet(T(key));
 }
-// the list sheet. said: a line to show on top (why a picture was refused)
+
 async function honorSheet(said){
   const h = honorApi(); if (!h) return;
   let mine = [], on = null;
-  try { mine = (await h.list()).filter(r => h.look(r).drawn); } catch { mine = []; }   // one bad record never hides the rest
+  try { mine = (await h.list()).filter(r => h.look(r).drawn); } catch { mine = []; }   
   try { on = await h.shown(); } catch { on = null; }
   sheet(`<h3>${esc(T('honor.title'))}</h3><p class="honor-why" id="honorSaid" role="alert" hidden></p>
     <p class="honor-lead">${esc(T(mine.length ? 'honor.lead' : 'honor.none'))}</p>
     <div class="opts honor-list" id="honorList"></div>
     <button class="btn" id="honorPic">${esc(T('honor.pic'))}</button><button class="btn2" id="honorType">${esc(T('honor.type'))}</button><button class="btn2" id="honorOk">${esc(T('ok'))}</button>`, el => {
-    el.querySelector('#honorOk').onclick = () => chatSettings();   // 确认: back to 聊天设置, where 我的称号 was opened
+    el.querySelector('#honorOk').onclick = () => chatSettings();   
     if (said){ const s = el.querySelector('#honorSaid'); s.textContent = said; s.hidden = false; }
     const list = el.querySelector('#honorList'); list.hidden = !mine.length;
     for (const r of mine){
@@ -76,7 +76,7 @@ function honorTypeSheet(){
     el.querySelector('#honorBack').onclick = () => honorSheet();
   });
 }
-// 聊天设置's two places: the row 我的称号 (how many she has) and the one beside her name
+
 async function honorRows(el){
   const h = honorApi(), row = el.querySelector('#csHonor'); if (!row) return;
   if (!h){ row.hidden = true; return; }

@@ -1,19 +1,19 @@
-# Modu 小手机 — every line of text the app shows.
-#
-# How to edit: change only the text AFTER the "=" sign. Leave the name before "=" alone.
-# Lines starting with # are notes and are not shown. Save the file, then reload the page.
-#   {name}   becomes his name (for example Char)
-#   {n}      becomes a number
-#   {source} becomes where he came from (c.ai or 酒馆)
-#   {folder} becomes the folder's name
-#   {from} {to} become two dates
-#   {why}    becomes the reasons, for example 2 条无法读取
-#   {code}   becomes the lock screen's first code (DEFAULT in lock.js)
-#   \n       starts a new line
-# Not in this file: what he says (the model writes it), his memories (the model writes them,
-# she can edit them in the app), and the dates and times (the phone's own format).
 
-# ===== 搬家 (the first screen) =====
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 import.title = 导入联系人信息
 import.lead = 目前支持酒馆格式和 c.ai 导出，ChatGPT 和 DeepSeek 官端导入正在设计中。聊天记录和记忆只保存在你自己的设备上。
 import.drop = 选择或拖入文件：角色卡（png）、聊天记录（jsonl）；可选：记忆（md / txt）、世界书（json），以及角色卡文件夹里的作息（params）、联系人、正则、预设和人称文件（json）
@@ -30,7 +30,7 @@ import.source.st = 酒馆 SillyTavern
 import.source.gpt = ChatGPT
 import.source.ds = DeepSeek
 import.card.noname = 没有名字
-# what 搬家 understood, one line each
+
 import.card.card = 角色卡 ✓
 import.card.chat = 聊天记录 ✓ {n} 条
 import.card.range = ，{from} 到 {to}
@@ -44,45 +44,45 @@ import.card.memory = 记忆 ✓ {n} 条
 import.card.memory.dated = ，其中 {n} 条带日期
 import.card.from = 来自 {source}
 import.card.from.sample = 来自 示例
-# 新建一个: a companion from a name and a few lines, with no card file (English after each line, for an English page later)
+
 import.card.from.new = 新建的
-#   en: Made here
+
 import.new = 没有角色卡？新建一个
-#   en: No card file? Make one
+
 import.new.title = 新建一个联系人
-#   en: Make a companion
+
 import.new.name = 名字
-#   en: Name
+
 import.new.desc = 一句话介绍他（例如：住在楼下的乐队鼓手，嘴硬心软）
-#   en: One line about him (e.g. the drummer downstairs, gruff but kind)
+
 import.new.greet = 他的第一句话（可不填）
-#   en: His first words (optional)
+
 import.new.pers = 他的性格，写几句就好（可不填）
-#   en: His personality, a few lines (optional)
+
 import.new.foot = 写好后会做成一张角色卡，保存在这台手机上，和导入的角色卡一样。之后可以在 设置 → 备份 里导出。
-#   en: This becomes a character card kept on this phone, like an imported one. You can export it from Settings → Backup.
+
 import.new.make = 做好了
-#   en: Done
+
 import.new.noname = 先给他起个名字
-#   en: Give him a name first
+
 import.new.nodesc = 写一句话介绍他
-#   en: Write one line about him
-# the default companion could not be put here at the first start (the reason after the colon)
+
+
 import.first.fail = 默认联系人没能放进来，可以导入角色卡或新建一个。原因：{why}
 first.again = 再试一次
 first.fail.title = 默认联系人没能放进来
-# a save that failed: the one line to copy, and where it goes
+
 diag.copy = 复制这行出错记录
 diag.copied = 已复制，发给我们就能查原因
 diag.hold = 复制不了，可以长按这行选中
 save.fail.title = 没有存上
 open.fail.title = 没能打开{name}
-# this place cannot keep what she brings (core storageCheck: why)
+
 storage.title = 这里现在存不住东西
 storage.no-indexeddb = 这里不能保存，联系人和聊天关掉页面就没了。换一个上网的 App 打开吧
 storage.writes = 这里现在写不进东西，导入和聊天都可能存不上。换一个上网的 App 打开，或者清理一下手机再试
 storage.big-writes = 这里存得下小东西，存不下图片，带图的角色卡可能导入失败。换一个上网的 App 打开会更稳
-#   en: The default companion could not be added; bring a card or make one. Reason: {why}
+
 import.start = 开始聊天
 import.open = 打开已保存的角色文件夹
 import.error.read = 无法读取该文档：
@@ -91,9 +91,9 @@ import.toast.pick = 请选择一个文件夹，用来保存他的聊天记录和
 import.toast.noopen = 请在电脑上用 Chrome 或 Edge 打开
 import.toast.notopened = 无法打开
 import.demo.fail = 示例未载入（请用 http 打开这个页面）
-# c.ai 官方 app 的导出: 解压后的 message.json、character.json 和头像图片
+
 import.caiapp.how = c.ai 官方导出：先解压，再选择 data 里的 message.json、character.json，和 images 里的头像
-# 搬家 → 酒馆 SillyTavern 的说明（点「酒馆 SillyTavern」时显示）
+
 import.st.how = 酒馆：选择角色卡（png）和聊天记录（jsonl），可以一起选。预设、世界书和正则也可以一起带来
 import.zip = 这是压缩包，无法直接打开。请先解压，再选择里面的文件
 import.zip.locked = 这是加密的压缩包，无法直接打开。请先在手机或电脑上解压（密码一般是你 c.ai 账号的邮箱），再选择里面的 message.json、character.json 和头像图片
@@ -114,14 +114,14 @@ import.caiapp.user = user.json 没有导入（里面是你的账号信息）
 import.caiapp.need.chat = 请选择一段聊天
 import.caiapp.need.name = 请选择或输入他的名字
 
-# ===== 锁屏 (lock screen) =====
+
 lock.hint = 上滑或点击解锁
-# 锁屏密码: the keypad after a tap or swipe. lock.code.first shows until she sets her own code.
+
 lock.code.ask = 输入密码
 lock.code.wrong = 密码错误，请重试
 lock.code.first = 初始密码 {code}，可在设置中修改
-# 忘记密码, under the keypad once she has a code of her own. The sheet says what the lock is (it only makes Modu
-# open like a phone) and that nothing is lost; 恢复成 the first code needs a long press (about 1.5 s), or two presses (a keyboard, a screen reader)
+
+
 lock.forgot = 忘记密码
 lock.forgot.title = 忘记密码了？
 lock.forgot.text = 这个密码只是让小手机像真手机一样打开，聊天记录和记忆没有因此加密，恢复密码也不会丢失任何东西。恢复后密码变回初始密码 {code}，可以再到设置里修改。
@@ -129,14 +129,14 @@ lock.forgot.hold = 按住 恢复成 {code}
 lock.forgot.again = 再按一次，恢复成 {code}
 lock.forgot.how = 按住约 1.5 秒，按钮填满就恢复
 lock.forgot.done = 已恢复成初始密码 {code}
-# his presence, read from his "body" (the lock screen, the home clock, the chat's top bar)
+
 presence.here = 他在
 presence.asleep = 他睡着了
 presence.busy = 他在忙
-# her last message did not reach him
+
 presence.away = 暂时联系不上
 
-# ===== 桌面 (home screen) =====
+
 app.chat = 聊天
 app.memory = 记忆
 app.beauty = 美化
@@ -152,7 +152,7 @@ app.more = 更多
 app.body = 形象
 app.move = 搬家
 app.video = 视频通话
-# page 2 of the home screen: the apps still being built
+
 app.diary = 日记
 app.mail = 信箱
 app.album = 相册
@@ -166,7 +166,7 @@ app.calendar = 日历
 app.todo = 清单
 app.weather = 天气
 app.peek = 查手机
-# an app opened for one person (the page draws these): his name in the app's header, and who to open it for
+
 apps.with = 和 {name}
 apps.with.switch = 换一个人
 apps.pick.title = 和谁一起？
@@ -177,22 +177,22 @@ greet.afternoon = 下午好
 greet.evening = 晚上好
 greet.night = 夜深了
 home.days = 在一起第 {n} 天
-# the 他 widget when nobody is in 聊天 (everyone deleted)
+
 home.nobody = 还没有联系人
 home.nobody.sub = 点击添加联系人
-# nobody open, for a reason other than nobody being here
+
 home.closed = 还没有打开联系人
 home.closed.sub = 去聊天里点一个
 home.unread = 现在读不出联系人
 home.unread.sub = 资料还在，关掉页面重新打开试试
 home.first.fail = 默认联系人没能放进来
 home.first.fail.sub = 正在再试，也可以去搬家导入
-# a screen that is his (聊天, 记忆, his apps), opened while nobody is here yet
+
 nobody.line = 这里还没有联系人。去搬家导入角色卡，或者新建一个，就可以用了。
-#   en: Nobody is here yet. Bring a card or make one in Move in, then this opens.
+
 nobody.go = 去搬家
-#   en: Go to Move in
-# 一起听: the widget looks like a player; it plays nothing yet
+
+
 music.label = 一起听
 music.title = 午后的光
 music.by = {name} 分享给你
@@ -212,24 +212,24 @@ todo.left = 还剩 {n} 项
 todo.empty = 点击添加
 todo.new = 要做的事
 todo.add = 添加
-# demo mode only: what her to-do list shows before she types her own
+
 todo.demo1 = 给小米买猫粮
 todo.demo2 = 周日烤面包
 todo.demo3 = 还书
-# demo mode only: what her calendar shows before she types her own
+
 cal.demo.when1 = 周日
 cal.demo.what1 = 和他一起烤面包
 cal.demo.when2 = 下周三
 cal.demo.what2 = 书店
 
-# ===== 聊天 (the list of everyone, then one chat) =====
+
 chats.title = 聊天
 chats.add = 添加
 chats.empty = 还没有联系人\n点击「添加联系人」，导入联系人信息
 chats.unread = 现在读不出联系人\n资料还在，关掉页面重新打开试试
 chats.missing = 资料不在这部手机上了
 chats.add.row = 添加联系人
-# 删除联系人: a long press on a contact, or 聊天 ⋯ → 删除联系人. {name} = who is being deleted.
+
 chats.delete = 删除联系人
 chats.delete.title = 删除{name}？
 chats.delete.text.phone = {name}的聊天记录和记忆会从这台设备上删除，无法恢复。想留着的话，请先在设置里导出备份。
@@ -250,7 +250,7 @@ chat.menu.call = 视频通话
 chat.menu.proactive = 他会主动找你
 chat.menu.inner = 心声
 chat.menu.delete = 删除联系人
-# 聊天设置 (聊天 ⋯, or tap his picture or name at the top of the chat)
+
 chat.menu.settings = 聊天设置
 chat.set.title = 聊天设置
 chat.set.his = {name}的头像
@@ -267,14 +267,19 @@ chat.set.bg.custom = 自定义
 chat.set.done = 已更换
 chat.set.saved = 已保存
 chat.set.fail = 没能保存，再试一次
+
+chat.set.archive = {name}的档案
+chat.set.about = 关于我
+chat.set.about.some = 已写
+chat.set.about.none = 还没写
 chat.inner = 心声
 chat.inner.tap = 点开看他的心声
 chat.error = 消息发送失败：
-# under a message of hers that did not reach him (kept after a reload)
+
 chat.unsent = 消息发送失败
 chat.stamp.undated = 时间不详
 
-# ===== 记忆 =====
+
 memory.title = 记忆
 memory.empty = 还没有记忆。\n每天聊过的，第二天你来聊天时会自己记下来；也可以点右上角的「整理」。
 memory.pen = 整理
@@ -289,18 +294,18 @@ memory.toast.done = 整理了 {n} 条
 memory.toast.none = 没有新条目
 memory.toast.unread = 模型写回来的看不懂，这次没有记下。再试一次，或者换个模型
 memory.toast.failed = 整理失败：
-# shown at the top of 记忆 until 整理 is done
+
 memory.job.working = 正在整理…
 memory.job.one = 正在读你们的聊天记录
 memory.job.progress = 已读 {done}/{total} 段聊天，整理出 {n} 条
-# 新加一条: 这条记忆里的「我」是谁
+
 memory.add.who = 这条里的「我」是：
 memory.add.who.mine = 我自己
 memory.add.who.his = {name}
 memory.add.who.need = 请选择「我」是谁
 memory.who.mine = 「我」是我
 memory.who.his = 「我」是{name}
-# 排序和搜索
+
 memory.search = 搜索记忆
 memory.sort.time = 按时间
 memory.sort.kind = 按类别
@@ -319,18 +324,18 @@ memory.unpin = 取消置顶
 memory.toast.pinned = 已置顶
 memory.toast.unpinned = 已取消置顶
 
-# ===== 虚拟形象 =====
+
 avatar.title = 虚拟形象
 avatar.heading = 他可以有属于自己的形象，也可以有属于自己的设备
 avatar.text = 虚拟形象，桌面机器人，都是他。功能内测中。
 
-# ===== 形象 (his look: 虚拟形象 + 关联设备) =====
+
 body.title = 形象
 body.tab.avatar = 虚拟形象
 body.tab.devices = 关联设备
 body.heading = 他可以有自己的形象
 body.text = 视频通话时，他就在那里，表情跟着心情变。
-# developers only (设置 → 关于 → 版本, 7 taps): the VRM file
+
 body.text.dev = 选一个 VRM 形象文件，视频通话时就是他的样子。没有的话，通话里显示他的头像。
 body.heading.vrm = 这是他的样子
 body.text.vrm = 他的表情跟着心情变，说话时嘴会动。
@@ -339,7 +344,7 @@ body.model = 形象文件
 body.model.none = 未选择
 body.model.done = 已更换
 body.voice = 通话时朗读他的话
-# developers only
+
 body.foot = 形象文件只存在当前浏览器里。
 dev.avatar = 虚拟形象
 dev.avatar.sub = 在这台设备上
@@ -355,34 +360,41 @@ dev.bridge.addr = 地址
 dev.bridge.none = 未连接
 dev.foot = 设备桥是电脑上运行的一个小程序，把他的表情和话传给机器人。
 
-# ===== 视频通话 =====
+
 call.camoff = 摄像头已关闭
 call.say = 说点什么
 call.mic = 说话
 call.keys = 打字
 call.speaker = 声音
 call.end = 挂断
-# developers only: the note under his picture in a call with no VRM
+
 call.noface = 还没有形象文件，可以在“形象”里选择
 call.noface.fail = 形象没有载入，先显示头像
 call.listening = 正在听…
 call.mic.none = 这台设备不支持语音输入，可以打字
 call.mic.fail = 没有听清，请再说一次
-# his mood, shown next to his name in the call and in 形象
+call.mic.deaf = 没听到声音，先停下了。再点一下「说话」
+call.mic.long = 听了一分钟还没听完，先停下了。再点一下「说话」
+call.log = 日志
+call.log.title = 通话日志
+call.log.note = 开发者选项：这次通话里识别和声音的每一步（只有时间、名称、代码和长度，没有说的话，没有密钥）。只在这台手机的内存里，下次通话就没了
+call.log.copy = 复制
+call.dialing = 正在接通…
+
 mood.joy = 开心
 mood.sadness = 难过
 mood.anger = 生气
 mood.surprise = 惊讶
 mood.relief = 放松
 mood.neutral = 平静
-# his mood in the chat and next to his name: a phone emoji each (leave one empty for none)
+
 mood.joy.emoji = 😊
 mood.sadness.emoji = 😢
 mood.anger.emoji = 😠
 mood.surprise.emoji = 😮
 mood.relief.emoji = 😌
 
-# ===== 美化 =====
+
 beauty.title = 美化
 beauty.skin = 皮肤
 beauty.skin.modu = Modu
@@ -407,16 +419,73 @@ beauty.bubble.square = 方角
 beauty.font = 字体
 beauty.font.system = 系统默认
 beauty.font.serif = 宋体
+beauty.font.plain = 纯系统字体
+beauty.parts.set = 成套
+beauty.parts.style = 风格
+beauty.parts.font = 字体
+beauty.parts.icons = 图标
+beauty.parts.bubbles = 气泡
+beauty.parts.set.default = Modu 默认
+beauty.parts.set.diary = 手账日记
+beauty.parts.set.tea = 蕾丝茶会
+beauty.parts.set.tulle = 薄纱缎带
+beauty.parts.set.picnic = 格子野餐
+beauty.parts.set.botanic = 青灰植物
+beauty.parts.say.ta = 嗯嗯
+beauty.parts.say.me = 好呀
+beauty.parts.say.font = 早安 9:41
+beauty.parts.worn = 已换上「{name}」的这一部分
+beauty.parts.already = 现在用的就是「{name}」
+beauty.parts.trial.off = 已撤回「{name}」，换回之前的样子
+beauty.style.lace = 蕾丝
+beauty.style.gingham = 格纹
+beauty.style.tulle = 纱
+beauty.style.grid = 手账格
+beauty.style.botanic = 植物
+beauty.icons.line = 线条
+beauty.icons.sticker = 贴纸
+beauty.icons.set = 成套自带
+beauty.frame.pill = 软糖
+beauty.frame.lace = 蕾丝边
+beauty.frame.star = 点线星星
+beauty.frame.tape = 撕纸胶带
+beauty.frame.ticket = 票根
+beauty.fonts.latin = 英文字体
+beauty.fonts.latin.none = 不换
+beauty.fonts.say.latin = Hello 9:41
+beauty.fonts.get = {name} · 下载 {size}
+beauty.fonts.getting = 正在下载…
+beauty.fonts.got = 下载中 {n}%
+beauty.fonts.gotkb = 已下载 {n} KB
+beauty.fonts.adding = 下载好了，正在装上…
+beauty.fonts.again = {name} · 没下载成功，点一下再试
+beauty.fonts.again.cancel = {name} · 已停下，点一下再下载
+beauty.fonts.stop = 点一下停
+beauty.fonts.fail.cancel = 已停下，字体没有下载。
+beauty.fonts.fail.offline = 没有网络，字体没下载下来。连上网再点一下。
+beauty.fonts.fail.reach = 连不上 Modu 的广场，字体没下载下来。等一下再点一下。
+beauty.fonts.fail.timeout = 网太慢，字体没下载完。等一下再点一下。
+beauty.fonts.fail.http = 广场那边出了问题，字体没下载下来。等一下再点一下。
+beauty.fonts.fail.too-big = 这个字体文件太大了，没有下载。
+beauty.fonts.fail.refused = 这个字体包没通过检查，没有装上。
+beauty.fonts.fail.line = 这个字体包和广场上写的不一样，没有装上。
+beauty.fonts.fail.nolook = 这个版本的 Modu 装不了字体包。
+beauty.fonts.credit = 源自「{original}」，{makers} 制作；{licence}，许可全文随包。占用 {size}。
+plaza.parts = 含 {parts}
+plaza.part.style = 风格
+plaza.part.font = 字体
+plaza.part.icons = 图标
+plaza.part.bubbles = 气泡
 beauty.sticker = 表情
 beauty.sticker.line = 线条贴纸
 beauty.sticker.kaomoji = 颜文字
 beauty.sticker.both = 都要
-# his actions in the chat ("他看了眼手机"): a quiet line with no bubble; off = not shown, and he is asked not to write them
+
 beauty.actions = 他的动作
 beauty.avatar = 头像
 beauty.avatar.done = 已更换
 beauty.pack = 导入美化包
-# 自定义 CSS (look.js): only works inside the phone
+
 beauty.own = 自定义
 beauty.css = 自定义 CSS
 beauty.css.on = 已开启
@@ -449,7 +518,7 @@ beauty.css.brief.memory = 记忆
 beauty.css.brief.lists = 设置和美化的列表
 beauty.css.brief.sheets = 弹窗和提示
 beauty.css.brief.text = 请帮我给「Modu 小手机」写一份主题 CSS，我会把它粘贴到小手机的「美化 → 自定义 CSS」里。\n\n规则：\n1. 只写 CSS。不要 @import，不要外部链接；图片只能用 data: 开头的图片，或者不用图片。\n2. 颜色、字体、圆角优先改下面这些变量，写在 :root 里。夜间的样子写在 :root[data-night="on"] 里。\n3. 不要改 html 和 body，不要用 position: fixed，不要改元素的位置和大小。\n4. 气泡：.b.me 是我发的，.b.ta 是他发的。\n\n变量：\n{tokens}\n\n可以用的类名：\n{classes}\n\n开关（在 :root 上）：data-night="on" 或 "off"，data-skin="rouguang" 或 "modu"，data-bubble="round" 或 "square"，data-font="system" 或 "serif"。\n\n例子：\n:root { --m-me: #c9a46a; --m-me-fg: #ffffff; }\n:root[data-night="on"] { --m-bg: #1d1b19; }\n.b.ta { border-radius: 18px 18px 18px 4px; }\n\n我想要的风格是：
-# 我的外观: whole-look snapshots (look.js)
+
 beauty.saved = 我的外观
 beauty.saved.save = 保存当前外观
 beauty.saved.none = 还没有保存
@@ -465,12 +534,12 @@ beauty.saved.done = 已保存
 beauty.saved.deleted = 已删除
 beauty.saved.full = 无法保存，空间满了。可以先删掉几个，或换一张小一点的壁纸
 
-# ===== 声音 =====
+
 voice.title = 声音
 voice.read = 朗读他的消息
 voice.voice = 声音
 voice.voice.default = 系统默认
-# when this device has no voice that is not a woman's, nothing is read until she picks one
+
 voice.nomale = 没有男声，请选一个
 voice.nomale.toast = 这台设备上没有男声，可以在「声音」里选一个
 voice.rate = 语速
@@ -481,10 +550,10 @@ voice.try = 试听
 voice.try.default = 你好，很高兴能和你一起说话。或者就这样，一起度过一段平静的时光。
 voice.foot = 现在用的是这台设备自带的声音。声音定制功能还在制作中。
 
-# ===== 设置 =====
+
 settings.title = 设置
 settings.model = 模型
-# developers only
+
 settings.local = 本机 Claude Code（仅开发用）
 settings.local.sub = 不需要 API key，使用这台电脑上已登录的 Claude Code
 settings.custom = 其他模型服务
@@ -493,7 +562,7 @@ settings.endpoint = 地址
 settings.modelname = 模型
 settings.key = API key
 settings.key.empty = 未填写
-# 本机's model server asks for the token its window shows each time it starts
+
 settings.token = 令牌
 settings.token.empty = 模型服务窗口里显示的那一串
 settings.test = 测试连接
@@ -507,22 +576,22 @@ settings.test.card.cut = 模型只收到了角色卡的开头，后面的内容�
 settings.test.card.name = 模型没有说出{name}的名字，角色卡可能没有送到。
 settings.remember = 在这台设备上记住设置
 settings.key.foot = API key 只存在这台设备上，只发给你选的模型服务。
-# the model service by name; under it, one line on where to get a key (model.how.<id>)
+
 model.service = 服务
 model.svc.pick = 选模型服务
-# walk: shown in a healthy first turn, in the sheet, before his reply
+
 model.svc.openrouter = OpenRouter
-# walk: shown in a healthy first turn, in the sheet, before his reply
+
 model.svc.deepseek = DeepSeek
-# walk: shown in a healthy first turn, in the sheet, before his reply
+
 model.svc.siliconflow = 硅基流动 SiliconFlow
 model.svc.own = 自己填
-# walk: shown in a healthy first turn, in the sheet, before his reply
+
 model.how.openrouter = 在 openrouter.ai 登录，到 Keys 页新建一个 key。用付费模型要先在 Credits 页充值
 model.how.deepseek = 在 platform.deepseek.com 登录，到 API keys 页新建一个 key。要先充值才能用
 model.how.siliconflow = 在 cloud.siliconflow.cn 登录，到 API 密钥页新建一个 key
 model.how.own = 填模型服务给你的地址（一般以 /v1 结尾）和 API key
-# 拉取模型: the service's own list, tap one; typing the name stays possible
+
 model.name.empty = 拉取后点一个，或者自己填
 model.fetch = 拉取模型
 model.fetch.working = 正在拉取…
@@ -536,7 +605,7 @@ model.fetch.free = 免费
 model.fetch.empty = 模型服务没有给出模型，可以自己填模型名
 model.fetch.picked = 已选好：{model}
 model.test.ok = 已连上，{model} 回答了
-# what went wrong, one plain line each (model.err.<code>), kept under 测试连接 / 拉取模型 until the next tap
+
 model.err.model = 模型名可能不对。点「拉取模型」挑一个，或者照服务上的写法填（OpenRouter 的模型名像 公司名/模型名）
 model.err.long = 要发的内容太长，这个模型装不下。换一个能读更长内容的模型
 model.err.key = API key 不对。看看有没有复制完整，或者新建一个 key
@@ -579,7 +648,7 @@ settings.import = 导入备份
 settings.import.done = 已导入「{name}」
 settings.import.fail = 无法导入：
 settings.import.demo = 示例模式下不能导入
-# backup words. {file} the backup's name. Safari on an iPhone asks before it downloads, so there it is "ready", not "saved"
+
 settings.export.ready = 备份已准备好：{file}。手机问的时候选「下载」，它会放在「文件」的「下载项」里
 settings.export.err.other = 没能做成备份，请再试一次
 settings.import.same.title = 已经有「{name}」了
@@ -592,7 +661,7 @@ settings.import.err.storage-full = 手机的存储空间不够了，没有存上
 settings.import.err.storage-lost = 没有存上（这次保存被打断了）。请再试一次；还是不行，请在 设置 › 问题报告 里发给我们。这部手机上已有的联系人都还在
 settings.import.err.unfinished = 这个备份没有导完，请再试一次
 settings.import.err.other = 这个文件打不开，可能不是小手机的备份
-# said once after she moves her own companion in, when the phone may clear him ({name} his name)
+
 keep.ios.title = 让{name}一直留在小手机里
 keep.ios.text = 在 Safari 里，太久没打开的网页会被清掉，{name}也会不见。想一直留着他：先点下面的「导出备份」；再在 Safari 里点「分享」→「添加到主屏幕」；从主屏幕打开小手机，在 设置 → 备份 里导入这份备份。主屏幕上的小手机是另一个，不会被这样清掉，但 Safari 里的他不会自己过去。用无痕浏览时，关掉页面他就不见了。
 keep.other = 记得在 设置 → 备份 里导出一份，换手机或清理手机后还能把{name}找回来
@@ -608,7 +677,7 @@ settings.bridge.ask = 连接设备桥？
 settings.bridge.ask.text = 链接里带了一个不在这台电脑上的设备桥地址。允许后，聊天内容会发到这个地址。
 settings.bridge.allow = 允许连接
 settings.window = 上下文读取消息数
-# 开发者选项 (developers only; 设置 → 关于 → 版本, 7 taps turn it on or off)
+
 settings.dev.face = 脸（开发用）
 settings.dev.off = 关闭开发者选项
 settings.dev.on = 已打开开发者选项
@@ -617,10 +686,10 @@ settings.dev.left = 再点 {n} 次打开开发者选项
 settings.dev.left.off = 再点 {n} 次关闭开发者选项
 settings.about = 关于 Modu
 settings.about.version = 版本
-# {v} = the build version (index.html <meta name="modu-version">)
+
 settings.version = Modu 小手机 {v}
 settings.safe = 安全模式
-# 关于: how his things are made and kept, said once, here, and nowhere in his world. {name} = him, {v} = the version
+
 about.row = 关于小手机
 about.title = 关于 Modu 小手机
 about.him = 他
@@ -630,16 +699,16 @@ about.peek = 查手机是一个小游戏：{name}的聊天、朋友圈、日记�
 about.money = 钱包、购物和外卖用的是小手机里的零钱，不是真钱。
 about.model = 聊天时，你们的聊天和{name}的角色卡会发给你在「模型」里选的模型服务。
 about.version = 版本 {v}
-# 设置 → 放到手机桌面: how to put 小手机 on the phone's home screen so it opens like an app (no address bar).
-# One text for the phone she is on: iPhone (Safari), Android in Chrome, another app on Android (Huawei's own, QQ, WeChat):
-# use Chrome there; HarmonyOS NEXT (no Chrome there): Huawei's own app.
+
+
+
 install.row = 放到手机桌面
 install.title = 把小手机放到手机桌面
 install.ios = 1. 用 Safari 打开小手机（在 QQ、微信里打开的，先点右上角「…」→「在 Safari 中打开」）。\n2. 点屏幕下方的「分享」按钮（方框和向上的箭头）；下方没有的话，点右下角的「⋯」→「分享」；iPad 上「分享」在屏幕上方。\n3. 往下找到「添加到主屏幕」。如果看到「作为网页 App 打开」，保持打开，再点「添加」。\n4. 以后从桌面上的「Modu 小手机」打开：全屏，没有地址栏，像手机里的 app 一样。\n\n桌面上的小手机和 Safari 里的是分开的两个：已经在 Safari 里和他聊过的话，先在 设置 → 备份 里「导出备份」，再到桌面上的小手机里「导入备份」。
 install.android = 1. 用 Chrome 打开小手机。\n2. 点右上角的「⋮」，选「添加到主屏幕」或「安装应用」，再点「安装」或「添加」。\n3. 以后从桌面上的「Modu 小手机」打开：全屏，没有地址栏，像手机里的 app 一样。\n\n华为、荣耀等手机：如果桌面上没有出现图标，到手机的「设置」→「应用」→「应用管理」→ Chrome →「权限」，打开「创建桌面快捷方式」，再添加一次。
 install.other = 用手机自带的上网软件、QQ 或微信添加到桌面，打开时常常还会带着地址栏。\n\n1. 先装好 Chrome（华为手机可以在「应用市场」里搜 Chrome，或从 Chrome 官网下载安装包）。\n2. 把小手机的网址复制到 Chrome 里打开，点右上角的「⋮」→「添加到主屏幕」或「安装应用」。\n3. 以后从桌面上的「Modu 小手机」打开。\n\n这里和 Chrome 里的小手机是分开的两个：已经在这里和他聊过的话，先在 设置 → 备份 里「导出备份」，再到 Chrome 里的小手机「导入备份」。
 install.harmony = 1. 在手机自带的上网软件里打开小手机。\n2. 点菜单（屏幕下方的「≡」或右上角的「⋮」），选「添加到桌面」或「添加至桌面」。\n3. 以后从桌面上的「Modu 小手机」打开。\n\n如果从桌面打开时还带着地址栏，请在内测群里告诉我们手机型号和系统版本（手机的「设置」→「关于手机」）。
-# 锁屏密码: cosmetic, like a phone's; say plainly that nothing is encrypted
+
 settings.lock = 锁屏密码
 settings.lock.on = 打开时输入密码
 settings.lock.change = 修改密码
@@ -660,7 +729,7 @@ safe.stay = 先这样看看
 safe.enter.text = 外观出问题、页面显示不正常时用：这次打开不使用保存的外观和自定义 CSS，可以选择恢复默认外观。也可以在地址后面加 ?safe=1，或者连续点 5 下顶部的时间。
 safe.enter = 进入安全模式
 
-# ===== 还在做的 app (the small card that opens when tapped) =====
+
 soon.moments.title = 朋友圈
 soon.moments.text = 他会发朋友圈，你可以点赞、评论。
 soon.call.title = 来电
@@ -702,7 +771,7 @@ soon.weather.text = 他会看着天气提醒你带伞。
 soon.peek.title = 查手机
 soon.peek.text = 看看他的手机里都有什么。
 
-# the 开发中 page, for what is not finished yet (outside developer mode): 形象, 视频通话, 游戏, 信箱
+
 soon.page.head = 这个功能还在开发中
 soon.page.body.title = 形象
 soon.page.body = 以后{name}会有自己的样子，能看见、会动，表情跟着心情变。
@@ -716,8 +785,8 @@ soon.page.mail.title = 信箱
 soon.page.mail = 以后{name}会给你写真正的信：信纸、墨迹，慢慢寄到你手里。
 soon.page.mail.kept = 你们的信都还在，开发好了就能看到。
 
-# ===== app: mail =====
-# 信箱 (apps/mail): slow letters
+
+
 app.mail.write = 写信
 app.mail.empty = 还没有信。\n点右上角的笔，给{name}写一封信。\n{name}会写回信，过一会儿送到。
 app.mail.me = 我
@@ -732,29 +801,29 @@ app.mail.eta = 大约 {n} 分钟后送到
 app.mail.eta.soon = 马上就到
 app.mail.failed = 回信没有寄到
 app.mail.retry = 再试一次
-# no countdown: only that she is waiting for his letter, and when hers went; {when} = 10月28日 21:05
+
 app.mail.waiting = 在等{name}的回信
 app.mail.waiting.sub = 你的信 {when} 寄出
-# when his letter comes (the notice, or the system notification if she allowed them)
+
 app.mail.arrived = 收到{name}的回信
-# his reply could not be written yet (the model was out of reach); it is tried again by itself
+
 app.mail.held = {name}的回信还没到
 app.mail.held.sub = 暂时联系不上{name}，过一会儿会再试
 app.mail.held.stopped = 试了几次都没写成，想再试就点「再试一次」
 app.mail.trying = 正在再试……
 app.mail.new = 新
 app.mail.answer = 回信
-# her letter not sent yet, kept at the top of the list
+
 app.mail.draft = 草稿
 
-# ===== shared =====
+
 ok = 确认
 save = 保存
 done = 完成
 cancel = 取消
 delete = 删除
 
-# ===== app: calendar (日历, the full app behind the 日程 widget) =====
+
 app.calendar.month = {y}年{m}月
 app.calendar.day = {m}月{d}日
 app.calendar.week = 日 一 二 三 四 五 六
@@ -763,35 +832,35 @@ app.calendar.none = 这天还没有安排
 app.calendar.upcoming = 接下来
 app.calendar.upcoming.none = 还没有安排，点上面的日子再添加
 app.calendar.added = 已添加
-# a plan's time, or 全天
+
 app.calendar.time = 时间
 app.calendar.allday = 全天
-# a plan's start and (if she adds one) its end
+
 app.calendar.start = 开始
 app.calendar.end = 结束
 app.calendar.end.add = 加结束时间
 app.calendar.end.none = 不要结束时间
 app.calendar.end.dropped = 已添加。结束时间要在开始之后的同一天，这次没有记结束时间
-# her calendar is hers; 告诉他 shows him one plan
+
 app.calendar.tell = 告诉{him}
 app.calendar.told = 已告诉
 app.calendar.told.toast = 已告诉{name}
 
-# ===== app: todo (清单, the full list behind the 清单 widget) =====
+
 app.todo.empty = 还没有要做的事，在上面添加
 app.todo.clear = 清除已完成（{n}）
 app.todo.cleared = 已清除
-# her list is hers; 告诉他 shows him one task
+
 app.todo.tell = 告诉{him}
 app.todo.told = 已告诉
 app.todo.told.toast = 已告诉{name}
 
-# ===== app: diary (日记: his own diary, written by him in the evening) =====
+
 app.diary.day = {m}月{d}日
 app.diary.empty = {name}还没有写日记。
 app.diary.late = 次日 {t}
 
-# ===== app: album (相册: pictures you add, kept with him) =====
+
 app.album.add = 添加照片
 app.album.empty = 还没有照片，点这里添加
 app.album.added = 已添加 {n} 张
@@ -802,7 +871,7 @@ app.album.deleted = 已删除
 app.album.foot = 共 {n} 张
 app.album.his = {name}发来的
 
-# ===== app: moments (朋友圈: his posts and yours, likes and comments) =====
+
 app.moments.write = 发朋友圈
 app.moments.mine = 这一刻的想法…
 app.moments.publish = 发表
@@ -821,8 +890,8 @@ app.moments.hour = {n} 小时前
 app.moments.yesterday = 昨天 {t}
 app.moments.day = {m}月{d}日
 
-# ===== app: wallet =====
-# 钱包: play money only (said once, in 设置 → 关于). {name} = him, {amount} = an amount like 52.00 or ¥52.00, {note} = what she wrote
+
+
 app.wallet.balance = 零钱
 app.wallet.redpacket = 发红包
 app.wallet.transfer = 转账
@@ -863,7 +932,7 @@ app.wallet.toast.short = 零钱不够
 app.wallet.toast.fail = 无法发送
 app.wallet.toast.topup = 已加 500 元零钱
 app.wallet.toast.noanswer = 他暂时没有回应，可以在钱包里再问一次
-# her one wallet, his own wallet, money on a schedule, 亲属卡, 发送成功, 模拟炒股 (a toy, 游戏币 only)
+
 app.wallet.tab.me = 我的
 app.wallet.tab.his = {name}的钱包
 app.wallet.tab.play = 模拟炒股
@@ -950,7 +1019,7 @@ app.wallet.his.row.kinpay = 她用亲属卡买了 {note}
 app.wallet.his.row.kinuse = 用她的亲属卡买了 {note}
 app.wallet.his.row.gift = 送她的礼物
 app.wallet.his.row.order = 她送的「{note}」
-# something he bought himself on his own day (外卖, 购物)
+
 app.wallet.his.row.own = 买了「{note}」
 app.wallet.play.badge = 模拟 · 玩具
 app.wallet.play.toy = 公司都是编的，用的是游戏币，和零钱分开，不能换成零钱。
@@ -969,8 +1038,8 @@ app.wallet.play.toast.sold = 卖出 {n} 股{name}
 app.wallet.play.toast.short = 游戏币不够
 app.wallet.play.toast.shares = 没有这么多股
 
-# ===== app: shop =====
-# 购物: play money only, paid from 钱包's 零钱. {name} = him, {item} = a thing, {amount} = like 129.00
+
+
 app.shop.lead = 小手机里的商店，用钱包里的零钱付。
 app.shop.pick = 让{name}挑一件送我
 app.shop.pick.sub = 他会看着挑，也可能不送
@@ -1005,7 +1074,7 @@ app.shop.likes = {name}可能喜欢
 app.shop.likes.wait = 他在想…
 app.shop.likes.again = 再看看
 app.shop.likes.today = 今天的已经看过了，明天再来
-# when he has nothing to say: the 他可能喜欢 list. Each line: 名字 | 一句 | 价格（元）
+
 app.shop.like.1 = 皮手套 | 骑车的时候手不冷 | 159
 app.shop.like.2 = 机械键盘 | 敲起来声音很好听 | 399
 app.shop.like.3 = 一盒好茶 | 晚上加班泡一杯 | 128
@@ -1038,8 +1107,8 @@ app.shop.item.flowers.line = 今天店里新到的，颜色随机
 app.shop.item.book = 一本小说
 app.shop.item.book.line = 店员推荐，周末看完正好
 
-# ===== app: food =====
-# 外卖: play money only, paid from 钱包's 零钱. {name} = him, {item} = a dish, {amount} = like 32.00
+
+
 app.food.lead = 小手机里的外卖，用钱包里的零钱付。
 app.food.pick = 让{name}给我点一份
 app.food.pick.sub = 他会看着点，也可能不点
@@ -1074,7 +1143,7 @@ app.food.likes = {name}可能爱吃
 app.food.likes.wait = 他在想…
 app.food.likes.again = 再看看
 app.food.likes.today = 今天的已经看过了，明天再来
-# when he has nothing to say: the 他可能爱吃 list. Each line: 名字 | 一句 | 价格（元）
+
 app.food.like.1 = 烤鸭卷饼 | 好久没吃了 | 38
 app.food.like.2 = 冰美式 | 下午犯困的时候来一杯 | 22
 app.food.like.3 = 酸菜鱼 | 辣一点才过瘾 | 58
@@ -1107,8 +1176,8 @@ app.food.item.milktea.line = 少糖，去冰
 app.food.item.cake = 草莓蛋糕
 app.food.item.cake.line = 一小块，不用等到生日
 
-# ===== app: game =====
-# 小游戏. {name} = him; {her} {his} = a hand; {result} = who won; {q} = a question; {inner} = his 心声
+
+
 app.game.rps = 猜拳
 app.game.rps.lead = {name}已经出好了，看不到你的。你出什么？
 app.game.hand.rock = 石头
@@ -1144,7 +1213,7 @@ app.game.truth.more = 再问一个
 app.game.truth.answer = 回答
 app.game.truth.answer.placeholder = 写下你的回答
 app.game.truth.again = 让他再问一个
-# the neutral grey line at the end of a visit (not her voice, not his). {name} = him
+
 app.game.chat.visit = [游戏] 刚才和{name}玩了{what}
 app.game.chat.visit.rps = 猜拳{n}局（你赢{her}局，{name}赢{him}局，平{draw}局）
 app.game.chat.visit.truth = 真心话{n}轮
@@ -1152,11 +1221,11 @@ app.game.chat.visit.and = 、
 app.game.card.visit.rps = 猜拳{n}局
 app.game.card.visit.truth = 真心话{n}轮
 app.game.card.visit.score = 你赢{her} · 他赢{him} · 平局{draw}
-# his chat's ··· (contactActions)
+
 app.game.with = 一起玩
 
-# ===== app: gomoku =====
-# 五子棋 (a new game, one folder). {name} = him; {stone} = 黑棋 / 白棋; {n} = which game; {m} = moves
+
+
 app.gomoku = 五子棋
 app.gomoku.with = 下五子棋
 app.gomoku.black = 黑棋
@@ -1180,8 +1249,8 @@ app.gomoku.chat.games = {n}局（你赢{her}局，{name}赢{him}局，和{draw}�
 app.gomoku.chat.open = 一局没下完的（{m}手）
 app.gomoku.chat.and = ，还有
 
-# ===== app: music =====
-# 一起听: a room for her and him; her own song files, played in this page. {name} = him, {title} = the song
+
+
 app.music.label = 一起听
 app.music.with = 和{name}一起听歌
 app.music.none = 还没有选歌
@@ -1225,12 +1294,12 @@ app.music.toast.playing = 正在放：{title}
 app.music.toast.queued = 加进了播放列表：{n}首
 app.music.toast.lyrics = 歌词加好了
 app.music.toast.nolyrics = 这不是带时间的歌词（.lrc）
-# a file picked as a song that is not one (the picker lists every file)
+
 app.music.toast.notsong = 「{file}」不是歌曲文件，可以选 mp3、m4a 这样的歌
 app.music.toast.noanswer = 他暂时没有回应
 
-# ===== app: peek =====
-# 查手机 (a game; how it is made is said once, in 设置 → 关于, never here). {name} = him, {inner} = his 心声, {n} = how many things were left out
+
+
 app.peek.open = 看看{name}的手机
 app.peek.again = 再看看
 app.peek.looking = 正在翻…
@@ -1243,8 +1312,8 @@ app.peek.toast.fail = 没打开，可以再试一次
 app.peek.why.nokey = 还没有填好模型和 API key：到设置里填好再来。
 app.peek.why.timeout = 等了两分钟，模型还没有回音。再试一次，或者换个模型。
 
-# ===== app: call =====
-# 通话: the dock's screen (最近通话, 联系人) and the call card in the chat. {len} = 03:12; {q} = her first words
+
+
 app.call.title = 通话
 app.call.video = 视频通话
 app.call.recent = 最近通话
@@ -1259,7 +1328,7 @@ app.call.sheet.none = 这次通话没有说话
 app.call.her = 我
 app.call.gist.fallback = 聊到「{q}」
 
-# his phone (read-only): {she} = her name (or 她), {name} = him; {m} {d} = month and day, {w} = the weekday (one of app.peek.week), {t} = a time
+
 app.peek.phone = {name}的手机
 app.peek.week = 日,一,二,三,四,五,六
 app.peek.lock.date = {m}月{d}日 星期{w}
@@ -1290,8 +1359,8 @@ app.peek.shop.sent = 我送{she}的
 app.peek.mail.from = {she}的来信
 app.peek.mail.to = 写给{she}的信
 
-# ===== more screens: 设置, 搬家, 记忆, 查手机, the chat =====
-# 设置 → 他找你 (主动): how often he may write first. {n} = a number, {from} {to} = two times like 23:00
+
+
 reach.title = {name}找你
 reach.on = 让{name}主动找你
 reach.on.sub = {name}有空、有话说的时候，会先发消息给你。大多数时候不会。
@@ -1308,17 +1377,17 @@ reach.notice.denied = 提醒被关掉了，可以在手机或电脑的设置里�
 reach.notice.locked = 手机锁屏以后收不到提醒，下个版本会有。
 reach.away = 说好的事
 reach.away.foot = 你不在的时候，{name}说要做的事到点照样发生。离开 {away}以上再回来，你会看到{name}在你不在时发来的一条。前提是他找你的次数那天还没用完。要是正好有说好的事到点、或你有消息等他回，那一条就是它。他上一条你还没回的话，他不会追着再发。你在他睡着时发的消息，他醒来就回。那时你不在，等你回来就能看到。你回来以后按时间顺序看到，一次最多 {n} 条。
-# 设置 → 模型: a cheaper model for the small jobs (his day, deciding whether to write, tidying memory)
+
 side.title = 小事用的模型
 side.sub = 安排{name}的一天、决定要不要找你、整理记忆，这些可以用便宜一点的模型
 side.same = 和聊天用同一个
 side.other = 另选一个
-# under the side model's rows while it has no model name yet
+
 side.draft = 填好模型名后才会用
 side.foot = 聊天还是用上面的模型。小事用的模型也只发给你选的模型服务，API key 只存在这台设备上。
-# 设置 → 用量: the calls of the last days. {n} = a number, {k} = thousands of tokens
+
 cost.title = 用量
-# the model she is on, at the top of 用量
+
 cost.model.chat = 聊天用的模型
 cost.model.none = 还没有选
 cost.today = 今天
@@ -1339,26 +1408,26 @@ cost.row.post = 朋友圈
 cost.row.letter = 信箱
 cost.row.app = 小手机里的应用
 cost.row.check = 测试连接
-# a reply cut off while the model was still thinking, asked once more with more room
+
 cost.row.retry = 模型想太久，又问了一次
 cost.row.other = 别的
-# 设置 → 用量 → 最近发出的: what each call sent, in brief. {time} {what} {n} = messages, {k} = characters, {model}
+
 cost.sent = 最近发出的
 cost.sent.line = {time} {what} · {n} 段 · {k} 字 · {model}
 cost.sent.today = 今天 {hm}
 cost.sent.yesterday = 昨天 {hm}
 cost.sent.day = {m}月{d}日 {hm}
 cost.sent.none = 还没有发出过
-# 最近发出的 is one row under 用量; a tap opens the list. {n} = how many calls the list holds
+
 cost.sent.count = {n} 条
 cost.sent.foot = 只记下发给了哪个模型、多长、开头几个字，不记 API key，也不留整段内容。
 cost.foot = 次数和 token 是这台设备记下的估算，实际以模型服务的账单为准。
-# 记忆: when an outside memory keeps his memories instead of Modu's own
+
 memory.source.title = 记忆由你自己的记忆服务保管
 memory.source.text = {name}的记忆现在放在「{source}」里，这里只能看到{name}最近想起的几条。要修改，请到那边改。
 memory.source.back = 换回小手机自己的记忆
 memory.source.off = 连不上「{source}」，这次先按聊天记录回话
-# 搬家: the parts of a card that are kept but not used here
+
 import.unused.title = 这里不用的部分
 import.unused.lead = 这些原样保存在角色卡里，导出时一起带走，只是小手机里不会运行：
 import.unused.script = 酒馆助手脚本 {n} 个
@@ -1367,39 +1436,39 @@ import.unused.html = 网页界面（前端卡）{n} 个
 import.unused.link = 外部链接 {n} 个，不会打开
 import.unused.sampling = 预设里的采样参数：按你在「模型」里的设置来
 import.unused.none = 角色卡的内容都用上了
-# more of what is kept but not used; files not recognised. {names} = file names
+
 import.unused.notes = 作者的话（creator_notes）：保存在卡里，不放进他的设定
 import.unused.greetings = 其他开场白 {n} 个：保存在卡里，现在还不能换着用
 import.unused.files = 没认出来的文件：{names}，没有用上
 import.unknown.only = 没认出来这些文件：{names}
-# each file that came beside the card, and what it became. {file} = the file's name, {n} = a number
+
 import.folder.preset = {file} → 随角色带来的预设 · {n} 段
 import.folder.preset.mine = {file} → 你自己的预设 · {n} 段，可以在设置里一段一段开关
 import.folder.regex = {file} → 文字替换 {n} 条
 import.folder.contacts = {file} → 查手机里的联系人 {n} 位
 import.folder.params = {file} → 他的作息和习惯
 import.folder.lore = {file} → 世界书 {n} 条，放进他的设定
-# her own pronoun file ({p} = 他 / 她 / TA); her params' hidden settings, counted, never named; ones that cannot be used
+
 import.folder.pronouns = {file} → 说起他时用「{p}」，不用再选
 import.folder.params.state = ，还有 {n} 个隐藏的设定
 import.folder.params.bad = ；另有 {n} 个隐藏的设定写法不对，没有用上
 import.state.bad = 角色卡里有 {n} 个隐藏的设定写法不对，没有用上
-# files picked on their own, for the companion who is open. {name} = his name
+
 import.drop.addon = 这些文件会放在{name}的角色卡旁边，角色卡本身不会改
 import.addon.go = 放到{name}的角色卡旁边
 import.addon.done = 放好了，{name}已经用上
 import.addon.nobody = 这些文件要放在角色卡旁边：请和角色卡一起选，或者先搬一个角色进来
-# the default companion char, once her own has moved in and she had talked with him. {name} = his name
+
 import.first.title = 还要留着{name}吗？
 import.first.text = 你和{name}聊过天。删除后，和{name}的聊天记录和记忆会从这台设备上删除，无法恢复。
 import.first.keep = 留着
-# 搬家: his pronoun, asked once when the card does not say
+
 import.pronoun.ask = 说起{name}时用哪个字？
 import.pronoun.he = 他
 import.pronoun.she = 她
 import.pronoun.they = TA
 import.pronoun.foot = 用在你们的聊天、{name}的日记，和小手机里说起{name}的地方，之后可以在设置里改。
-# a file that could not be used, and why. {file} = the file's name
+
 import.why.big = 「{file}」太大了，无法导入（在这台设备上最多 {max} MB）
 import.why.empty = 「{file}」是空的，里面什么也没有
 import.why.zip = 「{file}」是压缩包，无法直接打开。请先解压，再选择里面的文件
@@ -1413,23 +1482,23 @@ import.why.broken.json = 「{file}」坏了，读不出来（文件可能没下�
 import.why.no.chat = 「{file}」里没有能读的聊天记录
 import.why.unknown = 「{file}」不是能导入的文件，没有用上
 import.error.plain = 这个文件读不出来，请换一个文件再试
-# a second card picked after the first; memories with no one to go to; a chat that never says his name
+
 import.fresh = 这次是另一个角色，之前选的文件没有带上
 import.memory.alone = 这些记忆还需要一个角色：请和角色卡或聊天记录一起选
 import.name.type = 角色叫什么名字？
-# a picture picked before his card or chat
+
 import.picture.only = 头像已收到，再选角色卡或聊天记录。如果这张图本来就是角色卡，请从「文件」（iPhone）或「文件管理」（安卓）里选原来的 png
-# two cards or two chats in one pick. {n} = a number
+
 import.pick.card = 这次选了两个角色，搬哪一个？
 import.pick.chat = 这次选了几份聊天记录，用哪一份？
 import.pick.chat.n = {n} 条
-# a picture with no card in it; the card's Character's Note, kept and not used
+
 import.photo.nocard = 头像里没有角色卡：如果是从「相册」选的图，请改从「文件」（iPhone）或「文件管理」（安卓）里选原来的 png
 import.unused.depth = 角色备注（Character's Note）：保存在卡里，不放进他的设定
-# while he moves in; she went back meanwhile. {name} = his name
+
 import.saving = 正在搬…
 import.saved.away = {name}搬好了，在「聊天」里
-# a companion of the same name is already here
+
 import.twin.title = 已经有一个{name}了
 import.twin.text = 替换：新的{name}搬进来以后，旧的{name}和你们的聊天记录、记忆会从这台设备上删除，无法恢复。都留着：会有两个{name}。
 import.twin.replace = 替换（删除旧的，无法恢复）
@@ -1438,22 +1507,26 @@ import.twin.goes.many = 你有{n}个同名的，会被替换的是这一个
 import.twin.text.folder = 替换：新的{name}搬进来以后，旧的{name}从列表中移除，他的资料还在电脑上，之后可以在搬家里接回来。都留着：会有两个{name}。
 import.twin.replace.folder = 替换（旧的从列表中移除）
 import.twin.both = 都留着
+
+import.twin.edits = 你在档案里改过旧的{name}的设定或世界书。新的{name}用的是卡里原来的样子；选替换，这些修改会和旧的一起删除。
+import.twin.edits.folder = 你在档案里改过旧的{name}的设定或世界书。新的{name}用的是卡里原来的样子；这些修改留在电脑上旧的那份资料里。
+import.twin.edits.maybe = 旧的{name}可能有你在档案里改过的设定或世界书。新的{name}用的是卡里原来的样子。
 import.backup.go = 打开这个备份
-# a chat and a card of two different companions. {chat} / {card} = the names in the chat / on the card
+
 import.mismatch.title = 这份聊天记录是「{chat}」的，要和「{card}」一起搬吗？
 import.mismatch.text = 「{chat}」和「{card}」看起来不是同一个角色。一起搬：「{card}」会带着这份聊天记录。只搬角色卡：这份聊天记录这次不带上。
 import.mismatch.both = 一起搬
 import.mismatch.card = 只搬角色卡
 import.mismatch.line = 聊天记录是「{chat}」的，角色卡是「{card}」
-# the choice in the 用哪一份 / 搬哪一个 picker, which she can change
+
 import.pick.card.done = 搬这个角色：
 import.pick.chat.done = 用这份聊天记录：
 import.pick.again = 换一个
-# a 酒馆 card picked with a c.ai export; memories alone while someone is open; back in 搬家 mid-save
+
 import.why.mixed = 「{file}」是酒馆的角色卡，这次没有用上：c.ai 的导出和酒馆的角色卡要分开搬，一次搬一种
 import.memory.alone.open = 这些记忆还需要和角色卡或聊天记录一起选。想给{name}添一条记忆，可以在{name}的「记忆」里写
 import.moving = {name}正在搬进来…搬好以后会在「聊天」里，不用再选一次
-# 查手机: his contacts, off until she says yes. {n} = a number
+
 peek.contacts.ask = 给{name}的手机加上联系人？
 peek.contacts.ask.sub = 照着{name}的角色卡，写出手机里会有的人：同事、家人、朋友、常去的店。
 peek.contacts.cost = 会用一次模型，最多约 {k} 千 token。
@@ -1464,7 +1537,7 @@ peek.contacts.keep = 留下 {n} 个
 peek.contacts.again = 重新写一份
 peek.contacts.working = 正在写…
 peek.contacts.failed = 没写成。
-# why it did not work, said where she looks; {why} = the model service's own words
+
 peek.contacts.retry = 再试一次
 peek.contacts.why.paused = 现在是暂停中，暂停的时候不用模型。关掉暂停（{name}找你 那一页）再来。
 peek.contacts.why.timeout = 等了两分钟，模型还没有回音。它可能还在写：写好了会自己出现；点再试一次会接着等这一次，不会再花一次。
@@ -1474,14 +1547,14 @@ peek.contacts.why.unreadable = 模型写回来的看不懂，再试一次。
 peek.contacts.why.model = 模型服务说：{why}
 peek.contacts.off = 查手机的联系人
 peek.contacts.off.sub = 关掉以后，{name}的手机里只有你
-# 章节: starting again from another of the card's greetings
+
 chapter.title = 换个开头
 chapter.lead = 角色卡里有 {n} 个开场白。换一个，就从那里重新开始一段；之前的聊天和记忆都还在。
 chapter.pick = 从这里开始
 chapter.current = 现在这段
 chapter.n = 第 {n} 段
 chapter.back = 回到这段
-# 邀请: his invite card in the chat. {name} = him
+
 invite.game = 来一局？
 invite.music = 一起听吗？
 invite.pay = 要不要我帮你付？
@@ -1491,14 +1564,14 @@ invite.open = 打开
 invite.gone = 已经过去了
 invite.done = 一起玩过了
 invite.declined = 你说了下次
-# ===== 设置 → the preset she brought with his card (read only) =====
+
 layers.preset.title = 带来的预设
 layers.preset.on = 开
 layers.preset.off = 关
 layers.preset.foot = 这是和角色卡一起带来的预设，是角色卡自己的设置，这里只用不改。按原来的顺序放在小手机自己的规矩后面。里面的采样参数不用，按你在「模型」里的设置来。
-# a card's own preset is one read-only line (its size, no block names); a preset she added herself has switches
+
 layers.preset.card = 随角色带来的预设 · {n} 段
-# 设置 → what else came with his card, read only. {n} = a number
+
 layers.card.title = 随角色带来的
 layers.card.regex = 随角色带来的文字替换（正则）· {n} 条
 layers.card.params = 随角色带来的作息和习惯
@@ -1508,7 +1581,7 @@ layers.card.contacts = 随角色带来的联系人 · {n} 位
 layers.card.foot = 这些是角色卡自己带来的设置，这里只用不改。隐藏的设定只有他自己知道，不会显示出来。
 layers.preset.foot.mine = 这是你自己加的预设，每一段都可以打开或关掉，按原来的顺序放在小手机自己的规矩后面。里面的采样参数不用，按你在「模型」里的设置来。
 
-# ===== 他找你, 暂停, read marks, invites on the card. {name} = his name =====
+
 reach.pause = 暂停
 reach.pause.sub = 暂停的时候，{name}不会主动找你，后台也不花一点 token
 reach.pause.foot = 出门几天可以打开暂停。关掉以后就像你刚回来：{name}只补最近几天，不会一天一天全补。
@@ -1525,7 +1598,7 @@ side.endpoint = 地址
 side.model = 模型名
 side.key = API key
 app.shop.invite.pays = {name}说这次他来付，挑好下单就行
-# 记忆: her own memory's page links out; finding a memory by what it means, with her own key (off by default)
+
 memory.source.open = 去那边看看
 memory.meaning = 按意思找回记忆
 memory.meaning.sub = 默认关。打开后，新记下的事和每次聊天都会发给你填的服务算一次，会花一点 token。key 只存在这台设备里，不进{name}的文件夹。
@@ -1537,7 +1610,7 @@ memory.meaning.off = 关掉
 memory.meaning.forget = 删掉已经算好的
 memory.meaning.forgot = 已删掉，需要时会重新算
 memory.meaning.saved = 已保存
-# 查手机: his status, today's slots in his 备忘录, his 联系人
+
 app.peek.status.asleep = 睡着了
 app.peek.status.busy = 在忙
 app.peek.today = 今天
@@ -1545,81 +1618,81 @@ app.peek.yesterday = 昨天
 app.peek.contacts = 联系人
 app.peek.g.m = 男
 app.peek.g.f = 女
-# 查手机: his home screen's widgets. {w} = the weekday (one of app.peek.week)
+
 app.peek.w.today = 今天 · 星期{w}
 app.peek.w.day.none = 今天还没做什么
 app.peek.w.notes.none = 还没有记什么
 app.peek.w.her.none = 还没有消息
-# an app of his with nothing in it yet, in his phone's own plain words
+
 app.peek.empty.wallet = 最近没有零钱往来
 app.peek.empty.shop = 最近没有买东西
 app.peek.empty.food = 最近没有点外卖
 app.peek.empty.mail = 还没有信
 app.peek.shop.own = 我买的
 app.peek.food.own = 我点的
-# the chat's top bar while a reply of his is coming in
-# walk: shown in a healthy first turn, in the chat header, while his reply comes
+
+
 chat.typing = 对方正在输入…
 
-# Blocks for work in progress: new names go only inside their own block below, and no line is renamed, moved or
-# deleted. Where a line sits has no meaning; each heading is renamed for its feature once the work is in.
 
-# ===== the door: an outside mind =====
-# his mind lives outside Modu (his own brain); {name} = his name
+
+
+
+
 door.unsupported = {name}那边还不会这个，聊天照常。
 door.refused.day = {name}今天不想排日程。
 door.refused = {name}说不了：{why}
 door.version = {name}那边和小手机说不上话（版本对不上），先不发消息给他。
 door.memory = {name}的记忆在他自己那里，小手机不替他记。
-# ----- end: the door -----
 
-# ===== model setup: no model yet, and what went wrong =====
-# her first message with no model yet: one sheet asks for one in plain words ({name} = his name). Nothing is sent
-# until a model answers; what she typed stays in the box and goes once it does.
-# walk: shown in a healthy first turn, in the sheet, before his reply
+
+
+
+
+
 first.model.title = 还差一步：给{name}接上一个模型
-# walk: shown in a healthy first turn, in the sheet, before his reply
+
 first.model.text = {name}要靠一个 AI 模型才能回你的消息。Modu 自己不带模型：请选一个模型服务，再填上你在那个服务拿到的 API key。
-# walk: shown in a healthy first turn, in the sheet, before his reply
+
 first.model.svc = 1. 选一个模型服务
-# walk: shown in a healthy first turn, in the sheet, before his reply
+
 first.model.key = 2. 填上 API key
-# walk: shown in a healthy first turn, in the sheet, before his reply
+
 first.model.key.ph = 在这里粘贴 API key
-# walk: shown in a healthy first turn, in the sheet, before his reply
+
 first.model.model = 3. 选一个模型
-# walk: shown in a healthy first turn, in the sheet, before his reply
+
 first.model.pick = 拉取模型列表
-# walk: shown in a healthy first turn, in the sheet, before his reply
+
 first.model.model.ph = 或者直接填模型名
-# walk: shown in a healthy first turn, in the sheet, before his reply
+
 first.model.go = 连接，然后发送
 first.model.go.nomsg = 连接
-# walk: shown in a healthy first turn, in the sheet, before his reply
+
 first.model.working = 正在连接…
-# walk: shown in a healthy first turn, in the toast, before his reply
+
 first.model.ok = 已连上，可以聊天了
-# walk: shown in a healthy first turn, in the sheet, before his reply
+
 first.model.more = 自己填地址，或者用别的服务：去设置
-# walk: shown in a healthy first turn, in the sheet, before his reply
+
 first.model.later = 以后再说
-# walk: shown in a healthy first turn, in the sheet, before his reply
+
 first.model.need.svc = 请先选一个模型服务
 first.model.need.key = 请先填上 API key
 first.model.need.model = 请选一个模型，或者填上模型名
-# walk: shown in a healthy first turn, in the sheet, before his reply
+
 first.model.remember = 在这台设备上记住
-# walk: shown in a healthy first turn, in the sheet, before his reply
+
 first.model.remember.on = 开着：模型和 API key 存在这台设备上，下次打开不用再填
 first.model.remember.off = 关着：模型和 key 不存，下次打开要重新选、重新粘贴 key
 first.model.nolocal = 之前存的模型设置在这个网站用不了（这个网站没有自带模型）。请在下面选一个模型服务，填上 key，就能接着聊：
 first.model.asking = 正在看看这个网站有没有自带模型…
-# 设置 → 模型 with no model chosen yet
+
 model.svc.none = 还没选
 model.how.none = 先选一个模型服务，它的地址会自己填好
-# the address answers, but not as a model service (a 404, or a web page)
+
 model.err.notmodel = 这个地址有回应，但它不是模型服务（回来的是网页或 404）。请选一个模型服务，或者改成服务给你的地址
-# her message did not reach him: what happened (model.err.<code>), then what to do next
+
 chat.fail.title = {name}没收到这条消息
 chat.fail.next.setup = 请去设置里改好，再发一条，{name}会连同这条一起收到。
 chat.fail.next.net = 请检查网络（Wi-Fi 或流量）有没有连上，连上以后再发一条，{name}会连同这条一起收到。网络没问题的话，可能是模型服务没有开着，或者它不让这个网页连它：请去设置里点「测试连接」看看。
@@ -1628,9 +1701,9 @@ chat.fail.next.again = 请再发一条试试，或者在设置里换一个模型
 chat.fail.setup = 去设置模型
 chat.fail.ok = 知道了
 
-# ----- end: model setup -----
 
-# ===== import: openings, what came in, a save that stalls =====
+
+
 import.items.go = 导入
 import.items.n = {n} 个文件
 import.items.done = 「{file}」导入好了
@@ -1663,10 +1736,10 @@ import.open.ask = 这张卡有 {n} 个开场白，选一个开始
 import.open.foot = 没选的开场白都原样留在卡里，导出时一起带走
 import.open.n = {n}.
 import.open.you = 你
-# ----- end: import -----
 
-# ===== 美化包: export, install, the trial =====
-# 美化 › 我的外观: a saved look out as one file (导出美化包), a file back in (导入美化包), and undo
+
+
+
 beauty.pack.export = 导出美化包
 beauty.pack.export.hint = 把这个外观存成一个文件，可以发给朋友，也可以以后自己装回来。壁纸和自定义 CSS 都在里面。
 beauty.pack.export.title = 名字（最多 12 个字）
@@ -1741,14 +1814,14 @@ beauty.pack.bad.terms = 文件缺少使用条款
 beauty.pack.bad.key = 文件里有不允许出现的名字
 beauty.pack.bad.other = 这个文件读不出来
 
-# ----- end: 美化包 -----
 
-# ===== home on small screens, the lock tap =====
 
-# ----- end: home on small screens, the lock tap -----
 
-# ===== 问题报告 =====
-# 问题报告 (app/screens/report.js): what a tester sends us when something goes wrong; the report itself is the core's (report.js)
+
+
+
+
+
 report.title = 问题报告
 report.row = 问题报告
 report.lead = 小手机出了问题，就把这份报告发给我们。里面只有你用的上网 App、版本、存储的情况、最近的报错和你的测试码；没有聊天、角色卡、密钥和模型地址。
@@ -1775,22 +1848,22 @@ report.send.fail = 没发出去：再点一下按钮会复制报告，请发到�
 report.noinbox = 现在还没有收件箱：点一下会复制报告，再发到群里给我们。
 report.none = 这个小手机的核心没有问题报告这一块。可以先做一次自检，把结果复制给我们。
 
-# ----- end: 问题报告 -----
 
-# ===== the chat screen: the door's words =====
-# his mind (outside) refused her turn and gave no reason: a grey line in the chat, the phone's words, never his bubble
+
+
+
 chat.door.refused = {name}这次没有接这句话。
-# his reply held only a card's own machinery (a status panel, a variable update): nothing of it can be shown as his words
-chat.raw.empty = {name}这条回复里没有能显示的话。
-# ----- end: the chat screen -----
 
-# ===== logs and memory: where a turn came from, the queue while he is away =====
+chat.raw.empty = {name}这条回复里没有能显示的话。
+
+
+
 memory.wait.title = 在等{name}回来
 memory.wait.turns = 连不上{name}的记忆：这段时间的 {n} 轮聊天先存在手机里，连上了就按顺序交给{name}。在那之前不记新的记忆。
 memory.wait.other = 连不上{name}的记忆：有 {n} 件事先存在手机里，连上了就按顺序交给{name}。
-# ----- end: logs and memory -----
-# ===== the 广场 tile: the list, sources, the 新 dot =====
-# 广场 (app/apps/theme/, the reserved tile `theme`): the list of each source, one tap to add a 美化包, the 新 dot
+
+
+
 plaza.title = 广场
 plaza.none = 这个小手机的核心没有广场这一块
 plaza.reading = 正在读清单……
@@ -1841,10 +1914,10 @@ plaza.source.remove = 移除来源
 plaza.source.remove.ask = 移除来源「{name}」？从它装上的东西会留着。
 plaza.source.removed = 来源移除了，装上的东西还在
 
-# ----- end: the 广场 tile -----
 
-# ===== app options =====
-# 设置 → 应用: each app's own options (app/screens/app-options.js, ModuApps.options)
+
+
+
 options.title = 应用
 options.group.contact = 和{name}
 options.group.phone = 这台手机
@@ -1858,15 +1931,15 @@ options.range.from = 从
 options.range.to = 到
 options.range.bad = 两个时间都要选好
 options.bad = 这个设不了，换一个试试
-# the line he is told when she changes an option that says so (his log, what: option)
+
 options.told.line = 她在设置里把{app}的「{title}」改成了「{value}」
-# 免打扰: any two times of her own
+
 reach.quiet.own = 自己定时间
 
-# ----- end: app options -----
 
-# ===== app: archive, 档案: his card and 世界书 on view, her persona note =====
-# the app's name: one line, so it can change in one place (not yet confirmed)
+
+
+
 app.archive = 档案
 app.archive.nothing = 这里还没有角色。搬一个角色进来，就能在这里看他的角色卡和世界书。
 app.archive.notes = 作者的话
@@ -1926,15 +1999,41 @@ app.archive.me.ask.give.all = 把这条人设给所有角色？
 app.archive.me.ask.replace.him = {name}已经有一条只给他的人设：「{old}」。用这条替换它吗？
 app.archive.me.ask.replace.all = 已经有一条给所有角色的人设：「{old}」。用这条替换它吗？
 app.archive.me.ask.drop = 删掉这条人设？删掉后找不回来。
-# ready for when his prompt reads the note (not shown until then)
+
 app.archive.me.reads.all = 所有角色都会读到
 app.archive.me.reads.him = 只有{name}会读到
 app.archive.cards = 这部手机上的角色（{n} 个）
 app.archive.cards.here = 正在看
 app.archive.cards.open = 看他的档案
-# ----- end: app: archive -----
-# ===== 我的称号 =====
-# 聊天设置 › 我的称号 (app/screens/honor.js): her titles, on her phone only; taken in from the saved 称号卡 or its code
+
+app.archive.part.examples = 对话示例
+app.archive.edit = 改
+app.archive.edit.has = 这里有你改过的地方，{name}读的是你改过的样子。
+app.archive.edit.who = 改{name}的设定
+app.archive.edit.lore = 改世界书
+app.archive.edit.first = 改之前，再看一眼作者的话
+app.archive.edit.first.ok = 我看过了，开始改
+app.archive.edit.lead = 卡本身不会被改：你的修改另外存一份，放在他的资料里，跟着备份走。每一处都能恢复成卡里原来的样子。
+app.archive.lore.warn.edit = 世界书里可能有故事后面的惊喜。点一条才会打开它的内容。
+app.archive.edit.mine = 改过
+app.archive.edit.on = 开
+app.archive.edit.off = 关
+app.archive.edit.keys = 关键词（用顿号或逗号隔开）
+app.archive.edit.content = 内容
+app.archive.edit.order = 顺序
+app.archive.edit.use = 用这一条
+app.archive.edit.reset = 恢复原样
+app.archive.edit.race = 刚刚别处也改过，这里已经换成最新的了，请再看一眼
+app.archive.edit.cannot = 这个角色的修改存不下来
+app.archive.edit.drop = 全部恢复成卡里原来的样子
+app.archive.edit.drop.ask = 你对{name}的设定和世界书做的所有修改都会删掉，恢复成卡里原来的样子。确定吗？
+app.archive.edit.dropped = 已恢复
+app.archive.edit.stale = 没对上：卡里这一处变了，你的旧修改没有用
+app.archive.edit.blocked.newer = 这里的修改是更新版本的小手机存的。这一版只能看，不能改，也不会动它。
+app.archive.edit.blocked.broken = 存修改的文件读不出来，{name}现在读的是卡里原来的样子。这一版不会改它，也不会删它。
+
+
+
 honor.title = 我的称号
 honor.count = {n} 个
 honor.count.none = 还没有
@@ -1960,29 +2059,29 @@ honor.why.toobig = 这张图太大了，读不了。请选称号卡原图，或�
 honor.why.noreader = 这里读不了图里的码，请输入图上的码
 honor.why.store = 没能存下来，再试一次
 
-# ----- end: 我的称号 -----
-# ===== 记住 and the 美化包 trial =====
-# the first-run model sheet: 记住 starts on; one plain line under it says where the key stays
-# walk: shown in a healthy first turn, in the sheet, before his reply
+
+
+
+
 first.model.remember.here = API key 只存在这台设备上，只发给你选的模型服务。在别人的设备上用，就把下面的「记住」关掉。
-# the trial bar after a 美化包 goes on ({name} = the pack, {n} = seconds). The countdown line counts down on screen;
-# a screen reader hears it once at the start ({n} = 30) and once near the end (soon, {n} = 10)
+
+
 beauty.pack.trial.on = 已换上「{name}」。看得清、点得到，就点「保留」。
 beauty.pack.trial.left = {n} 秒后自动撤销，点「保留」留下
 beauty.pack.trial.left.plain = 不点「保留」，{n} 秒后自动撤销
 beauty.pack.trial.soon = 还剩 {n} 秒，不点「保留」就自动撤销
-# ----- end: 记住 and the 美化包 trial -----
-# ===== language: 中文 and English, 设置 → 语言 =====
-# the row's choices are each named in its own language, in both files
+
+
+
 settings.lang = 语言 / Language
 settings.lang.zh = 中文
 settings.lang.en = English
 settings.lang.fail = English 没能载入，联网后再试一次
 settings.lang.foot = 只换小手机自己的字。他用什么语言回你，还是跟着你们聊天的语言。
-# ----- end: language -----
 
-# ===== the closed box: 广场 apps and games with code =====
-# the install sheet: each need is one sentence of ours, with a switch; the item's own words never describe a need
+
+
+
 plaza.need.store = 存一点它自己的东西（最多 256 KB）。别的东西它都看不到
 plaza.need.words = 知道他的名字、你的称呼，和该用哪个字称呼他
 plaza.need.say-as-him = 请他说一句话（这个版本不开）
@@ -2016,19 +2115,19 @@ plaza.box.remove.ask = 移除「{name}」？
 plaza.box.remove.keep = 只移除，留着它存的东西
 plaza.box.remove.data = 连它存的东西一起删掉
 plaza.box.removed = 移除了
-# the box screen: plain lines of the phone's own
+
 plaza.box.off = 这个小程序停用了。可以在广场里重新启用
 plaza.box.safe = 现在是安全模式，小程序都没有打开。可以在广场里移除它
 plaza.box.left = 这个小程序想打开别的网址，已经关掉并停用了
 plaza.box.bad = 这个小程序的文件有问题，没有打开
 plaza.box.not-ours = 这个版本只能打开 Modu 自己的小程序和游戏，这个打不开。可以在广场里移除它
-# why an app or a game does not install
+
 plaza.box.bad.other = 这个文件读不出来，没有装
 plaza.box.bad.with-him = 这个游戏没有写他怎么一起玩，没有装
 plaza.box.bad.seat = 这个游戏需要新版 Modu
 plaza.box.bad.off = 它要的一项这个版本还没有开，没有装
 plaza.box.bad.not-ours = 这个版本只能装 Modu 自己的小程序和游戏，别人做的还装不了
-# a line a box leaves in his log, always framed by the phone with the item's name ({name}) and never bare ({line} = its words)
+
 plaza.box.told = 在「{name}」里发生的事（是这个小程序写的）：{line}
 plaza.box.told.story = 在「{name}」里讲的故事，不是真事（是这个小程序写的）：{line}
 plaza.box.bad.ask = 这个游戏写的问他的方式这个小手机认不出，没有装
@@ -2040,44 +2139,578 @@ plaza.box.bad.fingerprint = 这个文件被改过，和它的指纹对不上，�
 plaza.box.bad.id-ours = 它说自己是 Modu 出的，但不在 Modu 的清单上，没有装
 plaza.box.bad.package = 这个小程序的内容读不出来，没有装
 plaza.box.bad.state = 这个已经下架了，没有装
-# ----- end: the closed box -----
-# ===== the home server =====
-# a moment booked on her home server came due, and this phone did not hold it (the phone's notice, not his words; {name} = his name)
+
+
+
 home.due = {name}约好的时间到了
 home.wake.unread = 叫了{name}一次，没收到能读的回答
-# ----- end: the home server -----
-# ===== the Android shell =====
-# rung by the phone itself while Modu is shut, for a promise or a reply he owes her ({name} = his name). The phone's line, never his
+
+
+
 shell.alarm.line = {name}有新消息，点开看看
-# a file opened with Modu (from QQ or the file manager) that is not a 美化包
+
 shell.open.other = 这个文件不是美化包。人物卡和聊天记录请在「搬家」里导入
-# 设置 → 关于 → 关于小手机, under the version, only inside the Android app ({v} = the shell's version)
+
 about.shell = 安卓 App {v}
-# 导出备份 inside the Android app: the save sheet said yes ({file} = the .zip), or she closed it without saving
+
 shell.export.done = 备份已保存：{file}。是一个压缩包，在你刚才选的位置
 shell.export.not = 备份没有保存。想保存的话，再点一次「导出备份」，选好位置后点保存
-# ----- end: the Android shell -----
 
-# ===== 线下: the switch in the chat =====
-# 聊天 ⋯ → 线下 (on: his turns are a scene in person, drawn as prose)
+
+
+
 chat.menu.scene = 线下
-# the bar over the type box while it is on; a tap takes her back to texting
+
 chat.scene.on = 线下中
 chat.scene.back = 点这里回到手机上聊
-# the quiet marks in the chat where texting turns into a scene and back ({name} = him)
+
 chat.scene.mark.in = 线下 · 和{name}见面
 chat.scene.mark.out = 回到手机上
-# while a reply of his is coming the switch waits
+
 chat.scene.wait = {name}正在回，等他回完再切换
 chat.scene.fail = 没能切换，再试一次
-# she opened someone else before her first message could go: it was not sent, and her words wait in his box ({name} = him)
+
 chat.scene.moved = 这条没有发出去：刚才切到了别人的聊天。你写的话放回了和{name}的输入框
-# ----- end: 线下 -----
-# ===== 美化包: a font and icons =====
-# the install sheet, under the terms line, when the pack carries a font ({name} {version} {licence}: the font's own label)
+
+
+
 beauty.pack.font = 字体「{name}」{version}，{licence}，许可全文随包
 beauty.pack.bad.font = 里面的字体文件坏了，或者不是 WOFF2 字体
 beauty.pack.bad.font-too-big = 里面的字体太大了，最多 1.5 MB
 beauty.pack.bad.icon = 里面的图标不是能用的 PNG 图片（每个最多 128×128、12 KB）
 beauty.pack.bad.file = 里面有一个文件名字不对、没有用上，或者找不到
-# ----- end: 美化包: a font and icons -----
+
+
+
+
+photo.title = 照片
+photo.him = 他
+photo.service = 生成照片的服务
+photo.service.none = 不用
+photo.service.none.sub = 填上你自己的图片模型 key，{name}发的照片就会变成真的图片
+photo.service.sub.gemini = Google 的图片模型，参照头像画得最像
+photo.service.sub.openai = OpenAI 的图片模型，会参照头像
+photo.service.sub.fal = FLUX Kontext，参照头像，还能固定种子
+photo.service.sub.relay = 仅开发：本机的 Antigravity，先运行 checks/dev/agy_relay.py，不要 key。只用 Modu 自己的角色，别用同人卡
+photo.key = key
+photo.key.empty = 粘贴你的 key
+photo.key.where = 去 {svc} 拿 key
+photo.model = 模型
+photo.models.none = 这个服务没有列出能画图的模型，可以直接填模型名
+photo.auto = 自动冲洗
+photo.auto.sub = {name}发照片时自动画出来，每天最多 {n} 张；超过的点一下再画
+photo.perday = 每天自动冲洗
+photo.perday.n = {n} 张
+photo.look = {name}的样子
+photo.look.sub = 每张照片都按这段样子画，让{name}看起来一直是同一个人
+photo.look.note = 写{name}长什么样：年纪、脸、头发、常穿的衣服。头像会一起交给图片模型，这里写头像看不出来的部分。用英文写，图片模型最听得懂。
+photo.look.empty = 例如：short black hair, round glasses, grey hoodie
+photo.style.note = 画风（留空：跟头像一样，头像是照片就画照片，是画就画成同样的画）
+photo.style.empty = 例如：anime illustration
+photo.look.draft = 从角色卡写一段
+photo.look.drafting = 正在写…
+photo.look.nothing = 角色卡里没写{name}的长相，就只按头像画
+photo.look.fail = 没写成，可以再试一次，或者自己写
+photo.look.saved = 已保存
+photo.try = 试拍一张
+photo.try.cap = 自拍，在窗边，下午的光
+photo.forget = 删掉这台设备上的 key
+photo.forgot = key 已删掉
+photo.foot = key 只存在这台设备里，不进备份，不会发给 Modu，只直接发给你选的服务。每张照片按那个服务的价格从你的账户扣费。照片存在{name}的文件夹里，备份会带上。
+photo.foot.none = 不填的话，{name}发的照片只是一行字。
+
+photo.develop = 点一下冲洗照片
+photo.waiting = 正在冲洗…
+photo.again = 再试一次
+photo.again.paid = 再画一张（会再计费一次）
+photo.close = 关闭
+
+photo.err.key = key 不对或没有权限
+photo.err.nokey = 还没填 key
+photo.err.busy = 服务太忙或次数用完了
+photo.err.money = 账户余额不够
+photo.err.refused = 服务拒绝画这张
+photo.err.model = 找不到这个模型
+photo.err.net = 连不上服务
+photo.err.empty = 服务没有给回图片
+photo.err.unreadable = 图片画好了（已经计费），但这台设备读不回来
+photo.err.daily = 今天自动冲洗的张数用完了
+photo.err.prompt = 没找到写样子的提示
+photo.err.other = 没画成
+
+photo.svc.chat = 和聊天用同一个服务
+photo.svc.chat.rec = 和聊天用同一个服务（推荐）
+photo.svc.compat = 中转站 / 其他 OpenAI 兼容服务
+photo.svc.chat.short = 同聊天
+photo.forget.chat = 清空照片的设置（聊天的 key 不动）
+photo.svc.compat.short = 中转站
+photo.service.none.suggest = 你聊天用的是 {svc}，可以用同一个 key 让{name}发真照片：选「和聊天用同一个服务」
+photo.service.sub.chat = 用聊天的地址和 key（{svc}），不用再填 key；画图的模型单独填。{name}的头像会一起发给这个服务做参照
+photo.service.sub.openrouter = OpenRouter 上的图片模型，用你 OpenRouter 的 key，会参照头像
+photo.service.sub.compat = 填中转站给你的地址和 key，画图的模型单独填。{name}的头像会一起发给中转站做参照
+photo.base = 地址
+photo.base.empty = 例如 https://你的中转站/v1
+photo.model.empty = 填能画图的模型名
+photo.model.where.openrouter = 模型名在 openrouter.ai/models，选输出里有 image 的；或点 拉取模型
+photo.model.where.relay = 聊天模型一般不会画图。问中转站要能画图的模型名（比如 gpt-image-1、gemini-2.5-flash-image），或点 拉取模型
+photo.chat.own = 中转站 {host}
+photo.chat.local = 本机
+photo.try.cost = 会用「{svc}」画一张图，按这个服务的价格扣一次费。画得出来，就说明这个服务能给{name}拍照。
+photo.try.go = 拍一张
+photo.try.backup = 没有照片的时候，{name}发的照片还是一行字，跟以前一样。
+photo.err.noservice = 这个服务好像不能画图：它不认识画图的请求。换一个能画图的服务，或问问中转站
+photo.err.notpicture = 这个模型不会画图，换一个能画图的模型名
+photo.err.text = 服务回了一段文字，没有图片：这个模型可能只会聊天，换一个能画图的模型名
+photo.err.nochat = 聊天还没有设置模型服务，先在「模型」里设置
+photo.err.key.chat = 聊天的 key 不对或没有权限：key 在「模型」里改
+photo.err.garbled = 服务回了话，但读不完整（可能已经扣费），这次没有照片
+photo.err.slow = 服务太久没回（可能已经扣费），这次没有照片
+
+
+
+
+call.voice = 语音通话
+call.ringing = 正在呼叫…
+
+call.voice.trial = 先用这台设备的默认声音
+
+call.voice.edge.fail = 测试语音没有回应，先用这台设备的声音
+call.mic.denied = 没有麦克风权限，可以打字
+
+app.call.voice = 语音通话
+app.call.row.voice = 语音通话 {len}
+app.call.card.voice = [语音通话] 通话时长 {len}
+
+
+
+
+chat.sticker = [表情]
+stk.open = 表情包
+stk.title = 表情包
+stk.add = 导入我的表情包
+stk.import = 导入我的表情包
+stk.add.short = 导入
+stk.manage = 管理
+stk.empty = 还没有表情。点 ＋ 添加。
+stk.hint = 你在 QQ、微信里存的表情都可以拿过来：相册里的图、动图、整个压缩包都行。
+stk.busy = {name}还在回，等一下再发
+stk.pack.modu = Modu
+stk.pack.modu.note = Modu内置
+stk.pack.mine = 我的
+stk.pack.rename = 改这一组的名字
+stk.count = {n} 个
+
+stk.add.how = 在 QQ 或微信里长按表情，选「保存图片」或「存到相册」，再从这里选。动图也可以，一次能选很多张。
+stk.add.files = 从相册或文件选
+stk.add.dir = 选一个文件夹（电脑）
+stk.add.own = 你导入的表情是你自己的：只存在这台手机（和你的备份）里，Modu 不会上传，也不会分享给任何人。
+stk.adding = 正在添加…
+stk.add.fail = 没能存下，再试一次
+stk.added = 加好了 {n} 个
+stk.skip.not-picture = {n} 个不是图片，没有加
+stk.skip.too-big = {n} 个动图超过 2 MB，没有加：动图一缩小就只剩第一帧、不会动了。可以先用别的应用把它压到 2 MB 以内再导入
+stk.skip.heic = {n} 张是苹果相机的 HEIC 照片，在这里打不开，没有加：在相册里存成 JPG（或截个屏）再导入
+stk.shrunk = {n} 张图比较大，已经在这台手机上帮你缩小了（没有上传）
+stk.skip.memory = {n} 张图太大，这台手机一下子处理不了，没有加：先截个屏或裁小一点再导入
+stk.moving.kept = {n} 个动图原样保存了：动图不能重新画，所以文件里原本带的信息（比如拍摄时间、地点）也一起留着。介意的话，先用别的应用去掉再导入
+stk.skip.full = 已经满了（最多 1000 个），{n} 个没有加
+stk.skip.broken = {n} 个打不开，没有加
+stk.skip.telegram = {n} 个是 Telegram 的动态贴纸（.tgs 或 .webm），还不能用：先转成 GIF 再导入
+stk.skip.same = {n} 个已经有了，没有再加
+stk.skip.bad-link = {n} 段文字里没找到图片链接
+stk.add.links = 粘贴链接列表
+stk.links.how = 别的小手机分享的表情包，常是一行一个「名字:链接」（catbox 之类的图床）。整段贴进来就行，.txt 或 .json 文件也可以从「从相册或文件选」导入。
+stk.links.placeholder = 开心:https://files.catbox.moe/abc123.gif（一行一个）
+stk.links.pack = 这一组叫什么（可以不填）
+stk.links.note = 链接里的图在你放它的地方，你的手机直接从那里显示，Modu 不会去下载或转存。链接失效了，这个表情就只剩名字。
+stk.links.go = 导入
+stk.links.none = 没找到链接：要一行一个「名字:https://…」
+stk.skip.zip = {n} 个压缩包打不开（有密码的要先解压）
+
+stk.cap.title = 给表情写一句说明
+stk.cap.why = {name}看不到图片，只读得到你写的这一句：写它是什么、什么时候用。写好了，{name}才看得懂你发的，也才会用它。
+stk.cap.placeholder = 比如：猫猫探头偷看、摸摸头安慰
+stk.cap.save = 保存
+stk.cap.later = 以后再写
+stk.cap.left = 还有 {n} 个没写。没写说明的，{name}看不懂，也不会用；以后在「管理」里随时能补。
+stk.cap.anyway = 先这样保存
+stk.cap.drop = 不要这张
+stk.cap.drop.sure = 删掉？
+stk.cap.prompt = 有 {n} 个表情还没写说明，{name}看不懂它们，不会用。
+stk.cap.now = 写说明
+stk.manage.how = 点一个表情，可以改说明或删掉。{name}只认得写了说明的表情。
+stk.one = 这个表情
+stk.one.how = 这一句说明就是它的意思，{name}看到的只有这一句。
+stk.one.placeholder = 比如：猫猫探头偷看、摸摸头安慰
+stk.one.unique = 说明不能和别的表情重复，重复了会自动加上数字。
+stk.one.delete = 删掉这个表情
+stk.one.deleted = 删掉了
+
+stk.his = {name}会用的表情
+stk.his.on = {name}也会发表情包
+stk.his.btn = {name}会用的
+stk.his.how = {name}偶尔才发一个，看心情和当时在聊什么。这是{name}自己的设置，别的联系人各有各的。
+
+
+chat.edit.copy = 复制
+chat.edit.quote = 引用
+chat.edit.edit = 编辑
+chat.edit.recall = 撤回
+chat.edit.delete = 删除
+chat.edit.regenerate = 让他重新回
+chat.edit.recalled = 你撤回了一条消息
+chat.edit.reedit = 重新编辑
+chat.edit.quoting.him = 引用 {name}：{text}
+chat.edit.quoting.her = 引用 我：{text}
+chat.edit.quoted.gone = 引用的那条消息已经不在了
+chat.edit.quote.cancel = 不引用了
+chat.edit.title.edit = 改这条消息
+chat.edit.told.edit = {name}会看到你改过的话，也会知道你改过；原来的话不再给他看。
+chat.edit.memory = {name}已经记住的不会跟着改；要改，去 记忆 里改。
+chat.edit.empty = 写点什么再保存
+chat.edit.delete.her.title = 删除这条消息？
+chat.edit.delete.her.told = {name}会知道你撤回了一条消息，但看不到它写了什么。
+chat.edit.delete.his.title = 删除{name}的这条回复？
+chat.edit.delete.his.parts = 这一回复的 {n} 段会一起删掉。
+chat.edit.delete.his.told = {name}会知道你删掉了他的一条消息。
+chat.edit.done.copy = 已复制
+chat.edit.copy.fail = 这里复制不了
+chat.edit.done.recall = 已撤回
+chat.edit.done.delete = 已删除
+chat.edit.done.edit = 改好了
+chat.edit.wait = {name}还在回你，等他说完再改
+chat.edit.untold = {name}那边的大脑没有收到这次改动
+chat.edit.partial = 有一处存着这条消息的地方这次没清理成功，那里可能还留着原来的话；再操作一次或重启小手机后再试
+
+chat.edit.partial.photo = 这张照片这次没能从{name}的手机里删掉。下次打开和{name}的聊天时，会再删一次
+chat.edit.none = 这条消息现在不能这样改
+chat.edit.regen.fail = 他没能重新回，原来的回复还在
+chat.edit.regen.empty = {name}这次没写出新的，原来的回复还在
+chat.edit.regen.later = 后面又有了新消息，原来的回复留着
+
+chat.opts.title = 聊天
+chat.opts.quote = 引用消息
+chat.opts.edit = 编辑我的消息
+chat.opts.edit.foot = 他会看到新的话，也会知道你改过
+chat.opts.recall = 撤回我的消息
+chat.opts.delete = 删除我的消息
+chat.opts.recall.foot = 他会知道你撤回了一条消息
+chat.opts.regenerate = 让{name}重新回复
+chat.opts.regenerate.foot = 只能是他最新的一条；他的大脑在外面时没有这一项
+chat.opts.his = 删除{name}的消息
+chat.opts.his.foot = 只删在这台手机上，他会知道
+chat.opts.his.auto = 自动（角色卡开，外接的大脑关）
+
+
+
+
+senses.title = 图片和声音
+senses.foot = 每一行写着现在是谁在做。要花钱的，第一次用之前会告诉你。
+senses.see = 看你发的照片
+senses.see.yes = 能看图 · 用聊天模型 {model}
+senses.see.big.yes = 能看图
+senses.see.list = 能看图 · {svc} 的模型列表上写着
+senses.see.maybe = 可能能看图 · 还没试过
+senses.see.unknown = 还不知道能不能看图
+senses.see.no = 这个模型看不了图
+senses.see.no.name = 这个模型看不了图（按名字判断）
+senses.see.nomodel = 还没设置模型
+senses.see.mind.no = {name}的脑子不收图片
+senses.see.who = 用聊天模型 {model}（{svc}）
+senses.see.how.list = {svc} 的模型列表上写着它能看图。
+senses.see.how.test = 试过了：它认出了图里的数字和颜色。
+senses.see.how.test.no = 试过了：它没认出图里的数字和颜色。
+senses.see.how.list.no = {svc} 的模型列表上写着它不能看图。
+senses.see.how.name = 这是按模型的名字猜的，点「试一下」就知道了。
+senses.see.how.use = 发照片时，这个服务说它不收图片。
+senses.see.cant = 现在的聊天模型 {model} 不能看图片。你发照片，{name}只会知道你发了一张照片，和你写的字。
+senses.see.pick = 让他看到，选一个：
+senses.see.switch = 换一个能看图的聊天模型
+senses.see.setmodel = 去设置模型
+senses.see.where = 照片会先在手机上缩小，去掉拍摄地点等信息，存在{name}的文件夹里。
+senses.see.to.chat = 发照片时，它会发给 {svc}。
+senses.see.to.router = 发照片时，它会发给 {svc}，再由 {svc} 交给模型的公司。
+senses.try = 试一下
+senses.try.note = 试一下会发一张很小的图给这个模型，会花一点点钱。
+senses.try.working = 正在看{model}能不能看图…
+senses.try.yes = 能看图：{model} 认出了图里的数字和颜色。
+senses.try.wrong = {model} 收到了图，但没认出里面的内容：它看不了图。
+senses.try.refused = {model} 不收图片：它看不了图。
+senses.try.timeout = 等了很久 {model} 都没有回应，还不知道它能不能看图。可以过一会儿再试一下。
+senses.send = {name}给你发照片
+senses.send.yes = 会发真照片 · {svc}
+senses.send.no = 现在只会发一行字（还没设置画照片的服务）
+
+senses.voice = {name}说话的声音
+senses.voice.phone = 手机自带的声音 · {voice}
+senses.voice.none = 还没选他的声音
+senses.face = {name}在视频里的样子
+senses.face.none = 头像 · 还没有形象文件
+senses.face.vrm = VRM 形象 · {file}
+senses.hear = 听你说话
+senses.hear.yes = 用浏览器的语音识别
+senses.hear.google = 用浏览器的语音识别（Chrome 会把声音发给 Google 转成字）
+senses.hear.no = 这个浏览器听不了。可以打字，或者用输入法上的话筒
+
+pic.album = 相册
+pic.camera = 拍照
+pic.caption = 说点什么（可以不写）
+pic.send = 发送
+pic.remove = 不发这张
+pic.shrinking = 正在缩小…
+pic.max = 一次最多发 {n} 张
+pic.gif = 动图只会发第一帧。
+pic.err.big = 这张照片太大了（超过 50 MB），发不了。
+pic.err.heic = 这张照片是 HEIC 格式，这台设备打不开。可以截个图再发，或者在相机设置里选「兼容性最佳」。
+pic.err.notphoto = 这个文件不是照片。
+pic.err.unreadable = 这张照片读不出来，换一张试试。
+pic.err.keep = 照片没存下来，再试一次。
+pic.to.chat = 照片会发给 {svc}，{name}能看到。
+pic.to.no = {name}现在看不到图片：{model} 不能看图。照片会留在聊天里，他只知道你发了一张照片。
+pic.to.how = 怎么让他看到 ›
+pic.to.unknown = 第一次发照片前，会先用一张小图试一下 {model} 能不能看图。
+pic.to.tried = 还不知道 {model} 能不能看图（试的时候没成功）。照片会留在聊天里，{name}只知道你发了一张照片。
+pic.to.mind.no = {name}的脑子不收图片，他只会知道你发了照片。
+pic.to.later = {name}在睡觉，醒来回你时会看到这张照片。照片会发给 {svc}。
+pic.first.title = 第一次给{name}发照片
+pic.first.body = 照片会先在手机上缩小，去掉拍摄地点等信息，存在{name}的文件夹里，备份会带上。然后发给 {dest}。看一张照片的花费，大约相当于几百到一千多字的聊天，从你在 {svc} 的账户扣。
+pic.dest.router = {svc}，再由 {svc} 交给模型的公司
+pic.wait = 等{name}回完上一条再发
+pic.away = 照片放进了{name}的聊天，还没发出去
+
+pic.alt = 你发的照片
+pic.note.no = {name}没看到这张照片 · 现在的模型看不了图
+pic.note.mind = {name}没看到这张照片 · 他的脑子不收图片
+pic.note.refused = 这个服务不肯看这张照片，{name}没看到它
+pic.note.untried = {name}没看到这张照片 · 还没试出现在的模型能不能看图
+pic.note.left = {name}没看到这张照片 · 这次图片没能一起发过去
+pic.note.later = {name}没看到这张照片 · 他后来回你时，图片没有带上
+pic.note.nomodel = {name}没看到这张照片 · 还没有选聊天模型
+pic.note.untold = {name}没看到这张照片 · 照片要发去的模型服务，你还没确认过
+pic.note.again = 你发下一条消息时会再给他看
+pic.note.again.model = 换成能看图的模型后，你发下一条消息时会再给他看
+
+
+
+plaza.tab.look = 美化
+plaza.tab.app = 应用
+plaza.tab.game = 游戏
+plaza.tab.none.look = 这里还没有美化包
+plaza.tab.none.app = 这里还没有应用
+plaza.tab.none.game = 这里还没有游戏
+
+plaza.look.getting = 正在取预览……
+plaza.look.nopreview = 这个小手机画不出预览
+plaza.look.wear = 换上
+plaza.look.add = 只添加到美化
+plaza.look.update = 「{name}」有新版本
+plaza.look.update.wear = 更新并换上
+plaza.look.update.add = 只更新
+plaza.look.go = 去美化里换上
+plaza.look.stop = 停下
+plaza.look.stopped = 已停下，没有取完。
+plaza.look.again = 再取一次
+
+look.preview.home = 桌面
+look.preview.chat = 聊天
+look.preview.day = 白天
+look.preview.night = 夜里
+look.preview.greet = 下午好
+look.preview.date = 11月28日 星期五
+look.preview.here = 在线
+look.preview.him = 他
+look.preview.line = 我到楼下了，你慢慢来。
+look.preview.days = 在一起第 128 天
+look.preview.ta1 = 今天降温了，出门多穿一件。
+look.preview.me1 = 知道啦，你也是
+look.preview.ta2 = 晚上想吃什么？我顺路买。
+look.preview.me2 = 想吃你做的面！
+
+beauty.packs = 我添加的美化包
+beauty.packs.n = {n} 个
+beauty.packs.wear = 换上
+beauty.packs.back = 换回之前的样子
+beauty.packs.remove = 移除这个美化包
+beauty.packs.worn = 已换上「{name}」。点原来的皮肤就能换回
+beauty.packs.added = 已添加「{name}」，在美化里点一下就能换上
+beauty.packs.back.done = 已换回你之前的样子（{name}）
+beauty.packs.removed = 已移除「{name}」
+beauty.packs.removed.back = 已移除「{name}」，换回了你之前的样子
+beauty.packs.bad = 没换成，请再试一次
+beauty.packs.gone.ask = 移除「{name}」？
+beauty.packs.gone.why = 它已经不在广场上了。移除以后，就没办法再从广场把它加回来。
+
+look.preview.cal.wd = 周五
+look.preview.cal.when1 = 明天 全天
+look.preview.cal.what1 = 和他一起烤面包
+look.preview.cal.when2 = 周日 下午
+look.preview.cal.what2 = 去书店
+
+beauty.packs.trial.off = 「{name}」先摘下了，你之前的样子回来了。它还在美化里，点一下可以再换上
+
+
+
+
+voice.call.none = {name}还没有声音
+voice.call.pick = 打电话前，要先给{name}选一个声音。
+voice.call.svc = 要先接一个声音服务（比如 OpenRouter），再给{name}选一个声音。
+voice.call.go = 去给{name}选声音
+voice.call.no = 先不打了
+
+voice.his.title = {name}的声音
+voice.his.none = {name}还没有声音
+voice.his.svc = {voice} · {model}
+voice.his.dflt = 默认声音
+voice.his.phone = 手机自带的声音 · {voice}
+voice.his.phone.short = 手机自带的声音
+voice.his.bycard = 角色卡自带的声音
+voice.his.devonly = 只在开发者模式里用
+voice.his.pick = 给{name}选声音
+voice.his.clear = 去掉{name}的声音
+
+voice.svc.title = 声音服务
+voice.svc = 服务
+voice.svc.none = 未选择
+voice.svc.none.sub = 选一个会说话的服务，{name}才能出声
+voice.svc.chat = 和聊天用同一个服务
+voice.svc.chat.short = 同聊天
+voice.svc.compat = 中转站 / 其他 OpenAI 兼容服务
+voice.svc.compat.short = 中转站
+voice.svc.sub.chat = 用聊天的 {svc} 和它的 key
+voice.svc.sub.openrouter = OpenRouter 的说话模型，用你的 OpenRouter key
+voice.svc.sub.compat = 要那个地址能接 /audio/speech（很多中转站没有）
+voice.key.empty.relay = 粘贴 key（不需要就空着）
+voice.model = 说话的模型
+voice.model.empty = 从服务拉取，或者自己填
+voice.models = 拉取说话的模型
+voice.model.pcm = （只给原始 PCM 声音，网页放不了）
+voice.svc.try = 试听
+voice.svc.try.sub = 用这个模型读一句话，看服务能不能说话
+voice.svc.forget = 删掉这台设备上的声音服务
+voice.svc.forgot = 声音服务已删掉
+voice.svc.foot = 说话按字数收费，从你在这个服务的账户扣。{name}要说的每一句话会发给这个服务，别的什么都不发。key 只存在这台设备上，不进备份。
+voice.try.working = 正在用 {model} 读一句话…
+voice.try.line = 你好，是我。今天过得怎么样？
+voice.try.ok = 能说话了：{model} · {voice}，用了 {n} 秒
+voice.try.ok.slow = 能说话，但有点慢：{model} · {voice}，用了 {n} 秒。通话里他说话前会停顿一下
+
+voice.pick.title = 给{name}选一个声音
+voice.pick.nosvc = 先在下面「声音服务」里选一个服务
+voice.pick.nomodel = 先在下面「声音服务」里选一个说话的模型
+voice.pick.cost = {model} 的声音。▶ 会用它读一句话，花一点点钱；听过的声音才能选。只给这个角色用
+voice.pick.find = 搜索声音
+voice.log.title = 试听日志
+voice.pick.type = 声音的名字（服务文档里写的 voice）
+voice.pick.type.note = 这个服务没有列出声音，可以自己填一个，先听一下
+voice.pick.use = 用这个
+voice.pick.done = {name}现在用这个声音：{voice}
+voice.pick.fail = 没存下来，再试一次
+voice.pick.phone = 让{name}用手机自带的声音
+voice.list.phone = 手机自带的声音（开发者模式）
+
+voice.line.fail = {name}这句没读出来，字幕还在
+voice.err.nokey = 还没接声音服务
+voice.err.nochat = 还没设置聊天的服务
+voice.err.nomodel = 还没选说话的模型
+voice.err.nomodels = 这个服务没有列出说话的模型。可以自己填一个模型名
+voice.err.nomodels.list = 这个服务没有模型列表。可以自己填一个说话的模型名，再点试听
+voice.err.noservice = 这个服务不能说话：它没有 /audio/speech。换 OpenRouter，或者问问中转站
+voice.err.model = 这个服务上没有这个说话的模型，换一个试试
+voice.err.voice = 这个模型没有这个声音，换一个试试
+voice.err.format = 这个模型送回来的声音是网页认不出、放不了的格式（比如原始 PCM）：换一个声音或模型试试
+voice.err.key = 服务说 key 不对，或者没有权限
+voice.err.money = 账户的余额用完了，充值以后{name}就能说话
+voice.err.busy = 服务说现在请求太多，等一下再试
+voice.err.refused = 服务不肯读这句话
+voice.err.net = 连不上这个服务：可能没网，地址不对，它不让网页直接调用（CORS），或者它把请求转去了别的地址
+voice.err.slow = 服务太慢，没在时间里回来。这句可能已经扣了钱
+voice.err.cut = 声音传到一半断了。这句可能已经扣了钱
+voice.err.big = 服务送回的声音太大，没有放
+voice.err.notaudio = 服务回了别的东西，不是声音（可能是网页或者文字）
+voice.err.locked = 这台手机要先点一下才放声音：点一下屏幕，或者再点一次 ▶
+voice.err.play = 这段声音放不出来
+voice.err.other = 没读出来
+voice.list.card = 角色卡建议的声音（听过再选，才会用）
+voice.err.empty = {name}最后一句没有能读的话（只有动作或者标签），什么都没发
+voice.key.again = 这次更新以后，声音服务的 key 要重新粘贴一次（以前存的 key 不会再用）。
+voice.locked = 点一下这里，{name}才能出声（这台手机要先点一下才放声音）
+voice.call.locked = 这台手机要先点一下才放声音：点一下屏幕，{name}就说出来
+voice.err.silent = 服务送回来的声音是空的（没有声音，或者太短）：这个模型可能没有这个声音，换一个试试
+voice.err.decode = 这台手机读不了服务送回来的声音（格式不对，或者不是声音），一点也没放出来：换一个声音或模型试试
+voice.pick.hear = 服务只给了每个声音的名字，没说听起来怎么样：每个声音都要听过才知道
+voice.pick.mixed = 这个模型由几家服务商提供，它们没有共同的声音：下面的声音可能只在其中一家能用，试听不成功就换一个
+voice.try.pick = 先给{name}选一个声音，再试听
+
+
+voice.bubble = {name}有时发语音消息（一天最多三条）
+voice.bubble.sub = {name}的一些短消息会随机显示成语音条，一天最多三条，点一下用{name}的声音读出来：每点一次都是一次新的收费请求，声音不保存。点「转文字」看原文
+voice.bubble.sub.phone = {name}的一些短消息会随机显示成语音条，一天最多三条，点一下用手机自带的声音读出来，声音不保存。点「转文字」看原文
+voice.bubble.off.voice = 先给{name}选一个声音，才能打开
+voice.bubble.off.svc = 声音服务还没设好，或者现在用不了：设好以后才能打开
+chat.vb.conv = 转文字
+chat.vb.hide = 收起
+chat.vb.label = 语音 {n} 秒，点一下听
+chat.vb.stop = 正在播放，点一下停
+
+
+
+
+app.reading = 一起读书
+app.reading.him = 他
+app.reading.add = 添加一本书
+app.reading.add.foot = txt 或 epub，不超过 20 MB。书只存在这台手机上；备份里只有书名和读到哪儿，换手机后要重新添加文件。
+app.reading.shelf = 书架
+app.reading.none = 书架还是空的
+app.reading.pct = 读到 {pct}%
+app.reading.new = 还没读
+app.reading.again = 要重新添加文件
+app.reading.again.toast = 这本书的文件不在这台手机上，请再选一次这本书的文件
+app.reading.found = 找回了《{title}》，接着上次的地方读
+app.reading.added = 已添加《{title}》
+app.reading.have = 《{title}》已经在书架上了
+app.reading.reading = 正在打开这本书…
+app.reading.err.big = 文件超过 20 MB，打不开
+app.reading.err.kind = 只能读 txt 和 epub 文件
+app.reading.err.drm = 这本书有版权保护，打不开
+app.reading.err.epub = 这个 epub 文件打不开
+app.reading.err.zip64 = 这个 epub 用的是超大压缩包（zip64），现在还打不开
+app.reading.err.split = 这个 epub 被分成了好几个文件，现在打不开
+app.reading.err.method = 这个 epub 的压缩方式现在还读不了
+app.reading.err.empty = 书里没有读得出的文字
+app.reading.err.long = 这本书太长了，打不开
+app.reading.err.space = 手机存储空间不够，书没有存上
+app.reading.err.save = 没有存上，请再试一次
+app.reading.err.open = 这本书打不开
+app.reading.del = 删除
+app.reading.del.ask = 删除《{title}》？读到哪儿也会一起删掉。
+app.reading.del.done = 已删除
+app.reading.prev = 上一节
+app.reading.next = 下一节
+app.reading.part = 第 {k}/{n} 节
+app.reading.ask = 问问{name}
+app.reading.ask.busy = 等{name}回…
+app.reading.ask.later = 问问{name}（醒来回你）
+app.reading.sel = 发给{name}
+app.reading.send.title = 把这段发给{name}
+app.reading.send.cut = 太长了，只发前 {n} 个字
+app.reading.send.words = 想对{name}说的话（可以不写）
+app.reading.send = 发送
+app.reading.send.later = {name}睡着了，这段会先发过去，{name}醒来后在聊天里回你
+app.reading.sent = 发给{name}了，{name}会在聊天里回你
+app.reading.sent.later = 发给{name}了，{name}醒来会回你
+app.reading.his = {name}说
+app.reading.tochat = 去聊天
+app.reading.noanswer = {name}没回上，你发的那段在聊天里
+app.reading.ask.none = 这里往下没有字可以发，翻到有字的地方再问{name}
+app.reading.noreply ={name}这次没回话，你发的那段在聊天里，可以再问一次
+app.reading.cant.nobody = 还没有打开联系人，一个人读也可以
+app.reading.cant.offline = 现在没有网络，一个人读也可以
+app.reading.cant.nomodel = 还没设置模型，{name}没法回你；一个人读也可以
+app.reading.foot = 书里的字只在你点「发给{name}」或「问问{name}」时才发给{name}，一次最多几百个字。
+app.reading.card.page = 想听你说说这一页
+app.reading.card.passage = 书里的一段
+app.reading.card.back = 回到这一页
+app.reading.card.gone = 这本书已经不在书架上了
+app.reading.chat.passage = [一起读书]《{title}》（读到 {pct}%）
+app.reading.chat.page = [一起读书]《{title}》（读到 {pct}%），想听你说说这一页
+

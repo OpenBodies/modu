@@ -1,40 +1,40 @@
-// 五子棋 (gomoku), a page-2 app. The proof that a new game is one folder: it is
-// registered, keeps its own records (`gomoku`) and its own event kind (`game`), declared in `writes`,
-// and needs no change in the core and no new prompt block.
-// - Played with one person (scope 'contact'; his chat's ··· → 下五子棋), in its own session (surface 'session',
-//   ctx.session): his moves are his turns (s.turn: his usual prompt plus one line, never into the chat). He
-//   is told the board and a few good points (the app's own reckoning) and picks one with [落子: H7]; an
-//   answer with no move, or a taken point, gets the best point instead (picked: 'auto'). What he says while
-//   he plays shows in a thin strip in the game, and his 心声 under it, closed until she taps it.
-// - Every finished game is one line in the event log (s.log), so in chat afterwards he knows; while she plays,
-//   s.hold tells his chat turns what they are doing (the activity block).
-// - Leaving (back, home, switching person) ends the session with one neutral grey line in the chat
-//   (not her voice, not his). Nothing leaves the page but the model call the core already makes.
+
+
+
+
+
+
+
+
+
+
+
+
 (function(){
 'use strict';
 const ID = 'gomoku', TYPE = 'gomoku', N = 13, COLS = 'ABCDEFGHIJKLM', EMPTY = 0, BLACK = 1, WHITE = 2;
 const M = () => window.ModuCore;
-// time from the core's one clock (ModuCore.now), so ?at= and a test's clock move it too
+
 const nowMs = () => { const c = M(); return c && c.now ? c.now().getTime() : Date.now(); };
 const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' }[c]));
 const clip = (s, n) => { s = String(s || '').replace(/\s+/g, ' ').trim(); return s.length > n ? s.slice(0, n - 1) + '…' : s; };
 const newId = () => nowMs().toString(36) + Math.random().toString(36).slice(2, 6);
 
-// ---- the board (pure): an array of N*N points, EMPTY | BLACK | WHITE; a point is { r, c } (0-based) ----
+
 const at = (b, r, c) => r >= 0 && r < N && c >= 0 && c < N ? b[r * N + c] : -1;
-const pointName = p => COLS[p.c] + (p.r + 1);   // { r:6, c:7 } → 'H7' (columns A–M, rows 1–13 from the top)
-// 'H7', 'h 7', '[落子: H7]' → { r, c }, or null
+const pointName = p => COLS[p.c] + (p.r + 1);   
+
 function parseMove(t){
   const m = /([A-Ma-m])\s*[-－]?\s*(1[0-3]|[1-9])(?!\d)/.exec(String(t == null ? '' : t));
   return m ? { r: Number(m[2]) - 1, c: COLS.indexOf(m[1].toUpperCase()) } : null;
 }
 function boardOf(moves){
   const b = new Array(N * N).fill(EMPTY);
-  moves.forEach(([r, c], i) => { b[r * N + c] = i % 2 ? WHITE : BLACK; });   // black moves first
+  moves.forEach(([r, c], i) => { b[r * N + c] = i % 2 ? WHITE : BLACK; });   
   return b;
 }
 const DIRS = [[0, 1], [1, 0], [1, 1], [1, -1]];
-// the run of `who` through (r, c) along one direction, counting (r, c) itself, and how many of its ends are open
+
 function run(b, r, c, dr, dc, who){
   let n = 1, open = 0;
   for (const s of [1, -1]){
@@ -43,11 +43,11 @@ function run(b, r, c, dr, dc, who){
   }
   return { n, open };
 }
-// did the stone at (r, c) make five (or more) in a row?
+
 function wins(b, r, c){ const who = at(b, r, c); return who > 0 && DIRS.some(([dr, dc]) => run(b, r, c, dr, dc, who).n >= 5); }
 const SCORE = (n, open) => n >= 5 ? 100000 : !open ? 0 : n === 4 ? (open === 2 ? 20000 : 4000) : n === 3 ? (open === 2 ? 2000 : 150) : n === 2 ? (open === 2 ? 120 : 15) : open;
 const worth = (b, r, c, who) => DIRS.reduce((v, [dr, dc]) => { const x = run(b, r, c, dr, dc, who); return v + SCORE(x.n, x.open); }, 0);
-// the app's own reckoning: the k best empty points for `who` (its own lines a little above blocking hers), best first
+
 function best(b, who, k = 5){
   const mid = N >> 1;
   if (!b.some(x => x)) return [{ r: mid, c: mid, v: 0 }];
@@ -61,14 +61,14 @@ function best(b, who, k = 5){
   const far = p => Math.abs(p.r - mid) + Math.abs(p.c - mid);
   return out.sort((x, y) => y.v - x.v || far(x) - far(y) || x.r - y.r || x.c - y.c).slice(0, k);
 }
-// the board as he reads it: ● black, ○ white, · empty
+
 function boardText(b){
   const rows = ['    ' + COLS.split('').join(' ')];
   for (let r = 0; r < N; r++) rows.push(String(r + 1).padStart(2) + '  ' + b.slice(r * N, r * N + N).map(x => x === BLACK ? '●' : x === WHITE ? '○' : '·').join(' '));
   return rows.join('\n');
 }
 
-// what he is told (not shown to her; like the core's own rules, kept in code)
+
 const IN_GAME = '这是在小手机的五子棋里，不是在聊天里';
 const STONE = { [BLACK]: '黑棋（●）', [WHITE]: '白棋（○）' };
 const TOLD = {
@@ -77,12 +77,12 @@ const TOLD = {
 };
 const RESULT = { her: '她赢了', him: '你赢了', draw: '和棋', resign: '她认输了' };
 
-// ---- this visit: the session open now and the games in it ----
-let cur = null, visit = null;   // visit: { her, him, draw, games, live: the game on the board }
-async function turn(told, o){ return cur ? await cur.turn(told, o) : await M().turn(told, Object.assign({ app: ID }, o)); }   // app: for the turn door
-// one line into the event log (s.log: logEvent with the session id)
-// (s: the session the game was played in, so a line written as she leaves still carries its id)
-// b: the companion the game was with, bound when it ended: away, the line goes into HIS day log
+
+let cur = null, visit = null;   
+async function turn(told, o){ return cur ? await cur.turn(told, o) : await M().turn(told, Object.assign({ app: ID }, o)); }   
+
+
+
 function log(what, line, detail, s = cur, b = null){
   const e = { who: 'both', what, line, detail };
   if (b && b.to && !b.to.live()) return b.to.gone() ? Promise.resolve(null) : M().logEvent(Object.assign({ app: ID, title: '五子棋' }, e), { to: b.to }).catch(err => console.error(err));
@@ -92,7 +92,7 @@ function hold(){
   const g = visit && visit.live; if (!cur || !g) return;
   cur.hold(`你们正在下五子棋，第${g.n}局，第${g.moves.length}手`).catch(e => console.error(e));
 }
-// his words, as words for the game screen: no *actions*, no final 。 (like his chat lines)
+
 function words(t){
   const core = M(); t = String(t || '').replace(/\*[^*\n]+\*/g, '').replace(/\s*\n+\s*/g, ' ').trim();
   return core.dropFinalStop ? core.dropFinalStop(t) : t;
@@ -104,13 +104,13 @@ function save(g, R = M().records){
   return R.put(TYPE, { id: g.id, kind: 'game', session: cur ? cur.id : '', n: g.n, first: g.first, moves: g.moves, picked: g.picked, said: g.said, winner: g.winner }, { app: ID }).catch(e => console.error(e));
 }
 
-// his move: → { move, picked: 'model' | 'auto', text, inner }
+
 async function hisMove(g, ctx){
   const b = boardOf(g.moves), his = hisColor(g), cands = best(b, his, 5);
   const last = g.moves.length ? pointName({ r: g.moves[g.moves.length - 1][0], c: g.moves[g.moves.length - 1][1] }) : '';
   let move = null, text = '', inner = '';
   try {
-    const r = await turn(TOLD.move(b, his, last, cands.map(pointName).join('、')), { inner: true, max: 300, tags: ['落子'], for: M().chatOf ? M().chatOf() : null });   // for: his handle, taken here before the turn's await
+    const r = await turn(TOLD.move(b, his, last, cands.map(pointName).join('、')), { inner: true, max: 300, tags: ['落子'], for: M().chatOf ? M().chatOf() : null });   
     const p = parseMove(r.tags && r.tags['落子']);
     if (p && at(b, p.r, p.c) === EMPTY) move = p;
     if (!r.noReply) text = words(r.text);
@@ -118,8 +118,8 @@ async function hisMove(g, ctx){
   } catch(e){ if (ctx && ctx.toast) ctx.toast(ctx.T('app.gomoku.toast.noanswer')); }
   return { move: move || cands[0], picked: move ? 'model' : 'auto', text, inner };
 }
-// the game is over: tally it, ask him for one line (unless his own winning move already said one), log it
-// Whose game it is, taken when it ends (before any await): his chat handle and his records
+
+
 const bindHis = () => { const c = M(), to = c.chatOf ? c.chatOf() : null; return { to, R: to ? to.records : c.records, here: () => !to || to.live() }; };
 async function finish(g, winner, ctx){
   const s = cur, b = bindHis();
@@ -136,8 +136,8 @@ async function finish(g, winner, ctx){
   return react;
 }
 
-// ---- after the game: one neutral line in the chat (not her voice, not his) ----
-// pure: (visit, T, name) → the summary line, or '' when no stone was placed
+
+
 function summary(v, T, name){
   const open = v.live && !v.live.winner && v.live.moves.length ? v.live.moves.length : 0;
   if (!v.games && !open) return '';
@@ -146,7 +146,7 @@ function summary(v, T, name){
   if (open) parts.push(T('app.gomoku.chat.open', { m: open }));
   return T('app.gomoku.chat', { what: parts.join(T('app.gomoku.chat.and')), name });
 }
-// ends the session at once (the page's own end, and a switch of person, then find it ended with its card)
+
 function leave(s, v, T, name){
   const line = summary(v, T, name), g = v.live;
   if (g && !g.winner && g.moves.length){
@@ -159,7 +159,7 @@ function leave(s, v, T, name){
   return s.end({ card: { line, type: TYPE, id } });
 }
 
-// ---- the screen ----
+
 const innerBtn = (t, T) => t ? `<button type="button" class="a-gmk-inner" aria-expanded="false" aria-label="${esc(T('app.gomoku.inner.tap'))}" data-inner="${esc(t)}"><span class="a-gmk-inner-k">${esc(T('app.gomoku.inner'))}</span><span class="a-gmk-inner-t"></span></button>` : '';
 function mountBoard(el, ctx){
   const T = ctx.T, name = (ctx.contact && ctx.contact.name) || M().store.name;
@@ -228,11 +228,11 @@ const STONE_WORD = (T, x) => T(x === BLACK ? 'app.gomoku.black' : 'app.gomoku.wh
 ModuApps.register({
   id: 'gomoku', version: '0.1', icon: 'i-gomoku', title: 'app.gomoku', status: 'ready', css: true, records: [TYPE],
   icons: { 'i-gomoku': '<rect x="4" y="4" width="16" height="16" rx="2"/><path d="M4 9.3h16M4 14.7h16M9.3 4v16M14.7 4v16"/><circle cx="9.3" cy="9.3" r="1.6" fill="currentColor"/><circle cx="14.7" cy="14.7" r="1.6"/>' },
-  // played with one person, in its own session; what it writes, held to it by a static check
+  
   scope: 'contact', surface: 'session',
   writes: { records: ['gomoku'], events: { game: '五子棋' }, chat: 'summary' },
   contactActions: [{ id: 'play', title: 'app.gomoku.with' }],
-  invite: { kind: 'game', words: 'invite.game', hours: [18, 23] },   // 主动: he may ask her to this (app/core/reach.js)
+  invite: { kind: 'game', words: 'invite.game', hours: [18, 23] },   
   mount(el, ctx){
     el.innerHTML = `<div class="pad-top"></div><div class="bar"><button class="back" data-go="home" aria-label="back"><svg class="ic"><use href="#i-back"/></svg></button><div class="title">${esc(ctx.T('app.gomoku'))}</div></div><div class="list a-gmk-body"></div>`;
     const s = ctx.session.begin({ title: '五子棋' }), v = { her: 0, him: 0, draw: 0, games: 0, live: null };

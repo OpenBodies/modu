@@ -1,41 +1,41 @@
-// app/honor.js: window.ModuQR, Modu's own QR code reader, for the 称号卡 picture she saved.
-// Plain script, no build step, no library, nothing fetched: written here for Modu, no code taken from
-// elsewhere. Loaded after core.js; it hands its reader to the core's title seam (ModuCore.honors.useReader, INTERFACES
-// §40), which uses it when the browser's own BarcodeDetector finds no title in the picture (most phones and Windows have
-// none).
-//
-// What it reads: QR codes, model 2, versions 1 to 6 (21 to 41 modules a side), and Micro QR codes, M1 to M4 (the
-// 称号卡's own), in numeric, letters-and-digits or byte mode, with their Reed-Solomon error correction, from a flat
-// picture (a saved screenshot, also after a chat app shrank and recompressed it). It does not undo a camera's
-// perspective. The work is bounded: at most MAX_PIXELS pixels, MAX_FOUND corner squares kept, MAX_TRIES checked, and a
-// time limit; in a page it runs in a worker made from this same code, so the page never stops answering.
-//
-//   ModuQR.readAll(imageData, budget?) → every text found ([])    imageData: { width, height, data (RGBA bytes) }
-//   ModuQR.read(imageData, budget?) → the first text, or null
-//   ModuQR.readAsync(imageData) → Promise<text[]>: readAll in a worker (inline with a short limit where there is none)
-//   ModuQR.decode(bit, n) → the text, or null                     bit(x, y) → 1 for a dark module of an n×n grid
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 (function(){
 'use strict';
 if (typeof window !== 'undefined' && window.ModuQR) return;
 
-// The reader itself, self-contained: it is also the whole body of the worker (its source is sent as a Blob).
+
 function make(){
   'use strict';
   const MAX_PIXELS = 4e6, MAX_FOUND = 64, MAX_TRIES = 6000;
-  // --- GF(256) and Reed-Solomon (primitive 0x11d, first root α^0, as QR uses) --------------------------------
+  
   const EXP = new Uint8Array(512), LOG = new Uint8Array(256);
   for (let i = 0, x = 1; i < 255; i++){ EXP[i] = x; LOG[x] = i; x <<= 1; if (x & 256) x ^= 0x11d; }
   for (let i = 255; i < 512; i++) EXP[i] = EXP[i - 255];
   const mul = (a, b) => (a && b ? EXP[LOG[a] + LOG[b]] : 0);
   const div = (a, b) => (a ? EXP[(LOG[a] + 255 - LOG[b]) % 255] : 0);
-  const polyAt = (p, x) => { let v = 0; for (let t = p.length - 1; t >= 0; t--) v = mul(v, x) ^ p[t]; return v; };   // p: lowest power first
-  // Correct one block in place (cw: data then ec codewords, first is the highest power). → true when it is a codeword now.
+  const polyAt = (p, x) => { let v = 0; for (let t = p.length - 1; t >= 0; t--) v = mul(v, x) ^ p[t]; return v; };   
+  
   function correct(cw, nsym){
     const n = cw.length, S = new Array(nsym);
     let bad = false;
     for (let i = 0; i < nsym; i++){ let s = 0; for (let k = 0; k < n; k++) s = mul(s, EXP[i]) ^ cw[k]; S[i] = s; if (s) bad = true; }
     if (!bad) return true;
-    // Berlekamp-Massey: the error locator Λ, lowest power first
+    
     let C = [1], B = [1], L = 0, m = 1, b = 1;
     for (let k = 0; k < nsym; k++){
       let d = S[k]; for (let i = 1; i <= L; i++) d ^= mul(C[i] || 0, S[k - i]);
@@ -46,14 +46,14 @@ function make(){
       if (2 * L <= k){ L = k + 1 - L; B = T; b = d; m = 1; } else m++;
     }
     if (2 * L > nsym) return false;
-    // Chien search: an error at index i (power j = n-1-i) when Λ(α^-j) = 0
+    
     const pos = [];
     for (let i = 0; i < n; i++){ const j = n - 1 - i; if (!polyAt(C, EXP[(255 - j % 255) % 255])) pos.push(i); }
     if (pos.length !== L) return false;
-    // Forney: Ω = S·Λ mod x^nsym; e = X·Ω(X^-1) / Λ'(X^-1)
+    
     const Om = new Array(nsym).fill(0);
     for (let i = 0; i < nsym; i++) for (let t = 0; t < C.length && t <= i; t++) Om[i] ^= mul(S[i - t], C[t]);
-    const dC = C.map((c, t) => (t % 2 ? c : 0)).slice(1);   // the formal derivative, lowest power first
+    const dC = C.map((c, t) => (t % 2 ? c : 0)).slice(1);   
     for (const i of pos){
       const j = n - 1 - i, xi = EXP[(255 - j % 255) % 255], dl = polyAt(dC, xi);
       if (!dl) return false;
@@ -63,8 +63,8 @@ function make(){
     return true;
   }
 
-  // --- the code's shape, versions 1 to 6 -------------------------------------------------------------------
-  // per version, per level (L, M, Q, H): [ec codewords per block, blocks, data codewords per block, blocks, data per block]
+  
+  
   const BLOCKS = {
     1: { L: [7, 1, 19], M: [10, 1, 16], Q: [13, 1, 13], H: [17, 1, 9] },
     2: { L: [10, 1, 34], M: [16, 1, 28], Q: [22, 1, 22], H: [28, 1, 16] },
@@ -73,27 +73,27 @@ function make(){
     5: { L: [26, 1, 108], M: [24, 2, 43], Q: [18, 2, 15, 2, 16], H: [22, 2, 11, 2, 12] },
     6: { L: [18, 2, 68], M: [16, 4, 27], Q: [24, 4, 19], H: [28, 4, 15] },
   };
-  const LEVELS = ['M', 'L', 'H', 'Q'];   // the format's two level bits, 00 01 10 11
+  const LEVELS = ['M', 'L', 'H', 'Q'];   
   const MASKS = [
     (i, j) => (i + j) % 2 === 0, (i) => i % 2 === 0, (i, j) => j % 3 === 0, (i, j) => (i + j) % 3 === 0,
     (i, j) => (Math.floor(i / 2) + Math.floor(j / 3)) % 2 === 0, (i, j) => (i * j) % 2 + (i * j) % 3 === 0,
     (i, j) => ((i * j) % 2 + (i * j) % 3) % 2 === 0, (i, j) => ((i + j) % 2 + (i * j) % 3) % 2 === 0,
   ];
-  // the 32 format words as written (BCH(15,5), then XOR 0x5412)
+  
   const FORMATS = [];
   for (let d = 0; d < 32; d++){ let r = d << 10; for (let i = 14; i >= 10; i--) if (r & (1 << i)) r ^= 0x537 << (i - 10); FORMATS.push(((d << 10) | r) ^ 0x5412); }
   const pop = x => { let c = 0; while (x){ x &= x - 1; c++; } return c; };
   function isFunction(x, y, n, v){
-    if ((x < 9 && y < 9) || (x >= n - 8 && y < 9) || (x < 9 && y >= n - 8)) return true;   // finders, separators, format, the dark module
-    if (x === 6 || y === 6) return true;   // timing
-    if (v >= 2){ const c = n - 7; if (Math.abs(x - c) <= 2 && Math.abs(y - c) <= 2) return true; }   // the one alignment pattern of 2..6
+    if ((x < 9 && y < 9) || (x >= n - 8 && y < 9) || (x < 9 && y >= n - 8)) return true;   
+    if (x === 6 || y === 6) return true;   
+    if (v >= 2){ const c = n - 7; if (Math.abs(x - c) <= 2 && Math.abs(y - c) <= 2) return true; }   
     return false;
   }
   const ALNUM = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ $%*+-./:';
 
-  // The bit stream after error correction → the text, or null. bits: 0/1 array; len: how many of them are data.
-  // modeBits: the mode indicator's length; kindOf(indicator) → 'num' | 'alnum' | 'byte' | 'eci' | 'end' | null (unknown);
-  // countBits: the character count's length per kind.
+  
+  
+  
   function parse(bits, len, modeBits, kindOf, countBits){
     let at = 0, out = '';
     const take = k => { if (at + k > len) return -1; let x = 0; for (let i = 0; i < k; i++) x = (x << 1) | bits[at++]; return x; };
@@ -103,10 +103,10 @@ function make(){
       if (len - at < Math.max(1, modeBits)) break;
       const kind = kindOf(modeBits ? take(modeBits) : 0);
       if (kind === 'end') break;
-      if (!kind) return null;   // a mode this reader does not know (kanji, structured append)
-      if (kind === 'eci'){ if (take(8) < 0) return null; continue; }   // its number is passed over; bytes are read as UTF-8
+      if (!kind) return null;   
+      if (kind === 'eci'){ if (take(8) < 0) return null; continue; }   
       const count = take(countBits[kind]);
-      if (count <= 0) break;   // a terminator cut short, or a count of none
+      if (count <= 0) break;   
       if (kind === 'num'){
         flush(); let c = count;
         while (c >= 3){ const x = take(10); if (x < 0 || x > 999) return null; out += String(x).padStart(3, '0'); c -= 3; }
@@ -124,7 +124,7 @@ function make(){
     return out || null;
   }
   const toBits = (words, len) => { const b = []; for (const w of words) for (let i = 7; i >= 0; i--) b.push((w >> i) & 1); return b.slice(0, len); };
-  // the zigzag: data modules from the bottom right, two columns at a time, up then down (skip: a column of timing)
+  
   function zigzag(bit, n, isFn, skip){
     const out = []; let up = true;
     for (let j = n - 1; j > 0; j -= 2){
@@ -139,7 +139,7 @@ function make(){
   }
   const QR_KIND = m => ({ 0: 'end', 1: 'num', 2: 'alnum', 4: 'byte', 7: 'eci' })[m] || null;
 
-  // A grid of modules (a QR code, 21 to 41 a side) → the text, or null.
+  
   function decode(bit, n){
     if (n <= 17) return decodeMicro(bit, n);
     const v = (n - 17) / 4;
@@ -174,9 +174,9 @@ function make(){
     return parse(toBits(data, data.length * 8), data.length * 8, 4, QR_KIND, v <= 9 ? { num: 10, alnum: 9, byte: 8 } : { num: 12, alnum: 11, byte: 16 });
   }
 
-  // --- Micro QR (M1 to M4, 11 to 17 a side): one corner square, timing along the top row and the left column ---------------
-  // The 称号卡's code is one: the card maker's segno.make() writes a Micro QR whenever the code fits in one.
-  // per symbol number (M1, M2-L, M2-M, M3-L, M3-M, M4-L, M4-M, M4-Q): [version, data codewords, ec codewords, last data is 4 bits]
+  
+  
+  
   const MICRO = [[1, 3, 2, 1], [2, 5, 5, 0], [2, 4, 6, 0], [3, 11, 6, 1], [3, 9, 8, 1], [4, 16, 8, 0], [4, 14, 10, 0], [4, 10, 14, 0]];
   const MICRO_MASKS = [MASKS[1], MASKS[4], MASKS[6], MASKS[7]];
   const MICRO_FORMATS = [];
@@ -184,7 +184,7 @@ function make(){
   function decodeMicro(bit, n){
     const mv = (n - 9) / 2;
     if (![1, 2, 3, 4].includes(mv)) return null;
-    // the format: row 8, columns 1 to 8 (bits 14 to 7), then column 8, rows 7 to 1 (bits 6 to 0)
+    
     let f = 0;
     for (let i = 0; i < 8; i++) f |= bit(1 + i, 8) << (14 - i);
     for (let i = 0; i < 7; i++) f |= bit(8, 1 + i) << i;
@@ -208,11 +208,11 @@ function make(){
     const modeBits = v - 1, counts = { num: v + 2, alnum: v + 1, byte: v + 1 };
     return parse(toBits(data, dbits), dbits, modeBits, m => kinds[m] === undefined ? null : kinds[m], counts);
   }
-  // --- finding the code in a picture --------------------------------------------------------------------------
+  
   function grey(img){
     const { width: w, height: h, data } = img, g = new Uint8Array(w * h);
     for (let i = 0, k = 0; i < g.length; i++, k += 4){
-      const a = data[k + 3] / 255;   // a see-through pixel reads as white, as on a page
+      const a = data[k + 3] / 255;   
       g[i] = Math.round((data[k] * 0.299 + data[k + 1] * 0.587 + data[k + 2] * 0.114) * a + 255 * (1 - a));
     }
     return g;
@@ -228,7 +228,7 @@ function make(){
     }
     return t;
   }
-  // dark = 1: one threshold for the whole picture, or the mean of a square around each pixel (for uneven light)
+  
   function binarise(g, w, h, local){
     const out = new Uint8Array(w * h);
     if (!local){ const t = otsu(g); for (let i = 0; i < g.length; i++) out[i] = g[i] <= t ? 1 : 0; return out; }
@@ -242,14 +242,14 @@ function make(){
     }
     return out;
   }
-  // five runs dark, light, dark, light, dark in the ratio 1:1:3:1:1 → the unit, or 0
+  
   function ratio(r){
     const total = r[0] + r[1] + r[2] + r[3] + r[4];
     if (total < 7) return 0;
     const u = total / 7, tol = u * 0.7;
     return Math.abs(r[0] - u) < tol && Math.abs(r[1] - u) < tol && Math.abs(r[2] - 3 * u) < 3 * tol && Math.abs(r[3] - u) < tol && Math.abs(r[4] - u) < tol ? u : 0;
   }
-  // the runs through (cx, cy) along (dx, dy), out from the centre's dark run → { centre offset, unit } or null
+  
   function cross(b, w, h, cx, cy, dx, dy, max){
     const at = (k) => { const x = cx + dx * k, y = cy + dy * k; return x >= 0 && y >= 0 && x < w && y < h ? b[y * w + x] : -1; };
     if (at(0) !== 1) return null;
@@ -267,7 +267,7 @@ function make(){
     let tries = 0;
     for (let y = 0; y < h; y += step){
       if (Date.now() > end) break;
-      const runs = [];   // [colour, length, start] along the row
+      const runs = [];   
       let c = b[y * w], len = 0, start = 0;
       for (let x = 0; x <= w; x++){
         const px = x < w ? b[y * w + x] : -1;
@@ -278,7 +278,7 @@ function make(){
         if (runs[i][0] !== 1) continue;
         const u = ratio([runs[i][1], runs[i + 1][1], runs[i + 2][1], runs[i + 3][1], runs[i + 4][1]]);
         if (!u) continue;
-        if (++tries > MAX_TRIES) return pick(found);   // a picture full of corner-like squares: what is found so far
+        if (++tries > MAX_TRIES) return pick(found);   
         const cx = Math.round(runs[i + 2][2] + runs[i + 2][1] / 2 - 0.5);
         const v = cross(b, w, h, cx, y, 0, 1, Math.ceil(u * 8));
         if (!v) continue;
@@ -294,7 +294,7 @@ function make(){
   }
   const pick = found => found.filter(f => f.n >= 2 || found.length <= 3).sort((a, b) => b.n - a.n).slice(0, 12);
   const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
-  // three finders as the code's corners: [top-left, top-right, bottom-left], best first
+  
   function triples(fs){
     const out = [];
     for (let i = 0; i < fs.length; i++) for (let j = i + 1; j < fs.length; j++) for (let k = j + 1; k < fs.length; k++){
@@ -306,16 +306,16 @@ function make(){
       let [tr, bl] = o;
       if ((tr.x - tl.x) * (bl.y - tl.y) - (tr.y - tl.y) * (bl.x - tl.x) < 0) [tr, bl] = [bl, tr];
       const u = (tl.u + tr.u + bl.u) / 3;
-      if ((a + c) / 2 / u < 12) continue;   // corners closer than a version 1 code allows
+      if ((a + c) / 2 / u < 12) continue;   
       out.push({ tl, tr, bl, u, score: Math.max(a, c) / Math.min(a, c) + Math.max(...us) / Math.min(...us) });
     }
     return out.sort((x, y) => x.score - y.score).slice(0, 6);
   }
-  // the modules of an n×n grid whose corner square's centre (module 3.5, 3.5) is at o, one module along x being A and along y B
+  
   function sample(b, w, h, o, A, B, n, u){
     const grid = new Uint8Array(n * n), r = Math.max(0, Math.floor(u / 4)), st = Math.max(1, r);
     for (let y = 0; y < n; y++) for (let x = 0; x < n; x++){
-      const mx = x - 3, my = y - 3;   // the middle of module (x, y), counted from the corner square's centre
+      const mx = x - 3, my = y - 3;   
       const px = o.x + A[0] * mx + B[0] * my, py = o.y + A[1] * mx + B[1] * my;
       let dark = 0, all = 0;
       for (let dy = -r; dy <= r; dy += st) for (let dx = -r; dx <= r; dx += st){
@@ -326,8 +326,8 @@ function make(){
     }
     return grid;
   }
-  // a Micro QR from one corner square: each of the four turns, each size, a module a little smaller or larger, kept when its
-  // timing rows read true and the two modules past its edge are light (so a smaller size is not taken for it)
+  
+  
   function micro(b, w, h, f, end){
     const turns = [[[1, 0], [0, 1]], [[0, 1], [-1, 0]], [[-1, 0], [0, -1]], [[0, -1], [1, 0]]];
     for (const [a, c] of turns) for (const n of [17, 15, 13, 11]) for (const s of [1, 0.98, 1.02, 0.96, 1.04, 0.94, 1.06]){
@@ -342,7 +342,7 @@ function make(){
     }
     return null;
   }
-  // → every text found in the picture (a card can sit beside another code), within `budget` ms of work
+  
   function readAll(img, budget){
     const out = [];
     if (!img || !img.width || !img.height || !img.data || img.width * img.height > MAX_PIXELS) return out;
@@ -376,7 +376,7 @@ function make(){
 
 const Q = make();
 const WORKER_MS = 3000, INLINE_MS = 200;
-// readAll in a worker, so a hard picture never stops the page; inline, with a short limit, where a worker cannot start
+
 function readAsync(img){
   let w = null, url = '';
   try {
@@ -390,12 +390,12 @@ self.onmessage = e => { const d = e.data; let out = []; try { out = Q.readAll({ 
     const t = setTimeout(() => end([]), WORKER_MS + 2000);
     w.onmessage = e => end(e.data);
     w.onerror = () => { if (done) return; done = true; clearTimeout(t); try { w.terminate(); } catch {} URL.revokeObjectURL(url); res(Q.readAll(img, INLINE_MS)); };
-    const buf = new Uint8ClampedArray(img.data).buffer;   // a copy, handed over whole
+    const buf = new Uint8ClampedArray(img.data).buffer;   
     w.postMessage({ width: img.width, height: img.height, buf, budget: WORKER_MS }, [buf]);
   });
 }
 
 window.ModuQR = Object.freeze({ version: '0.2', read: Q.read, readAll: Q.readAll, readAsync, decode: Q.decode, MAX_PIXELS: Q.MAX_PIXELS });
-// asked with `in`: a core of one's own (a remote one) may have no titles
+
 if (window.ModuCore && 'honors' in window.ModuCore && window.ModuCore.honors && window.ModuCore.honors.useReader) window.ModuCore.honors.useReader(readAsync);
 })();

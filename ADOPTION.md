@@ -73,7 +73,9 @@ No adapter is in this repo: you write your own. One that works has this shape.
 - **Local members** (answered in the page, because the UI reads them synchronously, or because they are UI matters):
   `EMOTIONS`, `store` (a mirror, updated from every reply), `on`, `contacts`, `currentId`, `ephemeral` (forwarded, fire
   and forget), `current()`, `pronouns()`, `msgDate()`, `canPickFolder()` (always false), `phoneRoot()` (a token meaning
-  "the core's own store"), `DEFAULT_SETTINGS`, `loadSettings()`, `saveSettings()`, `ModuCore.version`.
+  "the core's own store"), `DEFAULT_SETTINGS`, `loadSettings()`, `saveSettings()`, `currentSettings()` (the page's
+  chat settings, which 照片 uses when she picks 和聊天用同一个服务: an adapter answers its remembered ones, or leaves it out
+  and photos fall back to `loadSettings()`), `ModuCore.version`.
 - **Remote members** (async; arguments and results are JSON): `stageImport`, `saveImport`, `loadStaged`, `loadFromDir`,
   `loadDemo`, `appendToChat`, `loadContacts`, `openContact`, `removeContact`, `canOpenWithoutAsking`, `setAvatar`,
   `setPronouns`, `readMemory`, `deriveMemory`, `addMemory`, `editMemory`, `deleteMemory`, `testConnection`, `send`,
@@ -87,8 +89,9 @@ No adapter is in this repo: you write your own. One that works has this shape.
 1. async, with JSON arguments and a JSON result (it becomes a remote member);
 2. a pure function of data, such as text formatting (the adapter carries a copy, or better, it lives in the UI);
 3. a synchronous read of state the core already reports (`store` fields, contacts), so the mirror answers it;
-4. a member INTERFACES.md lists under "Members a core may leave out" (`plaza`, §39, and `report`, "The report"), which
-   the UI asks for with `in` before every use (`'report' in M ? M.report : null`) and whose absence it draws;
+4. a member INTERFACES.md lists under "Members a core may leave out" (`plaza`, §39, `report`, "The report", and
+   `chatEdit`, "消息操作": on a core without it the chat has no long-press menu), which the UI asks for with `in` before
+   every use (`'report' in M ? M.report : null`) and whose absence it draws;
 5. a member a core file adds that is built on `ModuCore`'s public face only (its header says so, and it reaches no core
    internals), such as `honors` (§40, `app/core/honor.js`, built on `myRecords` and `now`). The adapter loads Modu's own
    file unchanged, after itself, so the member runs in the page and what it stores crosses to your core through

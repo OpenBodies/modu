@@ -1,14 +1,14 @@
-// app/core/honor.js: her titles (称号): the catalog, a code taken in, a picture read, her records, a badge drawn.
-// One of the core's files, loaded in the order of app/core/index.json; app/core.js is all of them joined
-// (one after the other, byte for byte). It comes after api.js and is built on ModuCore's public face only (myRecords, now);
-// it adds the one member ModuCore.honors, and only when there is none (a core of one's own may bring its own, or none).
-// The seam is INTERFACES §40.
-//
-// A title is hers, never a companion's: a record of type `honor` in her store (modu-her/honor/<file id>.json), which his
-// prompt never reads and her backup's my-phone/ folder carries. Each record carries its own look (`show`); one of Modu's own
-// titles is drawn only from this build's catalog and only with its code, a self-builder's own x.* title from `show`. A look comes from a file she took in, so it is data: the words go in
-// as text, the colours only as #rrggbb, the icon only as the `d` of one <path> and only when it holds nothing but path
-// letters and numbers. Nothing from a title is ever put into the page as HTML or CSS text. Nothing is sent anywhere.
+
+
+
+
+
+
+
+
+
+
+
 (function(M){
 'use strict';
 if (!M || M.honors) return;
@@ -17,12 +17,12 @@ const FORMAT = 'modu-honor/0.1', CATALOG_FORMAT = 'modu-honors/0.1', TYPE = 'hon
 const ID = /^[a-z0-9][a-z0-9-]*(\.[a-z0-9][a-z0-9-]*){1,5}$/;
 const COLOUR = /^#[0-9a-fA-F]{6}$/;
 const PATH_D = /^[MmLlHhVvCcSsQqTtAaZz0-9 ,.\-]+$/;
-const SHAPES = ['block'];   // a later shape this build does not know draws as `block`
+const SHAPES = ['block'];   
 const GOT = ['picture', 'typed', 'restore', 'grant'];
 
-// The catalog: Modu's own titles, their words and their look, and each title's one shared
-// code as a fingerprint. Only grows: a title, once released, never leaves it or changes its meaning.
-// Kept here, in the core's own file, so a core read as one file (a worker, a Node host) has it without a fetch.
+
+
+
 const CATALOG = {
   format: CATALOG_FORMAT,
   prefixes: { 'modu.beta': 'Modu, one per beta wave', 'modu.gh': 'Modu, GitHub (modu.gh.star: a star on OpenBodies/modu)', 'modu.event': 'reserved', 'modu.season': 'reserved',
@@ -47,26 +47,26 @@ const freeze = o => { if (o && typeof o === 'object') { Object.values(o).forEach
 freeze(CATALOG);
 const known = id => CATALOG.catalog.find(c => c.honor === id) || null;
 
-// --- ids --------------------------------------------------------------------------------------------------
+
 const validId = id => typeof id === 'string' && id.length <= 48 && ID.test(id);
-// whose a title is by its prefix: 'modu', 'x' (a self-builder's own), 'card' (reserved: a card can never give
-// her one), or '' (anything else). Only 'modu' and 'x' are drawn; any other is kept and not drawn.
+
+
 function whose(id){
   if (!validId(id)) return '';
   const head = id.split('.')[0];
   return head === 'modu' ? 'modu' : head === 'x' ? 'x' : head === 'card' ? 'card' : '';
 }
-// the record's file id: the title id with each `.` written as `_` (record ids allow no `.`)
+
 const fileId = id => String(id).replace(/\./g, '_');
 
-// --- the code: tidied, then its fingerprint --------------------------------------------------------------
-// upper case; spaces, dashes and the MODU prefix taken off; O read as 0, I and L as 1 (the spec's card maker does the same)
+
+
 function tidy(code){
   let c = String(code == null ? '' : code).toUpperCase().replace(/[\s\u3000]+/g, '').replace(/[-\u2010-\u2015\uff0d]/g, '');
   if (c.startsWith('MODU')) c = c.slice(4);
   return c.replace(/O/g, '0').replace(/[IL]/g, '1');
 }
-// SHA-256 of a text as hex: crypto.subtle where the page has it, else this file's own (a page on a plain http address has none)
+
 function sha256Own(text){
   const b = new TextEncoder().encode(text), K = [], H = [1779033703, -1150833019, 1013904242, -1521486534, 1359893119, -1694144372, 528734635, 1541459225];
   const primes = []; for (let n = 2; primes.length < 64; n++) if (primes.every(p => n % p)) primes.push(n);
@@ -95,11 +95,11 @@ async function sha256(text, own){
 }
 const fingerprint = (code, opts = {}) => sha256(FORMAT + '|' + tidy(code), opts.own);
 
-// --- a title's look: what a badge is drawn from (pure, never throws) ---------------------------------------
+
 const str = v => (typeof v === 'string' ? v : '');
 const num = v => (typeof v === 'number' && Number.isFinite(v) ? v : 0);
 const obj = v => (v && typeof v === 'object' && !Array.isArray(v) ? v : null);
-// cut to n characters as she sees them (an emoji with its joiners, a letter with its marks: one each), controls taken out
+
 const SEG = typeof Intl !== 'undefined' && typeof Intl.Segmenter === 'function' ? new Intl.Segmenter('zh', { granularity: 'grapheme' }) : null;
 function chars(s, n){
   const t = str(s).replace(/[\u0000-\u001f\u007f\u2028\u2029]/g, '').trim();
@@ -115,7 +115,7 @@ function icon(i){
   const v = num(i.view);
   return { view: v > 0 && v <= 1024 ? v : 24, d };
 }
-// Does a record of one of Modu's own titles carry a code whose fingerprint is that title's grant? (her own SHA-256: sync)
+
 const proofs = new Map();
 function proven(rec, id){
   const p = obj(rec.proof), g = CATALOG.grants.find(x => x.honor === id);
@@ -126,12 +126,12 @@ function proven(rec, id){
 }
 const BLANK = { honor: '', known: false, drawn: false, own: false, held: 'record', zh: '', en: '', short: '', shape: 'block',
   day: { fg: '', bg: '', edge: '' }, night: { fg: '', bg: '', edge: '' }, icon: null };
-// → { honor, known, drawn, own, held, zh, en, short, shape, day: { fg, bg, edge }, night: { fg, bg, edge }, icon: { view, d } | null }.
-// Who is drawn: one of Modu's own titles in this build's catalog whose record carries its code (`proof`), drawn from the
-// catalog, never from the record; and a self-builder's own `x.*` title, drawn from its `show` (`own: true`: not Modu's).
-// Kept and not drawn, `held` saying why: 'id' (no title id), 'card' (card.* is reserved), 'prefix' (outside modu.* and x.*),
-// 'unknown' (a modu.* id this build does not know: reserved, or a later build's), 'proof' (one of Modu's own ids with no code that
-// matches its grant), 'record' (not a record at all). A colour that fails is '' (the skin's own), an icon that fails null.
+
+
+
+
+
+
 function look(rec){
   try {
     rec = obj(rec); if (!rec) return deep(BLANK);
@@ -150,11 +150,11 @@ function look(rec){
     };
   } catch { return deep(BLANK); }
 }
-// A badge as a DOM element (never HTML text): <span class="honor" data-shape="block"> with the icon as one <path d> and the
-// words as text. The colours go on as CSS custom properties, set one by one through the style object after the #rrggbb
-// check (--honor-fg, --honor-bg, --honor-edge and their -night twins); layout.css draws the rest. A self-builder's own
-// title carries data-from="x". opts: { doc (default the page's document), size: 'md' | 'sm' | 'xs' (xs: the short words),
-// blank (the words when a title has none) }. → the element, or null with no document or for a title that is not drawn.
+
+
+
+
+
 function draw(rec, opts = {}){
   try {
     const doc = (opts && opts.doc) || globalThis.document, L = look(rec);
@@ -176,13 +176,13 @@ function draw(rec, opts = {}){
   } catch { return null; }
 }
 
-// --- her records ------------------------------------------------------------------------------------------
+
 const my = () => M.myRecords;
 const listeners = new Set();
 const say = (ev, d) => { for (const f of listeners) { try { f(ev, d); } catch (e) { console.error(e); } } };
-// → her titles, every record of type `honor` that names a title id in its own file (file id = the id with `.` as `_`; a
-// record whose file and id disagree is left out, so no title shows twice), ordered: Modu's own series first (by series, then
-// n), then by when she got each. Each comes as stored (fields this build does not know are kept); look(r) draws it.
+
+
+
 async function list(){
   if (!my()) return [];
   let all = []; try { all = await my().list(TYPE); } catch { return []; }
@@ -191,8 +191,8 @@ async function list(){
   return recs.sort((a, b) => { const x = key(a), y = key(b); return x[0] - y[0] || (x[1] < y[1] ? -1 : x[1] > y[1] ? 1 : 0) || x[2] - y[2] || num(a.at) - num(b.at); });
 }
 async function get(id){ if (!validId(id) || !my()) return null; try { return await my().get(TYPE, fileId(id)); } catch { return null; } }
-// Take a title in: a new record when she has none for it; one she already has is never rewritten (unless it was one
-// this build does not draw for want of a code: then the code she brings now is written in, as the next revision).
+
+
 async function take(id, got, proof){
   const have = await get(id);
   if (have && look(have).drawn) return { ok: true, fresh: false, record: have, honor: id };
@@ -206,8 +206,8 @@ async function take(id, got, proof){
   say('honor', { honor: id, got, fresh: true });
   return { ok: true, fresh: true, record: out.record, honor: id };
 }
-// A code she typed or a picture held → { ok: true, fresh, record, honor } or { ok: false, why }: `empty` (nothing typed),
-// `unknown` (no title has this code), `store` (her store could not keep it). opts.got: 'typed' (default) or 'picture'.
+
+
 async function redeem(code, opts = {}){
   if (typeof code !== 'string') return { ok: false, why: 'empty' };
   const c = tidy(code);
@@ -221,15 +221,15 @@ async function redeem(code, opts = {}){
   return take(g.honor, opts.got === 'picture' ? 'picture' : 'typed', { kind: 'code', code: pretty });
 }
 
-// --- a picture: the QR code read from the saved 称号卡, offline ------------------------------------------------
-// The browser's own BarcodeDetector first, where it has one; when what it finds is no title's code (another QR code in the
-// picture), the reader the page gives too (useReader: app/honor.js, Modu's own QR reader). Neither sends anything anywhere.
-// A picture over MAX_PIXELS (by its own header: PNG, JPEG, GIF, WebP, BMP) is refused before it is decoded; one whose size
-// cannot be read from its header is decoded only when it is at most MAX_UNKNOWN_BYTES.
+
+
+
+
+
 const MAX_PIXELS = 40e6, MAX_UNKNOWN_BYTES = 8e6, MAX_SIDE = 1600;
 let reader = null;
 function useReader(fn){ reader = typeof fn === 'function' ? fn : null; }
-// → { w, h } from a picture's first bytes, or null when the header is not one of the five
+
 async function dims(file){
   let b;
   try { b = new Uint8Array(await file.slice(0, 262144).arrayBuffer()); } catch { return null; }
@@ -257,7 +257,7 @@ async function dims(file){
   } catch {}
   return null;
 }
-// → why a picture is refused before it is decoded ('too-big'), or ''
+
 async function tooBig(file){
   const d = await dims(file);
   if (d) return !(d.w > 0 && d.h > 0) || d.w * d.h > MAX_PIXELS ? 'too-big' : '';
@@ -267,7 +267,7 @@ async function pixels(file, max){
   if (typeof createImageBitmap !== 'function') return null;
   const d = await dims(file);
   let bmp = null;
-  if (d && Math.max(d.w, d.h) > max){   // decoded straight to the smaller size where the browser can
+  if (d && Math.max(d.w, d.h) > max){   
     const k = max / Math.max(d.w, d.h);
     try { bmp = await createImageBitmap(file, { resizeWidth: Math.max(1, Math.round(d.w * k)), resizeHeight: Math.max(1, Math.round(d.h * k)), resizeQuality: 'medium' }); } catch { bmp = null; }
   }
@@ -289,14 +289,14 @@ async function detected(file){
 async function ownRead(file){
   const out = [];
   if (!reader) return out;
-  const img = await pixels(file, MAX_SIDE);   // a file the browser cannot open as a picture throws here: fromPicture says `picture`
+  const img = await pixels(file, MAX_SIDE);   
   if (!img) return out;
   let t = null; try { t = await reader(img); } catch { t = null; }
   for (const x of Array.isArray(t) ? t : [t]) if (typeof x === 'string' && x && !out.includes(x)) out.push(x);
   return out;
 }
-// → the texts the picture's QR codes hold ([] when none was found): the browser's detector's and Modu's reader's.
-// opts.own: Modu's reader only. Throws { why: 'too-big' } for a picture over the limit.
+
+
 async function readPicture(file, opts = {}){
   const big = await tooBig(file);
   if (big) throw Object.assign(new Error(big), { why: big });
@@ -304,8 +304,8 @@ async function readPicture(file, opts = {}){
   for (const t of await ownRead(file)) if (!found.includes(t)) found.push(t);
   return found;
 }
-// A picture she picked → as redeem, plus why `picture` (not a picture this browser can open), `too-big` (over the limit),
-// `no-code` (no QR code in it), `no-reader` (this build has no way to read one: she can type the code).
+
+
 async function fromPicture(file, opts = {}){
   if (!file || typeof file !== 'object' || typeof file.slice !== 'function') return { ok: false, why: 'picture' };
   if (!reader && typeof globalThis.BarcodeDetector !== 'function') return { ok: false, why: 'no-reader' };
@@ -320,9 +320,9 @@ async function fromPicture(file, opts = {}){
   return last || { ok: false, why: 'no-code' };
 }
 
-// --- the one beside her name ------------------------------------------------------------------------------
-// Which of her titles sits beside her name: one record in her store, honor-shown/me { honor }, which she picks in 我的称号
-// . With none picked, or the one picked gone, it is the first she has in list() order. '' hides it.
+
+
+
 const SHOWN = ['honor-shown', 'me'];
 async function shown(){
   let all = []; try { all = (await list()).filter(r => look(r).drawn); } catch { all = []; }
@@ -345,7 +345,7 @@ M.honors = Object.freeze({
   look, draw,
   list, get, redeem, fromPicture, readPicture, useReader, get canRead(){ return !!reader || typeof globalThis.BarcodeDetector === 'function'; },
   shown, show,
-  // her titles changed: f('honor', { honor, got, fresh }) after a title is taken in, f('honor', { shown }) after a pick
+  
   on(f){ listeners.add(f); return () => listeners.delete(f); },
 });
 })(globalThis.ModuCore);

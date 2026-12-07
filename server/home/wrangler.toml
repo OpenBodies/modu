@@ -1,20 +1,20 @@
-# Her own home server as a Cloudflare Worker (home 0.1). A template: nothing here is deployed by Modu.
-# Secrets are never written in this file; set them with `wrangler secret put` (README.md).
+
+
 name = "modu-home"
 main = "worker.js"
 compatibility_date = "2026-11-01"
 
-# her data: the wake copies and the encrypted copies of her data
-# make it with `wrangler kv namespace create HOME`, then put its id here
+
+
 [[kv_namespaces]]
 binding = "HOME"
 id = "put-the-id-here"
 
-# one wake round every five minutes
+
 [triggers]
 crons = ["*/5 * * * *"]
 
 [vars]
-# MODU_ROUTES = "relay,wake,copy"
-# MODU_NAME = "我的小服务器"
-# MODU_ORIGIN = "https://her-modu-page.example"
+
+
+

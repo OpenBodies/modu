@@ -1,21 +1,21 @@
-// The home server on her own PC (home 0.1): the same routes as the Worker (routes.js), served by Node with nothing to
-// install. Her data is kept as files in one folder; her config is a JSON file read again on every request.
-//
-//   node server/home/node.mjs --config home-config.json --dir home-data [--port 8790] [--host 127.0.0.1]
-//
-// home-config.json holds what the Worker keeps as vars and secrets: { "MODU_TOKEN": "…", "MODU_MINDS": { … },
-// "MODU_ROUTES"?, "MODU_NAME"?, "MODU_ORIGIN"? } (README.md). It listens on 127.0.0.1 only unless told otherwise: a page
-// served over https reaches it only through an https tunnel in front of it (README.md, "On her own PC").
-//
-// As a module: serve({ port, host, dir, config, now?, fetch?, log?, every?, before? }) → Promise<{ url, tick, close }>.
-// before(request) may answer a request first (a host's own routes beside Modu's); every: ms between wake rounds (0: none).
+
+
+
+
+
+
+
+
+
+
+
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { handle, tick, tokenOk, COPY_MAX } from './routes.js';
 
-// a folder as the KV store the routes use: one file per key
+
 export function fileKV(dir){
   fs.mkdirSync(dir, { recursive: true });
   const file = key => path.join(dir, encodeURIComponent(key));
@@ -41,8 +41,8 @@ export async function serve(o = {}){
   const ctx = { now: o.now, fetch: o.fetch, log: o.log };
   const server = http.createServer(async (req, res) => {
     try {
-      // a request without her token (none, or a wrong one), or bigger than any route takes, is refused before its body
-      // is read
+      
+      
       const no = (status, code) => { res.writeHead(status, { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*' }); res.end(JSON.stringify({ v: 1, error: { code, message: code, retry: false } })); };
       if (String(req.url || '').startsWith('/modu/') && req.method !== 'OPTIONS' && !tokenOk(req.headers.authorization, env())){ req.resume(); return no(401, 'auth'); }
       const chunks = []; let size = 0;

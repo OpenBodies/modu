@@ -1,4 +1,4 @@
-/* 信箱: only inside its own screen, only skin tokens */
+ 
 #s-app-mail .a-mail-body{flex:1;min-height:0;display:flex;flex-direction:column;background:var(--m-page,var(--m-soft))}
 #s-app-mail .a-mail-body .mem{flex:1}
 #s-app-mail .a-mail-card{display:flex;flex-direction:column;gap:4px;border-left:3px solid transparent}
@@ -23,6 +23,6 @@
   background-image:repeating-linear-gradient(to bottom,transparent 0,transparent 29px,var(--m-line) 29px,var(--m-line) 30px);background-position:0 6px}
 #s-app-mail .a-mail-paper::placeholder{color:var(--m-muted)}
 #s-app-mail .a-mail-actions{padding:0 14px 18px;flex:0 0 auto}
-/* 寄出 clear of the iPhone home indicator */
+ 
 @media (max-width:500px){ #s-app-mail .a-mail-actions{padding-bottom:max(18px,env(safe-area-inset-bottom,0px))} }
 @media (prefers-reduced-motion:reduce){ #s-app-mail .a-mail-dot{animation:none} }

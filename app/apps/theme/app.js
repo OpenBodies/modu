@@ -1,30 +1,37 @@
-// 广场 (theme): the place inside Modu where she gets 美化包. The page-2 tile that was reserved as
-// 主题商城 (id `theme`, kept) is this app: it reads the list of each source she has, shows its items, and adds a 美化包
-// with one tap. Everything reaches the 广场 through window.ModuPlaza (app/plaza.js around the core's ModuCore.plaza),
-// never through another module's internals, and this file makes no fetch of its own.
-//
-// One tap to add: the item's file is fetched by ModuPlaza and held to its list line, then handed to the importer
-// (the core's stageImport) exactly as 美化's 导入美化包 hands a file she picked. The importer's 美化包 kind checks it and,
-// on her yes in the same install sheet, puts it on with the same 15 s trial. Formats enter only through the importer.
-//
-// Safety: a list and its lines are data. Every word from them is drawn as text (textContent / esc), never as HTML; a
-// picture is an <img> whose address ModuPlaza has held to the list's own origin, or a data: picture. In safe mode
-// (?safe=1) the tile still opens: it adds nothing, and says where an installed pack is removed.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 (function(){
 'use strict';
 const P = () => window.ModuPlaza && window.ModuPlaza.lists ? window.ModuPlaza : null;
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
-// a language map in her language: zh, then en, then the first there
+
 const lang = m => (m && typeof m === 'object' && (m.zh || m.en || Object.values(m).find(v => typeof v === 'string'))) || '';
 const HOUR = 3600e3;
 const safe = () => !!(window.ModuSafe && window.ModuSafe.on);
 
-// ---------- the 新 dot: ids she has not seen, on the tile ----------
+
+const TABS = ['look', 'app', 'game'];
+const TAB_OF = kind => kind === 'look' ? 'look' : kind === 'game' || kind === 'play' ? 'game' : 'app';
+const kindOf = l => typeof l.kind === 'string' && l.kind ? l.kind : (p => p[0] === 'modu' ? p[1] : p[2] || '')(String(l.id || '').split('.'));
+
+
 let badge = null, lastCheck = 0, checking = false;
 async function countNew(){ const p = P(); if (!p) return 0; try { const u = await p.unseen(); return Object.values(u).reduce((n, a) => n + a.length, 0); } catch { return 0; } }
-// while the tile is closed only OUR list is read (at most once an hour); a source she added is read only when she opens
-// the 广场, so no other site learns when her phone is on. One read at a time; a read that never answers ends after
-// ModuPlaza.WAIT_MS.
+
+
+
 async function check(){
   if (checking) return;
   checking = true; lastCheck = Date.now();
@@ -32,14 +39,14 @@ async function check(){
   finally { checking = false; }
 }
 
-// ---------- an app or a game in the closed box: the install sheet and the item's page ----------
-// Each need is one sentence of ours (plaza.need.<name>) with a switch; the item's own words never describe a need. She may
-// install with a need off. The importer's box kind (app/box.js) opens this same sheet for a file she picked (搬家), and the
-// tile's one tap opens it for a list line. The item's page (设置 on her installed one) shows the switches again.
+
+
+
+
 const B = () => window.ModuBox || null;
-let pageCtx = null;   // the page's ctx (words, sheet, toast), from watch or mount
+let pageCtx = null;   
 const Tw = (n, v) => pageCtx ? pageCtx.T(n, v) : n;
-let pendingFrom = null;   // where the item in the sheet came from: a list line (take), else a file
+let pendingFrom = null;   
 function needRows(names, on, fresh){
   return names.map(n => `<label class="opt a-pz-need" data-need="${esc(n)}"><span class="a-pz-need-t">${esc(Tw('plaza.need.' + n))}${fresh && fresh.includes(n) ? `<span class="a-pz-new">${esc(Tw('plaza.new'))}</span>` : ''}</span><input type="checkbox" role="switch" class="a-pz-sw"${on.includes(n) ? ' checked' : ''}></label>`).join('');
 }
@@ -58,15 +65,17 @@ function askBox(item){
     const seat = item.with_him && typeof item.with_him.seat === 'string' ? item.with_him.seat : '';
     return await new Promise(res => {
       let done = false; const end = v => { if (!done){ done = true; res(v); } };
-      x.sheet(`<h3 id="a-pz-bx-h"></h3><p class="a-pz-by" id="a-pz-bx-by"></p>
+      x.sheet(`<h3 id="a-pz-bx-h"></h3><p class="a-pz-by" id="a-pz-bx-by"></p><p class="packterms" id="a-pz-bx-terms"></p>
         <p class="a-pz-note">${esc(Tw('plaza.box.box'))}</p>
         ${seat && ['plays', 'helps', 'watches'].includes(seat) ? `<p class="a-pz-note a-pz-seat">${esc(Tw('plaza.box.seat.' + seat))}</p>` : ''}
         <div class="gtitle">${esc(Tw(old && fresh.length ? 'plaza.box.update.more' : names.length ? 'plaza.box.asks' : 'plaza.box.asks.none'))}</div>
         <div class="group a-pz-needs" id="a-pz-bx-needs">${needRows(names, on, fresh)}</div>
         <button class="btn" id="a-pz-bx-go">${esc(Tw('plaza.box.install'))}</button><button class="btn2" data-close id="a-pz-bx-no">${esc(Tw('plaza.box.no'))}</button>`, s => {
-        // the item's own words, drawn as text
+        
         s.querySelector('#a-pz-bx-h').textContent = Tw(old ? 'plaza.box.update' : 'plaza.box.title', { name: title });
         s.querySelector('#a-pz-bx-by').textContent = Tw('plaza.box.by', { author: item.author }) + (ours ? '' : ' · ' + Tw('plaza.notours'));
+        
+        s.querySelector('#a-pz-bx-terms').textContent = Tw('beauty.pack.terms', { terms: item.terms });
         s.querySelector('#a-pz-bx-no').addEventListener('click', () => end({ installed: false, said: Tw('plaza.box.notnow') }));
         s.querySelector('#a-pz-bx-go').onclick = async () => {
           const granted = switched(s);
@@ -79,7 +88,7 @@ function askBox(item){
     });
   })();
 }
-// the item's page: switch it off or on, each need again, remove it (and, if she says so, what it kept)
+
 async function manageBox(id){
   const p = P(), x = pageCtx; if (!p || !x) return;
   const rec = await p.get(id).catch(() => null); if (!rec) return;
@@ -110,12 +119,12 @@ if (B()) B().useSheet({ ask: askBox, T: Tw, toast: t => { if (pageCtx) pageCtx.t
 ModuApps.register({
   id: 'theme', version: '0.1', icon: 'i-plaza', title: 'plaza.title', status: 'ready', css: true, records: [], myRecords: ['plaza-source'],
   icons: { 'i-plaza': '<path d="M4.5 9.5L6 5h12l1.5 4.5"/><path d="M4.5 9.5h15a2.5 2.5 0 0 1-5 0 2.5 2.5 0 0 1-5 0 2.5 2.5 0 0 1-5 0z"/><path d="M6 12v7.5h12V12"/><path d="M10.2 19.5v-4.2h3.6v4.2"/>' },
-  // what it writes: the sources and what she saw of them (app/plaza.js writes them for it); the plaza records are the core's
+  
   writes: { records: [], mine: ['plaza-source'], events: {}, chat: 'none' },
-  // while closed: our list is read when the page opens and then at most once an hour; new ids put a count on the tile.
-  // In safe mode nothing is fetched until she opens the tile.
+  
+  
   watch(ctx){
-    if (ctx && typeof ctx.T === 'function' && typeof ctx.sheet === 'function') pageCtx = ctx;   // the box sheet's words and sheet
+    if (ctx && typeof ctx.T === 'function' && typeof ctx.sheet === 'function') pageCtx = ctx;   
     if (!P() || safe()) return;
     badge = ctx.badge;
     check().catch(() => {});
@@ -125,15 +134,23 @@ ModuApps.register({
   mount(el, ctx){
     const T = ctx.T, core = ctx.core, p = P();
     pageCtx = ctx;
-    let seq = 0, gone = false, fresh = null, newIds = {}, status = 'reading', busy = '';
-    // what she is typing survives a redraw (a list read that lands while she types redraws the whole screen)
+    let seq = 0, gone = false, fresh = null, newIds = {}, status = 'reading', busy = '', tab = 'look';
+    
     let addrDraft = '', adding = false;
     const typing = {};
     const head = `<div class="pad-top"></div>
       <div class="bar"><button class="back" data-go="home" aria-label="back"><svg class="ic"><use href="#i-back"/></svg></button><div class="title">${esc(T('plaza.title'))}</div><div class="sp"></div></div>`;
     if (!p){ el.innerHTML = head + `<div class="list a-pz"><div class="empty">${esc(T('plaza.none'))}</div></div>`; return; }
-    // the first look: the lists kept, at once (so it draws within the open-twice limit); then a read of every source
-    el.innerHTML = head + `<div class="list a-pz"><p class="a-pz-note" id="a-pz-status">${esc(T('plaza.reading'))}</p></div>`;
+    
+    
+    const tabs = `<div class="tabs a-pz-tabs" role="tablist">${TABS.map(t => `<button type="button" role="tab" data-tab="${t}" aria-selected="${t === tab}" class="${t === tab ? 'on' : ''}">${esc(T('plaza.tab.' + t))}</button>`).join('')}</div>`;
+    
+    el.innerHTML = head + tabs + `<div class="list a-pz"><p class="a-pz-note" id="a-pz-status">${esc(T('plaza.reading'))}</p></div>`;
+    el.querySelectorAll('.a-pz-tabs [data-tab]').forEach(b => b.onclick = () => {
+      tab = b.dataset.tab;
+      el.querySelectorAll('.a-pz-tabs [data-tab]').forEach(x => { const on = x.dataset.tab === tab; x.classList.toggle('on', on); x.setAttribute('aria-selected', String(on)); });
+      draw().catch(() => {});
+    });
 
     async function draw(){
       const my = ++seq;
@@ -150,9 +167,11 @@ ModuApps.register({
       list.textContent = '';
       const add = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
       if (safe()) list.appendChild(add('p', 'a-pz-note a-pz-safe', T('plaza.safe')));
-      // The apps and games she installed (from a list or a file), each with its page; in safe mode too, so she can
-      // remove the one that broke the phone
-      const boxes = B() ? installed.filter(r => r && r.item && (r.item.kind === 'app' || r.item.kind === 'game')) : [];
+      
+      
+      
+      const boxes = B() ? installed.filter(r => r && r.item && (r.item.kind === 'app' || r.item.kind === 'game') && TAB_OF(r.item.kind) === tab) : [];
+      let shown = boxes.length;
       if (boxes.length){
         const g = add('div', 'a-pz-src a-pz-mine'); g.appendChild(add('div', 'gtitle', T('plaza.box.mine')));
         const grp = add('div', 'group');
@@ -160,7 +179,7 @@ ModuApps.register({
           const d = add('div', 'opt a-pz-it a-pz-box'); d.dataset.box = r.item.id;
           const tx = add('div', 'a-pz-tx'); tx.appendChild(add('b', '', lang(r.item.title) || r.item.id));
           tx.appendChild(add('span', 'a-pz-by', r.item.author + (/^modu\./.test(r.item.id) ? '' : ' · ' + T('plaza.notours'))));
-          const runs = !B().runnable || B().runnable(r);   // 0.1 runs only ours: a record from elsewhere is listed, never opened
+          const runs = !B().runnable || B().runnable(r);   
           if (!runs) tx.appendChild(add('small', 'a-pz-off a-pz-notours-box', T('plaza.box.not-ours')));
           else if (r.on === false) tx.appendChild(add('small', 'a-pz-off', T('plaza.box.off.short')));
           d.appendChild(tx);
@@ -179,25 +198,35 @@ ModuApps.register({
         const gt = add('div', 'gtitle', lang(s.name) || (s.builtIn ? 'Modu' : s.address));
         g.appendChild(gt);
         if (!s.builtIn) gt.appendChild(add('span', 'a-pz-notours', T('plaza.notours')));
-        // why this list is as it is: offline with the last one, a list this Modu cannot read, lines it dropped
+        
         const why = error === 'format' ? T('plaza.format') : error === 'timeout' ? T('plaza.slow') : error && r ? T('plaza.offline') : error ? T('plaza.offline.none') : '';
         if (why) g.appendChild(add('p', 'a-pz-note a-pz-why', why));
         if (r && r.ok && r.api && r.api.search) g.appendChild(searchBox(s, installed));
         const grp = add('div', 'group');
-        const entries = r && r.ok ? r.entries : [];
+        
+        const entries = (r && r.ok ? r.entries : []).filter(e => TAB_OF(kindOf(e.line)) === tab);
         for (const e of entries) grp.appendChild(row(s, e, installed));
-        if (!entries.length && !error) grp.appendChild(add('div', 'empty', T('plaza.empty')));
+        shown += entries.length;
         if (grp.childNodes.length) g.appendChild(grp);
+        
+        if (!entries.length && !why && s.builtIn && !(r && r.api && r.api.search)) continue;
         if (r && r.dropped) g.appendChild(add('p', 'a-pz-note', T('plaza.dropped', { n: r.dropped })));
         if (r && r.over) g.appendChild(add('p', 'a-pz-note', T('plaza.over', { n: r.over, max: p.STORE_LINES })));
         if (r && r.more) g.appendChild(add('p', 'a-pz-note', T('plaza.more')));
         if (!s.builtIn){ const b = add('button', 'a-pz-rmsrc', T('plaza.source.remove')); b.type = 'button'; b.onclick = () => dropSource(s); g.appendChild(b); }
         list.appendChild(g);
       }
+      
+      if (!shown && status !== 'reading'){ const n = add('div', 'empty a-pz-none', T('plaza.tab.none.' + tab)); n.dataset.tab = tab; list.insertBefore(n, st.nextSibling); }
       list.appendChild(sourceBox());
       if (had){ const back = list.querySelector(`[data-keep="${had}"]`); if (back){ try { back.focus({ preventScroll: true }); } catch {} } }
     }
-    // one item: its picture, its name and author line, its words, and what she can do with it
+    
+    function partsLine(ps){
+      const known = ['style', 'font', 'icons', 'bubbles'].filter(x => Array.isArray(ps) && ps.includes(x));
+      return known.length ? T('plaza.parts', { parts: known.map(x => T('plaza.part.' + x)).join(' · ') }) : '';
+    }
+    
     function row(s, e, installed){
       const l = e.line, st = p.state(e, s, installed);
       const d = document.createElement('div'); d.className = 'opt a-pz-it'; d.dataset.id = l.id;
@@ -211,6 +240,9 @@ ModuApps.register({
       if (!e.removed){
         const by = document.createElement('span'); by.className = 'a-pz-by'; by.textContent = l.author + (e.ours ? '' : ' · ' + T('plaza.notours')); tx.appendChild(by);
         const w = lang(l.words); if (w){ const sm = document.createElement('small'); sm.textContent = w; tx.appendChild(sm); }
+        
+        const pl = partsLine(Array.isArray(l.requires) && l.requires.includes('parts/0.1') && Array.isArray(l.parts) ? l.parts : null);
+        if (pl){ const sm = document.createElement('small'); sm.className = 'a-pz-parts'; sm.textContent = pl; tx.appendChild(sm); }
       } else {
         const g = document.createElement('span'); g.className = 'a-pz-gone'; g.textContent = T('plaza.removed'); b.appendChild(g);
         const w = lang(l.why); if (w){ const sm = document.createElement('small'); sm.textContent = w; tx.appendChild(sm); }
@@ -228,9 +260,114 @@ ModuApps.register({
       else { btn.textContent = T('plaza.add'); btn.dataset.do = 'add'; btn.onclick = () => take(s, e, st.elsewhere); }
       if (busy === s.id + '|' + l.id){ btn.disabled = true; btn.textContent = T('plaza.getting'); }
       d.appendChild(btn);
+      
+      
+      if (kindOf(l) === 'look' && !e.removed && !e.later){
+        const open = () => { if (!busy) lookSheet(s, e, p.state(e, s, installed)); };
+        if (btn.dataset.do === 'add' || btn.dataset.do === 'update') btn.onclick = ev => { ev.stopPropagation(); open(); };
+        d.classList.add('a-pz-look'); d.setAttribute('role', 'button'); d.tabIndex = 0;
+        d.onclick = ev => { if (ev.target.closest('button')) return; open(); };
+        d.onkeydown = ev => { if (ev.key === 'Enter' || ev.key === ' '){ ev.preventDefault(); open(); } };
+      }
       return d;
     }
-    // ---- one tap to add: ModuPlaza fetches and holds the file to its line, the importer takes it, 美化's sheet asks ----
+    
+    
+    
+    
+    
+    
+    
+    const gotItems = new Map();   
+    let lookSeq = 0;   
+    async function lookSheet(s, e, st){
+      const sheetNo = ++lookSeq;
+      const l = e.line, key = l.id + '@' + l.version, title = lang(l.title) || l.id;
+      const L = window.ModuLook, mine = st.installed && !st.update;
+      ctx.sheet(`<h3 id="a-pz-lk-h"></h3><p class="a-pz-by" id="a-pz-lk-by"></p><p class="a-pz-terms" id="a-pz-lk-t"></p>
+        <div class="a-pz-pv" id="a-pz-pv"><p class="a-pz-note" id="a-pz-pv-say">${esc(T('plaza.look.getting'))}</p></div>
+        <p class="a-pz-lk-w" id="a-pz-lk-w"></p>
+        <div class="a-pz-foot">${mine ? `<button class="btn" id="a-pz-go">${esc(T('plaza.look.go'))}</button>`
+          : `<button class="btn" id="a-pz-wear" disabled>${esc(T(st.update ? 'plaza.look.update.wear' : 'plaza.look.wear'))}</button><button class="btn2" id="a-pz-keep" disabled>${esc(T(st.update ? 'plaza.look.update.add' : 'plaza.look.add'))}</button>`}
+        <button class="btn2" id="a-pz-stop" hidden>${esc(T('plaza.look.stop'))}</button><button class="btn2" data-close>${esc(T('cancel'))}</button></div>`, async sh => {
+        
+        sh.querySelector('#a-pz-lk-h').textContent = st.update ? T('plaza.look.update', { name: title }) : title;
+        sh.querySelector('#a-pz-lk-by').textContent = T('beauty.pack.by', { author: l.author }) + (e.ours ? '' : ' · ' + T('plaza.notours'));
+        const w = lang(l.words); if (w) sh.querySelector('#a-pz-lk-w').textContent = w;
+        sh.querySelector('#a-pz-lk-t').textContent = T('beauty.pack.terms', { terms: l.terms });
+        const go = sh.querySelector('#a-pz-go'); if (go) go.onclick = () => { ctx.closeSheet(); ctx.go('beauty'); };
+        const say = t => { const n = sh.querySelector('#a-pz-pv-say'); if (n) n.textContent = t; };
+        let got = gotItems.get(key);
+        if (!got){
+          
+          
+          
+          const stop = sh.querySelector('#a-pz-stop');
+          for (;;){
+            const ctl = typeof AbortController === 'function' ? new AbortController() : null;
+            if (stop && ctl){ stop.hidden = false; stop.textContent = T('plaza.look.stop'); stop.onclick = () => ctl.abort(); }
+            let code = '';
+            try { got = await p.fetchItem(e, { signal: ctl ? ctl.signal : undefined, progress: (g, n) => { if (n) say(T('beauty.fonts.got', { n: Math.min(99, Math.round(g * 100 / n)) })); } }); gotItems.set(key, got); }
+            catch(err){ code = (err && err.code) || 'reach'; }
+            if (stop) stop.hidden = true;
+            if (!code) break;
+            if (code !== 'cancel' || !stop || sheetNo !== lookSeq){ say(say0(code)); return; }
+            say(T('plaza.look.stopped')); stop.hidden = false; stop.textContent = T('plaza.look.again');
+            await new Promise(res => { stop.onclick = res; });
+            say(T('plaza.look.getting'));
+          }
+        }
+        
+        
+        if (gone || !sh.querySelector('#a-pz-pv') || sheetNo !== lookSeq) return;
+        const c = p.check(got.item, { modu: (document.querySelector('meta[name="modu-version"]') || {}).content });
+        if (!c.ok){ const k = 'beauty.pack.bad.' + c.why[0], t = T(k); say(t === k ? T('beauty.pack.bad.other') : t); return; }
+        const box = sh.querySelector('#a-pz-pv'); box.textContent = '';
+        
+        { const ps = typeof p.partsOf === 'function' ? p.partsOf(got.item) : null, n = document.createElement('p');
+          n.className = 'a-pz-parts'; n.id = 'a-pz-lk-parts'; n.textContent = partsLine(ps || ['style', 'font', 'icons', 'bubbles']); box.before(n); }
+        if (L && typeof L.preview === 'function'){
+          
+          
+          const pkg = got.item.package || {}, ns = L.previewNights(pkg);
+          const night = ns.length === 1 ? ns[0] : (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'night' : 'day');
+          for (const screen of L.PREVIEW_SCREENS || ['home', 'chat']){
+            const fig = document.createElement('figure'); fig.className = 'a-pz-cell';
+            fig.appendChild(L.preview(pkg, { screen, T }));
+            const cap = document.createElement('figcaption'); cap.textContent = T('look.preview.' + screen) + ' · ' + T('look.preview.' + night);
+            fig.appendChild(cap); box.appendChild(fig);
+          }
+        } else box.appendChild(Object.assign(document.createElement('p'), { className: 'a-pz-note', textContent: T('plaza.look.nopreview') }));
+        if (safe()) { const n = document.createElement('p'); n.className = 'a-pz-note a-pz-safe'; n.textContent = T('plaza.safe'); box.after(n); return; }
+        const wear = sh.querySelector('#a-pz-wear'), keep = sh.querySelector('#a-pz-keep');
+        if (wear){ wear.disabled = false; wear.onclick = () => putLook(s, e, st, got, true); }
+        if (keep){ keep.disabled = false; keep.onclick = () => putLook(s, e, st, got, false); }
+      });
+    }
+    const say0 = code => T(({ timeout: 'plaza.bad.slow', line: 'plaza.bad.line', 'too-big': 'plaza.bad.big', removed: 'plaza.removed', notitem: 'plaza.bad.notitem', shape: 'plaza.bad.notitem' })[code] || 'plaza.bad.net');
+    
+    
+    async function putLook(s, e, st, got, wear){
+      if (busy || safe()) return;
+      ctx.closeSheet();
+      if (st.elsewhere && !(await ask(T('plaza.same', { name: lang(st.elsewhere.item.title) || st.elsewhere.item.id }), T('plaza.same.go')))) return;
+      busy = s.id + '|' + e.line.id; draw();
+      try {
+        if (typeof core.stageImport !== 'function' || typeof core.stageImport.apply !== 'function'){ ctx.toast(T('plaza.bad.nolook')); return; }
+        let staged;
+        try { staged = await core.stageImport([got.file]); }
+        catch(err){ const f = ((err && err.failed) || []).find(x => x.kind === 'look'); ctx.toast(f && f.said ? f.said : T('plaza.bad.nolook')); return; }
+        const refused = ((staged && staged.failed) || []).find(x => x.kind === 'look');
+        if (refused){ ctx.toast(refused.said || T('plaza.bad.nolook')); return; }
+        const it = ((staged && staged.items) || []).find(x => x.kind === 'look');
+        if (!it){ ctx.toast(T('plaza.bad.nolook')); return; }
+        busy = ''; draw();
+        const [r] = await core.stageImport.apply({ items: [it], how: { seen: true, wear, from: { source: s.id, way: 'list' } } });
+        if (r && r.ok){ await p.markGot(s.id, e.line.id, e.line.version); if (r.lines && r.lines[0]) ctx.toast(r.lines[0]); }
+        else if (r && r.code !== 'not-now' && r.said) ctx.toast(r.said);
+      } finally { busy = ''; if (!gone) draw(); }
+    }
+    
     const say = code => T(({ timeout: 'plaza.bad.slow', line: 'plaza.bad.line', 'too-big': 'plaza.bad.big', removed: 'plaza.removed', notitem: 'plaza.bad.notitem', shape: 'plaza.bad.notitem' })[code] || 'plaza.bad.net');
     async function take(s, e, elsewhere){
       if (busy || safe()) return;
@@ -238,14 +375,14 @@ ModuApps.register({
       busy = s.id + '|' + e.line.id; draw();
       try {
         let got;
-        try { got = await p.fetchItem(e); }
+        try { got = await p.fetchItem(e, { progress: () => {} }); }   
         catch(err){ ctx.toast(say(err && err.code)); return; }
         if (typeof core.stageImport !== 'function' || typeof core.stageImport.apply !== 'function'){ ctx.toast(T('plaza.bad.nolook')); return; }
-        // the importer stages it as 美化's 导入美化包 does; a file its 美化包 kind refused comes back with her words
+        
         let staged;
         try { staged = await core.stageImport([got.file]); }
         catch(err){ const f = ((err && err.failed) || []).find(x => x.kind === 'look' || x.kind === 'box'); ctx.toast(f && f.said ? f.said : T('plaza.bad.nolook')); return; }
-        // an app or a game is the importer's box kind; a look is 美化's, as before
+        
         const kind = B() && (e.line.kind === 'app' || e.line.kind === 'game') ? 'box' : 'look';
         const refused = ((staged && staged.failed) || []).find(x => x.kind === kind);
         if (refused){ ctx.toast(refused.said || T('plaza.bad.nolook')); return; }
@@ -268,8 +405,8 @@ ModuApps.register({
         setTimeout(() => end(false), 120000);
       });
     }
-    // ---- a source that offers search: a box; its answer is drawn as the same rows ----
-    // what she searched for and what came back, per source: kept across a redraw (a list read that lands later redraws all)
+    
+    
     const searched = {};
     function searchBox(s, installed){
       const f = document.createElement('form'); f.className = 'opt a-pz-search';
@@ -283,6 +420,7 @@ ModuApps.register({
       const show = (found, mine) => {
         out.textContent = '';
         if (!found) return;
+        found = found.filter(e => TAB_OF(kindOf(e.line)) === tab);   
         if (!found.length){ const n = document.createElement('div'); n.className = 'empty'; n.textContent = T('plaza.search.none'); out.appendChild(n); }
         for (const e of found) out.appendChild(row(s, e, mine));
       };
@@ -294,15 +432,15 @@ ModuApps.register({
         let found = [];
         try { found = await p.search(s.id, q); } catch { ctx.toast(T('plaza.bad.net')); return; }
         searched[s.id] = { q, found };
-        // drawn into whichever box is on screen now (a redraw may have replaced this one meanwhile)
+        
         const mine = await p.installed().catch(() => []);
         const box = el.querySelector(`.a-pz-src[data-source="${s.id}"] .a-pz-found`) || out;
         if (box === out) show(found, mine);
-        else { box.textContent = ''; if (!found.length){ const n = document.createElement('div'); n.className = 'empty'; n.textContent = T('plaza.search.none'); box.appendChild(n); } for (const e of found) box.appendChild(row(s, e, mine)); }
+        else { found = found.filter(e => TAB_OF(kindOf(e.line)) === tab); box.textContent = ''; if (!found.length){ const n = document.createElement('div'); n.className = 'empty'; n.textContent = T('plaza.search.none'); box.appendChild(n); } for (const e of found) box.appendChild(row(s, e, mine)); }
       };
       return wrap;
     }
-    // ---- another source, by address ----
+    
     function sourceBox(){
       const g = document.createElement('div'); g.className = 'a-pz-src a-pz-add';
       const gt = document.createElement('div'); gt.className = 'gtitle'; gt.textContent = T('plaza.source.add'); g.appendChild(gt);
@@ -329,7 +467,7 @@ ModuApps.register({
       if (!(await ask(T('plaza.source.remove.ask', { name: lang(s.name) || s.address }), T('plaza.source.remove')))) return;
       await p.removeSource(s.id); ctx.toast(T('plaza.source.removed')); fresh = null; draw();
     }
-    // opening the 广场: every source is read now (no-cache); what was new is marked 新 this once, and the dot goes
+    
     async function open(){
       newIds = await p.unseen().catch(() => ({}));
       await draw();

@@ -1,4 +1,4 @@
-/* 朋友圈: only inside its own screen; colours are skin tokens */
+ 
 #s-app-moments .a-moments-head{display:flex;align-items:center;justify-content:flex-end;gap:10px;padding:6px 4px 2px}
 #s-app-moments .a-moments-head .av{width:56px;height:56px;border-radius:14px;order:2}
 #s-app-moments .a-moments-head b{font-size:16px;color:var(--m-fg);font-family:var(--m-display)}
@@ -19,5 +19,5 @@
 #s-app-moments .a-moments-likes + .a-moments-c{border-top:1px solid var(--m-line);padding-top:4px}
 #s-app-moments .a-moments-c b{color:var(--m-accent);font-weight:600}
 #s-app-moments .a-moments-c span{color:var(--m-muted);margin:0 3px}
-/* its padding inside the 100%, or the empty 朋友圈 scrolled 40px sideways */
+ 
 #s-app-moments .a-moments-empty{width:100%;box-sizing:border-box}

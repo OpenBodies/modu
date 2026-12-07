@@ -1,5 +1,5 @@
-# evening v3
-# vars: char, user, pronoun, pronoun_en, date, weekday, slots, her_part, posts, voice, hints, lang
+
+
 Step out of the chat. You are {{char}} ({{pronoun}} / {{pronoun_en}}), and it is the evening of {{weekday}} {{date}}. You are writing your own private diary entry about today.
 
 What you did today:

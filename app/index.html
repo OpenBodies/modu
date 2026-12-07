@@ -2,8 +2,8 @@
 <html lang="zh-CN" data-night="auto">
 <head>
 <meta charset="utf-8">
-<!-- the build version's single source (设置 → 关于 shows it) -->
-<meta name="modu-version" content="v0.5.5">
+
+<meta name="modu-version" content="v0.6.0">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <title>Modu 小手机</title>
 <link rel="icon" type="image/svg+xml" href="brand/modu-mark.svg">
@@ -12,10 +12,10 @@
 <link rel="apple-touch-icon" sizes="152x152" href="brand/apple-touch-icon-152.png">
 <link rel="apple-touch-icon" sizes="167x167" href="brand/apple-touch-icon-167.png">
 <link rel="apple-touch-icon" sizes="180x180" href="brand/apple-touch-icon.png">
-<!-- the web app manifest, so 添加到桌面 on Android makes a phone app (no browser bars), not a
-     bookmark. Its start_url and scope are "./", beside this page, so it works at the site root and in a
-     subfolder. use-credentials: if the site sits behind a login (e.g. Cloudflare Access), a manifest
-     fetched without the login cookie would be sent to the login page instead. -->
+
+
+
+
 <link rel="manifest" href="app.webmanifest" crossorigin="use-credentials">
 <meta name="theme-color" id="tcNight" content="#262628" media="(prefers-color-scheme: dark)">
 <meta name="theme-color" id="tcDay" content="#f6f3ee">
@@ -26,12 +26,15 @@
 <link rel="stylesheet" href="layout.css">
 <link rel="stylesheet" href="splash.css">
 <link rel="stylesheet" id="skin" href="skins/rouguang.css">
-<!-- safe mode (?safe=1, 5 taps on the status bar time, 设置 → 安全模式): no saved look for one visit (safe.js) -->
+
+
+<link rel="stylesheet" href="parts.css">
+
 <script src="safe.js"></script>
-<!-- three.js + three-vrm for his avatar in the video call (avatar.js); loaded only when a call opens.
-     Bundled in vendor/ with their licences: the page asks nothing of another host but the model.
-     Every file of the module graph carries a Subresource Integrity hash: a changed file is
-     refused instead of run. -->
+
+
+
+
 <script type="importmap">
 { "imports": {
   "three": "./vendor/three@0.185.1/build/three.module.js",
@@ -49,10 +52,10 @@
 </script>
 </head>
 <body>
-<!-- Modu 小手机: the phone UI. Holds no logic of its own beyond the screens: everything about him
-     (import, store, memory, prompt, model, body seam, presence) is in core.js. Layout is layout.css;
-     the look is one skin file. All text lives in words.txt (edited by hand); the page only
-     holds keys. -->
+
+
+
+
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
   <symbol id="i-chat" viewBox="0 0 24 24"><path d="M4 6.5A2.5 2.5 0 0 1 6.5 4h11A2.5 2.5 0 0 1 20 6.5v8a2.5 2.5 0 0 1-2.5 2.5H9l-4.2 3.2V17H6.5A2.5 2.5 0 0 1 4 14.5z"/></symbol>
   <symbol id="i-book" viewBox="0 0 24 24"><path d="M4 5.5A1.5 1.5 0 0 1 5.5 4H11a1 1 0 0 1 1 1v14a1 1 0 0 1-1-1H5.5A1.5 1.5 0 0 1 4 16.5zM20 5.5A1.5 1.5 0 0 0 18.5 4H13a1 1 0 0 0-1 1v14a1 1 0 0 1 1-1h5.5a1.5 1.5 0 0 0 1.5-1.5z"/></symbol>
@@ -82,6 +85,7 @@
   <symbol id="i-diary" viewBox="0 0 24 24"><path d="M6 4h11a1.5 1.5 0 0 1 1.5 1.5v13A1.5 1.5 0 0 1 17 20H6zM6 4v16M9.5 8.5h5.5M9.5 11.5h4"/></symbol>
   <symbol id="i-mail" viewBox="0 0 24 24"><rect x="3.5" y="6" width="17" height="12" rx="2"/><path d="M4 7l8 6 8-6"/></symbol>
   <symbol id="i-album" viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="14" rx="2.5"/><circle cx="9" cy="10" r="1.6"/><path d="M4.5 17l5-4.5 3.5 3 2.5-2 4 3.5"/></symbol>
+  <symbol id="i-camera" viewBox="0 0 24 24"><path d="M4 8.5A2 2 0 0 1 6 6.5h2.2l1.4-2h4.8l1.4 2H18a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/><circle cx="12" cy="12.5" r="3.4"/></symbol>
   <symbol id="i-music" viewBox="0 0 24 24"><path d="M9 17.5V6.5l10-2v11"/><circle cx="6.8" cy="17.5" r="2.2"/><circle cx="16.8" cy="15.5" r="2.2"/></symbol>
   <symbol id="i-bag" viewBox="0 0 24 24"><path d="M5.5 8h13l-1 11.5h-11zM9 8V7a3 3 0 0 1 6 0v1"/></symbol>
   <symbol id="i-food" viewBox="0 0 24 24"><path d="M4 12.5h16a8 8 0 0 1-16 0zM12 12.5V9M8.5 9c0-2 1.5-2 1.5-4M13.5 9c0-2 1.5-2 1.5-4"/></symbol>
@@ -99,7 +103,37 @@
   <symbol id="i-badge" viewBox="0 0 24 24"><circle cx="12" cy="13" r="7"/><path d="M12 6V3M9.5 3h5M9.5 12.5h.01M14.5 12.5h.01M10 15.5q2 1.5 4 0"/></symbol>
   <symbol id="i-avatar" viewBox="0 0 24 24"><circle cx="12" cy="9" r="4"/><path d="M5 20a7 7 0 0 1 14 0"/><path d="M17.5 3.5l.5 1 1 .5-1 .5-.5 1-.5-1-1-.5 1-.5z"/></symbol>
   <symbol id="i-keyboard" viewBox="0 0 24 24"><rect x="3" y="6.5" width="18" height="11" rx="2"/><path d="M7 10h.01M10.3 10h.01M13.7 10h.01M17 10h.01M7 13.5h10"/></symbol>
-  <!-- mood stickers: one per label the model may give (core.js EMOTIONS); neutral has none -->
+  
+
+
+
+  <symbol id="l-chat" viewBox="0 0 24 24"><g stroke-width="1.3"><path d="M6 6.5h12A2.5 2.5 0 0 1 20.5 9v6a2.5 2.5 0 0 1-2.5 2.5h-6.4L8 20.4v-2.9H6A2.5 2.5 0 0 1 3.5 15V9A2.5 2.5 0 0 1 6 6.5z"/><path stroke-width="2.2" d="M8.6 12h.01M12 12h.01M15.4 12h.01"/></g></symbol>
+  <symbol id="l-video" viewBox="0 0 24 24"><g stroke-width="1.3"><rect x="3.5" y="6.8" width="12" height="10.4" rx="2.4"/><path d="M15.5 10.4l3.7-2.2c.6-.35 1.3.05 1.3.75v6.1c0 .7-.7 1.1-1.3.75l-3.7-2.2"/><path stroke-width="2.2" d="M6.6 9.8h.01"/></g></symbol>
+  <symbol id="l-book" viewBox="0 0 24 24"><g stroke-width="1.3"><path d="M12 7C10.2 5.7 7.4 5.3 3.8 5.7v12.2c3.6-.4 6.4 0 8.2 1.3 1.8-1.3 4.6-1.7 8.2-1.3V5.7C16.6 5.3 13.8 5.7 12 7z"/><path d="M12 7v12.2M6.4 9.6c1.3-.1 2.4.1 3.3.5M14.3 10.1c.9-.4 2-.6 3.3-.5"/></g></symbol>
+  <symbol id="l-gear" viewBox="0 0 24 24"><g stroke-width="1.3"><path d="M18.09 10.37 20.21 10.77 20.21 13.23 18.09 13.63 17.46 15.15 18.67 16.94 16.94 18.67 15.15 17.46 13.63 18.09 13.23 20.21 10.77 20.21 10.37 18.09 8.85 17.46 7.06 18.67 5.33 16.94 6.54 15.15 5.91 13.63 3.79 13.23 3.79 10.77 5.91 10.37 6.54 8.85 5.33 7.06 7.06 5.33 8.85 6.54 10.37 5.91 10.77 3.79 13.23 3.79 13.63 5.91 15.15 6.54 16.94 5.33 18.67 7.06 17.46 8.85z"/><circle cx="12" cy="12" r="2.5"/></g></symbol>
+  <symbol id="l-body" viewBox="0 0 24 24"><g stroke-width="1.3"><circle cx="12" cy="8.6" r="3.9"/><path d="M5 20.3c.3-3.7 3.2-6.1 7-6.1s6.7 2.4 7 6.1z"/></g></symbol>
+  <symbol id="l-palette" viewBox="0 0 24 24"><g stroke-width="1.3"><path d="M12 3.8c-4.6 0-8.4 3.5-8.4 8 0 4.6 3.7 8.4 8.2 8.4 1.3 0 2-.7 2-1.7 0-1.2-1-1.5-1-2.6 0-.9.7-1.5 1.7-1.5h2.1c2.3 0 3.9-1.5 3.9-3.9 0-3.8-3.8-6.7-8.5-6.7z"/><path stroke-width="2.2" d="M7.9 11.2h.01M9.6 7.8h.01M13.6 7.2h.01"/></g></symbol>
+  <symbol id="l-sound" viewBox="0 0 24 24"><g stroke-width="1.3"><path d="M4.6 9.5h2.7l4.2-3.6c.45-.38 1.1-.06 1.1.52v11.16c0 .58-.65.9-1.1.52l-4.2-3.6H4.6a1.1 1.1 0 0 1-1.1-1.1v-2.8a1.1 1.1 0 0 1 1.1-1.1z"/><path d="M15.6 9.6a3.5 3.5 0 0 1 0 4.8M18.1 7.3a7 7 0 0 1 0 9.4"/></g></symbol>
+  <symbol id="l-box" viewBox="0 0 24 24"><g stroke-width="1.3"><path d="M4.4 9.2 5.9 5.4h12.2l1.5 3.8z"/><path d="M5.5 9.2V19a1.5 1.5 0 0 0 1.5 1.5h10a1.5 1.5 0 0 0 1.5-1.5V9.2"/><path d="M10.6 5.4l-.2 3.8v3.6l1.6-.9 1.6.9V9.2l-.2-3.8"/></g></symbol>
+  <symbol id="l-moments" viewBox="0 0 24 24"><g stroke-width="1.3"><rect x="4.8" y="3.5" width="14.4" height="17" rx="2"/><rect x="7.2" y="6" width="9.6" height="9.4" rx="1"/><path d="M12 12.6c-1.7-1.1-2.5-1.9-2.5-2.8a1.25 1.25 0 0 1 2.5-.4 1.25 1.25 0 0 1 2.5.4c0 .9-.8 1.7-2.5 2.8z"/></g></symbol>
+  <symbol id="l-diary" viewBox="0 0 24 24"><g stroke-width="1.3"><rect x="5.5" y="3.5" width="13" height="17" rx="2"/><path d="M8.6 3.5v17M11.6 8.4h4.2M11.6 11.2h2.8"/><path d="M15.3 20.5v2l.9-.7.9.7v-2"/></g></symbol>
+  <symbol id="l-mail" viewBox="0 0 24 24"><g stroke-width="1.3"><rect x="3.5" y="5.8" width="17" height="12.8" rx="2"/><path d="M4.3 7l6.9 5.5c.48.38 1.12.38 1.6 0L19.7 7M4.4 17.6l5.2-4.4M19.6 17.6l-5.2-4.4"/></g></symbol>
+  <symbol id="l-album" viewBox="0 0 24 24"><g stroke-width="1.3"><rect x="3.5" y="5.5" width="17" height="13" rx="2"/><path d="M6.3 15.6l3.6-4 2.9 2.9 1.9-1.8 2.9 2.9"/><circle cx="15.6" cy="9.3" r="1.3"/></g></symbol>
+  <symbol id="l-music" viewBox="0 0 24 24"><g stroke-width="1.3"><path d="M5 14.5V12a7 7 0 0 1 14 0v2.5"/><rect x="3.8" y="13.2" width="3.6" height="6.3" rx="1.6"/><rect x="16.6" y="13.2" width="3.6" height="6.3" rx="1.6"/></g></symbol>
+  <symbol id="l-bag" viewBox="0 0 24 24"><g stroke-width="1.3"><path d="M5.3 9.5h13.4l-.9 9.1a2 2 0 0 1-2 1.9H8.2a2 2 0 0 1-2-1.9z"/><path d="M9 11.6V7.7a3 3 0 0 1 6 0v3.9"/><path stroke-width="2.2" d="M9 12.6h.01M15 12.6h.01"/></g></symbol>
+  <symbol id="l-food" viewBox="0 0 24 24"><g stroke-width="1.3"><path d="M3.8 12.2h16.4c0 3.5-2.6 6.3-6 7V20.5h-4.4v-1.3c-3.4-.7-6-3.5-6-7z"/><path d="M13.4 12.2l5-7.2M15.6 12.2l4.3-5.6"/><path d="M8.3 9.8c-.8-.8.8-1.5 0-2.4s.8-1.5 0-2.4"/></g></symbol>
+  <symbol id="l-wallet" viewBox="0 0 24 24"><g stroke-width="1.3"><path d="M9.6 7.1a2.6 2.6 0 1 1 4.8 0"/><rect x="3.5" y="7.1" width="17" height="12.4" rx="2.2"/><path d="M20.5 11.3h-3.9a2 2 0 0 0 0 4h3.9"/><path stroke-width="2.2" d="M16.7 13.3h.01"/></g></symbol>
+  <symbol id="l-cal" viewBox="0 0 24 24"><g stroke-width="1.3"><rect x="4" y="5.5" width="16" height="15" rx="2.5"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4"/></g></symbol>
+  <symbol id="l-check" viewBox="0 0 24 24"><g stroke-width="1.3"><rect x="5" y="4.5" width="14" height="16" rx="2"/><path d="M9.6 3.5h4.8v2.2H9.6z"/><path d="M8.2 10.4l1.3 1.3 2.2-2.4M8.2 15.4l1.3 1.3 2.2-2.4M13.8 10.8h2.2M13.8 15.8h2.2"/></g></symbol>
+  <symbol id="l-peek" viewBox="0 0 24 24"><g stroke-width="1.3"><path d="M8.6 9.9V5.6a2.1 2.1 0 0 1 2.1-2.1h6.2A2.1 2.1 0 0 1 19 5.6v12.8a2.1 2.1 0 0 1-2.1 2.1h-6.2a2.1 2.1 0 0 1-2.1-2.1v-1.3"/><path d="M12.9 5.9h1.8"/><circle cx="8.6" cy="13.5" r="3.6"/><path d="M6 16.1l-2.3 2.3"/></g></symbol>
+  <symbol id="l-archive" viewBox="0 0 24 24"><g stroke-width="1.3"><path d="M3.5 17.5V6.6a2 2 0 0 1 2-2h3.4c.5 0 .9.2 1.2.6l1.3 1.7h7.1a2 2 0 0 1 2 2v8.6a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/><path d="M3.5 10h17M10.6 13.8h2.8"/></g></symbol>
+  <symbol id="l-game" viewBox="0 0 24 24"><g stroke-width="1.3"><path d="M7.6 7.4h8.8a4 4 0 0 1 3.9 3.2l.9 4.7a2.4 2.4 0 0 1-4.1 2.1l-1.9-2.1H8.8l-1.9 2.1a2.4 2.4 0 0 1-4.1-2.1l.9-4.7a4 4 0 0 1 3.9-3.2z"/><path d="M8 10.1v3.1M6.45 11.65h3.1"/><path stroke-width="2.2" d="M15.4 10.6h.01M17.2 12.5h.01"/></g></symbol>
+  <symbol id="l-gomoku" viewBox="0 0 24 24"><g stroke-width="1.3"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M9.3 4v8.9M9.3 16.5V20M14.7 4v16M4 9.3h16M4 14.7h3.5M11.1 14.7H20"/><circle cx="9.3" cy="14.7" r="1.8"/><circle cx="14.7" cy="9.3" r="1.8" fill="currentColor"/></g></symbol>
+  <symbol id="l-plaza" viewBox="0 0 24 24"><g stroke-width="1.3"><path d="M4 9.5 5.6 5h12.8L20 9.5"/><path d="M4 9.5a2 2 0 0 0 4 0 2 2 0 0 0 4 0 2 2 0 0 0 4 0 2 2 0 0 0 4 0M9.4 5 8 9.5M14.6 5 16 9.5"/><path d="M5.5 11.6v7.9h13v-7.9M10 19.5v-3.8h4v3.8"/></g></symbol>
+  <symbol id="l-house" viewBox="0 0 24 24"><g stroke-width="1.3"><path d="M3.9 11.2 12 4.4l8.1 6.8"/><path d="M6.2 9.3v9.7a1.5 1.5 0 0 0 1.5 1.5h8.6a1.5 1.5 0 0 0 1.5-1.5V9.3M15.6 6.7V4.6h1.9v3.7"/><path d="M10.2 20.5v-3.6a1.8 1.8 0 0 1 3.6 0v3.6"/><path d="M12 13.4c-1.2-.8-1.8-1.3-1.8-2a.9.9 0 0 1 1.8-.3.9.9 0 0 1 1.8.3c0 .7-.6 1.2-1.8 2z"/></g></symbol>
+  <symbol id="l-smile" viewBox="0 0 24 24"><g stroke-width="1.3"><circle cx="12" cy="12" r="8.5"/><path d="M8.2 10.6a1.5 1.5 0 0 1 2.7 0M13.1 10.6a1.5 1.5 0 0 1 2.7 0M9.6 14.4a3 3 0 0 0 4.8 0"/></g></symbol>
+  <symbol id="l-weather" viewBox="0 0 24 24"><g stroke-width="1.3"><path d="M12.84 9.18A3 3 0 1 1 15.28 10.99"/><path d="M15.6 2.7v1M19.35 4.25l-.7.7M20.9 8h-1M11.85 4.25l.7.7"/><path d="M7.6 19.5h8.8a3.1 3.1 0 1 0-.4-6.18 4.4 4.4 0 0 0-8.66-1.01 3.6 3.6 0 0 0 .26 7.19z"/></g></symbol>
+  
   <symbol id="m-joy" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M8 10.5q1.3-1.6 2.6 0M13.4 10.5q1.3-1.6 2.6 0M8.2 14q3.8 3.6 7.6 0"/><path d="M19.5 4.5l.6 1.2 1.2.6-1.2.6-.6 1.2-.6-1.2-1.2-.6 1.2-.6z"/></symbol>
   <symbol id="m-sadness" viewBox="0 0 24 24"><path d="M7 14.5a3.8 3.8 0 0 1-.4-7.6 5.2 5.2 0 0 1 10 1.4 3.1 3.1 0 0 1 .4 6.2z"/><path d="M9 17.5l-.6 1.6M12.5 17.5l-.6 1.6M16 17.5l-.6 1.6"/></symbol>
   <symbol id="m-anger" viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M8 10l2.4 1.2M16 10l-2.4 1.2M9 16.5h6"/><path d="M17.5 3.5l1 2 2-1-1 2"/></symbol>
@@ -109,13 +143,13 @@
 </svg>
 
 <div class="phone" id="phone">
-  <!-- 开屏: splash.css; shown by the hook after applyLook(), once per visit -->
+  
   <div class="splash" id="splash" hidden><img class="splash-mark" src="brand/modu-mark.svg" alt=""><img class="splash-word" src="brand/modu-wordmark.svg" alt="Modu"></div>
   <div class="wp"><div class="wp-img" id="wpImg"></div></div>
   <div class="island" id="island"></div>
   <div class="status"><span id="sbTime">00:00</span><span class="sig"><svg class="ic"><use href="#i-signal"/></svg><svg class="ic"><use href="#i-battery"/></svg></span></div>
 
-  <!-- 锁屏: the time, his presence strip (from the body seam), his last line -->
+  
   <section class="screen on-wall" id="s-lock" hidden>
     <div class="pad-top"></div>
     <div class="lk" id="lk">
@@ -126,7 +160,7 @@
       <div class="lk-hint" data-t="lock.hint"></div>
       <div class="lk-bar"></div>
     </div>
-    <!-- 锁屏密码 (lock.js): opens after a tap or swipe when the passcode is on -->
+    
     <div class="lk-code" id="lkCode" hidden>
       <div class="lk-ask" id="lkAsk"></div>
       <div class="lk-dots" id="lkDots"><i></i><i></i><i></i><i></i><i></i><i></i></div>
@@ -137,12 +171,12 @@
         <span></span><button data-k="0">0</button><button class="k-del" data-k="del" data-t="delete"></button>
       </div>
       <div class="lk-first" id="lkFirst" data-t="lock.code.first"></div>
-      <!-- 忘记密码, once she has a code of her own (the first code is shown above until then) -->
+      
       <div class="lk-links"><button class="link" id="lkForgot" data-t="lock.forgot" hidden></button><button class="link" id="lkCancel" data-t="cancel"></button></div>
     </div>
   </section>
 
-  <!-- 搬家 -->
+  
   <section class="screen" id="s-import" hidden>
     <div class="pad-top"></div>
     <div class="imp">
@@ -154,20 +188,20 @@
         <svg class="ic"><use href="#i-box"/></svg><div id="dropMain"></div><small id="dropSub"></small>
         <input type="file" id="files" multiple hidden>
       </label>
-      <!-- a tap on c.ai or 酒馆 shows that place's steps in the note under the chips -->
+      
       <div class="src"><span data-t="import.source.cai" data-src="cai" role="button" tabindex="0" aria-pressed="true"></span><span data-t="import.source.st" data-src="st" role="button" tabindex="0" aria-pressed="false"></span><span class="dim" data-t="import.source.gpt"></span><span class="dim" data-t="import.source.ds"></span></div>
       <div class="note" id="impHow" data-t="import.caiapp.how"></div>
-      <!-- no card file at hand: 新建一个 makes him from a name and a few lines (core newCard), then stages him as a card -->
+      
       <button class="link" id="impNew" data-t="import.new"></button>
-      <!-- the default companion could not be put here at the first start: said, with the reason (core firstRunError) -->
+      
       <div class="note err" id="impFirst" hidden></div>
       <button class="link" id="impFirstAgain" data-t="first.again" hidden></button>
-      <!-- this browser cannot keep what she brings (core storageCheck): said here too, for as long as it is so -->
+      
       <div class="note err" id="impStore" hidden></div>
       <div class="note" id="impNote"></div>
-      <!-- a save that failed: the one line she can copy to us (core saveFailure) -->
+      
       <div class="diag" id="impDiag" hidden><span></span><button class="link" data-t="diag.copy"></button></div>
-      <!-- the c.ai app's export has many chats and no names on them: she picks the chat and who he is -->
+      
       <div class="caipick" id="caiPick" hidden>
         <div class="gtitle" id="caiChatsT" data-t="import.caiapp.chats"></div>
         <div class="picks" id="caiChats"></div>
@@ -177,13 +211,13 @@
         <div class="gtitle" id="caiPicsT" data-t="import.caiapp.pic"></div>
         <div class="picks row" id="caiPics"></div>
       </div>
-      <!-- his pronoun, asked once when the card does not say -->
+      
       <div class="caipick" id="pronPick" hidden>
         <div class="gtitle" id="pronAsk"></div>
         <div class="picks row" id="pronBtns"></div>
         <div class="note" id="pronFoot"></div>
       </div>
-      <!-- a Modu backup picked here opens as 导入备份 does; two cards or two chats in one pick: she says which -->
+      
       <button class="link" id="impBackup" hidden data-t="import.backup.go"></button>
       <div class="caipick" id="manyPick" hidden><div class="gtitle" id="manyAsk"></div><div class="picks" id="manyBtns"></div></div>
       <input type="text" class="cainame" id="impName" data-tp="import.name.type" enterkeyhint="done" autocomplete="off" hidden>
@@ -195,7 +229,7 @@
     </div>
   </section>
 
-  <!-- 桌面: two pages and the dock -->
+  
   <section class="screen on-wall" id="s-home" hidden>
     <div class="pad-top"></div>
     <div class="wall" id="wall">
@@ -206,10 +240,10 @@
           <div class="wrow wmix">
             <div class="w cal glass" id="cal" role="button" tabindex="0"></div>
             <div class="grid g2">
-              <button class="app" data-go="body"><i><svg class="ic"><use href="#i-body"/></svg></i><span data-t="app.body"></span></button>
-              <button class="app" data-go="beauty"><i><svg class="ic"><use href="#i-palette"/></svg></i><span data-t="app.beauty"></span></button>
-              <button class="app" data-go="voice"><i><svg class="ic"><use href="#i-sound"/></svg></i><span data-t="app.voice"></span></button>
-              <button class="app" id="appMove"><i><svg class="ic"><use href="#i-box"/></svg></i><span data-t="app.move"></span></button>
+              <button class="app" data-go="body"><i><svg class="ic"><use href="#i-body"/><use class="ln" href="#l-body"/></svg></i><span data-t="app.body"></span></button>
+              <button class="app" data-go="beauty"><i><svg class="ic"><use href="#i-palette"/><use class="ln" href="#l-palette"/></svg></i><span data-t="app.beauty"></span></button>
+              <button class="app" data-go="voice"><i><svg class="ic"><use href="#i-sound"/><use class="ln" href="#l-sound"/></svg></i><span data-t="app.voice"></span></button>
+              <button class="app" id="appMove"><i><svg class="ic"><use href="#i-box"/><use class="ln" href="#l-box"/></svg></i><span data-t="app.move"></span></button>
             </div>
           </div>
           <div class="w music glass wide" id="music">
@@ -230,15 +264,15 @@
       </div>
       <div class="dots" id="dots"><button class="on" data-page="0" aria-label="1"></button><button data-page="1" aria-label="2"></button></div>
       <div class="dock">
-        <button class="app" data-go="chats" data-ta="app.chat"><i><svg class="ic"><use href="#i-chat"/></svg></i></button>
-        <button class="app" data-go="app:call" data-ta="app.video"><i><svg class="ic"><use href="#i-video"/></svg></i></button>
-        <button class="app" data-go="memory" data-ta="app.memory"><i><svg class="ic"><use href="#i-book"/></svg></i></button>
-        <button class="app" data-go="settings" data-ta="app.settings"><i><svg class="ic"><use href="#i-gear"/></svg></i></button>
+        <button class="app" data-go="chats" data-ta="app.chat"><i><svg class="ic"><use href="#i-chat"/><use class="ln" href="#l-chat"/></svg></i></button>
+        <button class="app" data-go="app:call" data-ta="app.video"><i><svg class="ic"><use href="#i-video"/><use class="ln" href="#l-video"/></svg></i></button>
+        <button class="app" data-go="memory" data-ta="app.memory"><i><svg class="ic"><use href="#i-book"/><use class="ln" href="#l-book"/></svg></i></button>
+        <button class="app" data-go="settings" data-ta="app.settings"><i><svg class="ic"><use href="#i-gear"/><use class="ln" href="#l-gear"/></svg></i></button>
       </div>
     </div>
   </section>
 
-  <!-- 聊天 list: everyone she has brought home -->
+  
   <section class="screen" id="s-chats" hidden>
     <div class="pad-top"></div>
     <div class="bar"><button class="back" data-go="home" aria-label="back"><svg class="ic"><use href="#i-back"/></svg></button><div class="title" data-t="chats.title"></div>
@@ -246,15 +280,15 @@
     <div class="clist" id="clist"></div>
   </section>
 
-  <!-- 聊天 -->
+  
   <section class="screen" id="s-chat" hidden>
     <div class="pad-top"></div>
     <div class="bar"><button class="back" data-go="chats" aria-label="back"><svg class="ic"><use href="#i-back"/></svg></button><div class="av sm" data-av></div><div class="whobox"><div class="who" data-name></div><small id="chatPresence"></small></div>
-      <div class="sp"><button data-go="call" data-ta="app.video" data-dev><svg class="ic"><use href="#i-video"/></svg></button><button id="voiceBtn" data-ta="voice.read"><svg class="ic"><use id="voiceIcon" href="#i-mute"/></svg></button><button id="chatMenu" data-ta="app.more"><svg class="ic"><use href="#i-dots"/></svg></button></div></div>
+      <div class="sp"><button id="callVoiceBtn" data-ta="call.voice" data-dev><svg class="ic"><use href="#i-phone"/></svg></button><button data-go="call" data-ta="app.video" data-dev><svg class="ic"><use href="#i-video"/></svg></button><button id="voiceBtn" data-ta="voice.read"><svg class="ic"><use id="voiceIcon" href="#i-mute"/></svg></button><button id="chatMenu" data-ta="app.more"><svg class="ic"><use href="#i-dots"/></svg></button></div></div>
     <div class="chat" id="log"></div>
     <form class="inp" id="sendForm" autocomplete="off">
       <button type="button" id="micBtn"><svg class="ic"><use href="#i-mic"/></svg></button>
-      <!-- a box that grows to a few lines, then scrolls inside; Enter sends, Shift+Enter is a new line -->
+      
       <textarea id="text" rows="1" enterkeyhint="send" data-tp="chat.placeholder"></textarea>
       <button type="button" data-soon="stickers"><svg class="ic"><use href="#i-smile"/></svg></button>
       <button type="button" id="plusBtn"><svg class="ic"><use href="#i-plus"/></svg></button>
@@ -262,7 +296,7 @@
     </form>
   </section>
 
-  <!-- 记忆 -->
+  
   <section class="screen" id="s-memory" hidden>
     <div class="pad-top"></div>
     <div class="bar"><button class="back" data-go="home" aria-label="back"><svg class="ic"><use href="#i-back"/></svg></button><div class="title" data-t="memory.title"></div><div class="sp"><button id="memPen" class="txt" data-t="memory.pen"></button></div></div>
@@ -270,7 +304,7 @@
     <div class="mem" id="mem"></div>
   </section>
 
-  <!-- 身体: 虚拟形象 (his avatar) + 关联设备 (his hardware) -->
+  
   <section class="screen" id="s-body" hidden>
     <div class="pad-top"></div>
     <div class="bar"><button class="back" data-go="home" aria-label="back"><svg class="ic"><use href="#i-back"/></svg></button><div class="title" data-t="body.title"></div></div>
@@ -303,12 +337,13 @@
     </div>
   </section>
 
-  <!-- 视频通话: his avatar inside the call (VRM if there is one, else his picture) -->
-  <section class="screen call" id="s-call" hidden>
+  
+
+  <section class="screen call" id="s-call" data-kind="video" data-state="live" hidden>
     <div class="vrm" id="vrmHost"></div>
-    <div class="noface" id="noface" hidden><div class="av" data-av></div><small id="nofaceNote"></small></div>
+    <div class="noface" id="noface" hidden><div class="pic" id="callPic" data-av></div><div class="av" data-av></div><small id="nofaceNote"></small></div>
     <div class="pad-top"></div>
-    <div class="call-top"><b data-name></b><small id="callTime">00:00</small><span class="moodchip" id="callMood"></span></div>
+    <div class="call-top"><b data-name></b><small id="callTime">00:00</small><span class="moodchip" id="callMood"></span><button id="callLog" class="call-log" type="button" data-t="call.log" hidden></button></div>
     <div class="selfview"><svg class="ic"><use href="#i-camoff"/></svg><span data-t="call.camoff"></span></div>
     <div class="caption" id="caption"></div>
     <form class="call-say" id="callForm" autocomplete="off" hidden><input id="callText" data-tp="call.say"><button type="submit" data-t="chat.send"></button></form>
@@ -320,8 +355,8 @@
     </div>
   </section>
 
-  <!-- 开发中, one page for what is not finished yet (形象, 游戏, 视频通话, 信箱); with the developer
-       switch on, the real screens open instead -->
+  
+
   <section class="screen" id="s-soon" hidden>
     <div class="pad-top"></div>
     <div class="bar"><button class="back" id="soonBack" aria-label="back"><svg class="ic"><use href="#i-back"/></svg></button><div class="title" id="soonTitle"></div></div>
@@ -335,18 +370,28 @@
     </div>
   </section>
 
-  <!-- 美化 -->
+  
   <section class="screen" id="s-beauty" hidden>
     <div class="pad-top"></div>
     <div class="bar"><button class="back" data-go="home" aria-label="back"><svg class="ic"><use href="#i-back"/></svg></button><div class="title" data-t="beauty.title"></div></div>
     <div class="list">
-      <div class="gtitle" data-t="beauty.skin"></div>
+      
+
+      <div class="gtitle" data-t="beauty.parts.set"></div>
+      <div class="prow" id="partSet" data-part="set"></div>
+      <div class="gtitle" data-t="beauty.parts.style"></div>
       <div class="looks" id="looks"></div>
+      <div class="gtitle" data-t="beauty.parts.font"></div>
+      <div class="prow" id="partFont" data-part="font"></div>
+      <div class="gtitle" data-t="beauty.fonts.latin"></div>
+      <div class="prow" id="partFontLatin" data-part="font-latin"></div>
+      <div class="gtitle" data-t="beauty.parts.icons"></div>
+      <div class="prow" id="partIcons" data-part="icons"></div>
+      <div class="gtitle" data-t="beauty.parts.bubbles"></div>
+      <div class="prow" id="partBubbles" data-part="bubbles"></div>
       <div class="group">
         <button class="opt" data-pick="night"><span data-t="beauty.night"></span><span class="val" id="vNight"></span></button>
         <button class="opt" data-pick="wall"><span data-t="beauty.wall"></span><span class="val" id="vWall"></span></button>
-        <button class="opt" data-pick="bubble"><span data-t="beauty.bubble"></span><span class="val" id="vBubble"></span></button>
-        <button class="opt" data-pick="font"><span data-t="beauty.font"></span><span class="val" id="vFont"></span></button>
         <button class="opt" data-pick="sticker"><span data-t="beauty.sticker"></span><span class="val" id="vSticker"></span></button>
         <button class="opt" id="actSwitch"><span data-t="beauty.actions"></span><span class="switch" id="actSw"></span></button>
         <button class="opt" id="pickAvatar"><span data-t="beauty.avatar"></span><span class="val"><span class="av sm" data-av style="display:inline-block;width:26px;height:26px;vertical-align:middle"></span> ›</span></button>
@@ -366,13 +411,18 @@
     </div>
   </section>
 
-  <!-- 声音 -->
+  
   <section class="screen" id="s-voice" hidden>
     <div class="pad-top"></div>
     <div class="bar"><button class="back" data-go="home" aria-label="back"><svg class="ic"><use href="#i-back"/></svg></button><div class="title" data-t="voice.title"></div></div>
     <div class="list">
+      
+
+      <div id="voiceSvcBlock"></div>
       <div class="group">
         <button class="opt" id="voiceSwitch"><span data-t="voice.read"></span><span class="switch" id="voiceSw"></span></button>
+        
+        <button class="opt" id="vbSwitch"><span style="flex:1"><span id="vbTitle"></span><small id="vbSub"></small></span><span class="switch" id="vbSw"></span></button>
         <label class="opt"><span data-t="voice.voice"></span><select id="voicePick"></select></label>
         <button class="opt" data-pick="rate"><span data-t="voice.rate"></span><span class="val" id="vRate"></span></button>
         <button class="opt" id="voiceTry"><span data-t="voice.try"></span><span class="val">›</span></button>
@@ -381,7 +431,7 @@
     </div>
   </section>
 
-  <!-- 设置 -->
+  
   <section class="screen" id="s-settings" hidden>
     <div class="pad-top"></div>
     <div class="bar"><button class="back" data-go="home" aria-label="back"><svg class="ic"><use href="#i-back"/></svg></button><div class="title" data-t="settings.title"></div></div>
@@ -390,7 +440,7 @@
       <div class="group">
         <button class="opt choice" data-provider="local" data-dev><span class="dot"></span><span style="flex:1"><span data-t="settings.local"></span><small data-t="settings.local.sub"></small></span></button>
         <button class="opt choice" data-provider="custom"><span class="dot"></span><span style="flex:1"><span data-t="settings.custom"></span><small data-t="settings.custom.sub"></small></span></button>
-        <!-- the service by name first (地址 only for 自己填), her key, then the model: 拉取模型 or typed -->
+        
         <div id="customRows">
           <button class="opt" id="sService"><span style="flex:1"><span data-t="model.service"></span><small id="vServiceHow"></small></span><span class="val" id="vService"></span></button>
           <div class="opt why" id="serviceWhy" hidden></div>
@@ -400,20 +450,25 @@
           <button class="opt" id="fetchModels"><span data-t="model.fetch"></span><span class="val" id="vFetch">›</span></button>
           <div class="opt why" id="fetchWhy" hidden></div>
         </div>
-        <!-- the local model server wants the token its window shows for this run -->
+        
         <div id="localRows" hidden>
           <label class="opt"><span data-t="settings.token"></span><input id="sToken" type="password" data-tp="settings.token.empty" autocomplete="off" spellcheck="false"></label>
         </div>
         <button class="opt" id="testConn"><span data-t="settings.test"></span><span class="val" id="vConn">›</span></button>
-        <!-- what 测试连接 found, in plain words, kept here until she taps it again (with 复制原文) -->
+        
         <div class="opt why" id="connWhy" hidden></div>
         <button class="opt" id="rememberBtn"><span data-t="settings.remember"></span><span class="switch" id="rememberSw"></span></button>
       </div>
       <div class="foot" data-t="settings.key.foot"></div>
-      <!-- 设置 → 他找你 (主动, 暂停) and 小事用的模型; app/scheduler.js fills it -->
+      
+
+      <div id="sensesBlock"></div>
+      
+      <div id="photoBlock" hidden></div>
+      
       <div id="reachBlock"></div>
 
-      <!-- his rows, hidden while nobody is here (设置 itself opens with no companion) -->
+      
       <div id="himBlock">
       <div class="gtitle" data-name></div>
       <div class="group">
@@ -424,25 +479,25 @@
       </div>
       <div class="foot" data-t="settings.memory.foot"></div>
       </div>
-      <!-- the preset she brought with his card: which of its blocks are on (read only) -->
+      
       <div id="presetBox" hidden>
         <div class="gtitle" data-t="layers.preset.title"></div>
         <div class="group" id="presetList"></div>
         <div class="foot" id="presetFoot"></div>
       </div>
-      <!-- what else came with his card (its regex, its params): read-only lines, counts only -->
+      
       <div id="cardBox" hidden>
         <div class="gtitle" data-t="layers.card.title"></div>
         <div class="group" id="cardList"></div>
         <div class="foot" data-t="layers.card.foot"></div>
       </div>
-      <!-- 应用: one row for each app with options of its own (app/screens/app-options.js fills it); none, no box -->
+      
       <div id="appOptsBox" hidden>
         <div class="gtitle" data-t="options.title"></div>
         <div class="group" id="appOptsList"></div>
       </div>
 
-      <!-- 锁屏密码 (lock.js): a phone's passcode; cosmetic, not security -->
+      
       <div class="gtitle" data-t="settings.lock"></div>
       <div class="group">
         <button class="opt" id="lockBtn"><span data-t="settings.lock.on"></span><span class="switch" id="lockSw"></span></button>
@@ -450,17 +505,17 @@
       </div>
       <div class="foot" data-t="settings.lock.foot"></div>
 
-      <!-- 备份: his whole folder as one .zip, and back; keys and settings never go in (backup.js) -->
+      
       <div class="gtitle" data-t="settings.backup"></div>
       <div class="group">
         <button class="opt" id="exportBtn"><span data-t="settings.export"></span><span class="val" id="vExport">›</span></button>
         <button class="opt" id="importBtn"><span data-t="settings.import"></span><span class="val">›</span></button>
       </div>
       <div class="foot" data-t="settings.backup.foot"></div>
-      <!-- no accept filter: a phone greys out a zip saved as octet-stream or without .zip; backup.js checks the bytes -->
+      
       <input type="file" id="importFile" hidden>
 
-      <!-- 开发者选项: shown only with the developer switch on (设置 → 关于, tap 版本 7 times) -->
+      
       <div class="gtitle" data-t="settings.advanced" data-dev></div>
       <div class="group" data-dev>
         <label class="opt"><span data-t="settings.bridge"></span><input id="sBridge" placeholder="ws://127.0.0.1:8793" spellcheck="false"></label>
@@ -472,7 +527,7 @@
 
       <div class="gtitle" data-t="settings.about"></div>
       <div class="group">
-        <!-- how to put 小手机 on the phone's home screen; hidden once it is opened from there -->
+        
         <button class="opt" id="installBtn" hidden><span data-t="install.row"></span><span class="val">›</span></button>
         <button class="opt" id="aboutBtn"><span data-t="about.row"></span><span class="val">›</span></button>
         <button class="opt" data-go="report"><span data-t="report.row"></span><span class="val">›</span></button>
@@ -482,7 +537,7 @@
     </div>
   </section>
 
-  <!-- a screen that is his, opened while nobody is here: one plain line and the way to 搬家 -->
+  
   <section class="screen" id="s-nobody" hidden>
     <div class="pad-top"></div>
     <div class="bar"><button class="back" data-go="home" aria-label="back"><svg class="ic"><use href="#i-back"/></svg></button><div class="title"></div></div>
@@ -507,15 +562,22 @@
 <script src="box.js"></script>
 <script src="look.js"></script>
 <script src="kaomoji.js"></script>
+<script src="stickers.js"></script>
 <script src="voice.js"></script>
+<script src="voices.js"></script>
+<script src="voice-wire.js"></script>
+<script src="photo.js"></script>
+<script src="senses.js"></script>
+<script src="her-photo.js"></script>
+<script src="faces.js"></script>
 <script src="life.js"></script>
 <script src="scheduler.js"></script>
 <script>
-// The page starts only once the files it cannot start without have arrived (a server busy or restarting would
-// otherwise leave a blank page). If one is missing, the page reloads itself ONCE: only when this tab can keep a
-// mark (sessionStorage) and had none; a good start takes the mark off. With no storage, or after that one reload,
-// one plain line says so, with a button to try again: never a loop of reloads. The others (life, scheduler, voice,
-// kaomoji, backup) are optional: the page runs without them.
+
+
+
+
+
 (function(){
   const KEY = 'modu-boot-retry', missing = ['ModuCore', 'ModuDrafts', 'ModuLock', 'ModuApps', 'ModuLook'].filter(k => !window[k]);
   if (!missing.length){ try { sessionStorage.removeItem(KEY); } catch {} return; }
@@ -523,9 +585,9 @@
   let had = true, kept = false;
   try { had = sessionStorage.getItem(KEY) === '1'; sessionStorage.setItem(KEY, '1'); kept = sessionStorage.getItem(KEY) === '1'; } catch {}
   if (kept && !had) { location.reload(); return; }
-  // the words file is read by the page itself, which did not start: the line is written here (as app.peek.toast.fail says it)
+  
   const box = document.createElement('div'); box.id = 'bootFail'; box.setAttribute('role', 'alert');
-  // top/left/right/bottom, not `inset` (Chrome 87): an old engine must still see this line
+  
   box.style.cssText = 'position:fixed;top:0;left:0;right:0;bottom:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;background:#f6f3ef;color:#333;font:16px/1.5 system-ui,sans-serif;z-index:99999';
   const line = document.createElement('div'); line.textContent = '没打开，可以再试一次';
   const again = document.createElement('button'); again.textContent = '再试一次'; again.style.cssText = 'font:inherit;padding:8px 20px;border-radius:18px;border:1px solid #bbb;background:#fff';
@@ -535,7 +597,7 @@
 </script>
 <script src="screens.js"></script>
 <script>
-// The screens (screens.js, joined from screens/) did not arrive though the files above did: the same once-only reload and plain line as above, with a mark of its own (a good start above takes that one off).
+
 (function(){ const K = 'modu-screens-retry'; if (window.ModuBootFailed) return; if (window.ModuScreens){ try { sessionStorage.removeItem(K); } catch {} return; }
   window.ModuBootFailed = ['ModuScreens']; let had = true, kept = false; try { had = sessionStorage.getItem(K) === '1'; sessionStorage.setItem(K, '1'); kept = sessionStorage.getItem(K) === '1'; } catch {} if (kept && !had) { location.reload(); return; }
   const box = document.createElement('div'), line = document.createElement('div'), again = document.createElement('button'); box.id = 'bootFail'; box.setAttribute('role', 'alert'); box.style.cssText = 'position:fixed;top:0;left:0;right:0;bottom:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;background:#f6f3ef;color:#333;font:16px/1.5 system-ui,sans-serif;z-index:99999';

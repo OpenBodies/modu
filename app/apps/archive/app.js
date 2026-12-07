@@ -1,14 +1,18 @@
-// 档案 (archive): what Modu holds about him, on view, read-only: the author's note first, who he is, his openings,
-// the 世界书 (titles and keys; an entry's words only when she taps it), what else came with him, and every card on
-// file. Nothing here writes in his folder: card.json and every file beside it stay as they came.
-// The one thing she writes here is her own persona note, a record on HER phone (myRecords), written with a header:
-//   persona/<id>.json = { v, id, text (≤ 1500), for: 'all' | [contact id], name?, writer: 'her', rev, at }
-//   id 'all' is her note for everyone; id 'c-<contact id>' is the note only for him (name: his name when she wrote it).
-// Each note is edited as itself: saving one never removes or overwrites the other. A contact id is this browser's own,
-// so after a restore on another phone, or after he is removed and brought in again, his note has no one to point at:
-// it is shown here as a note with no owner, and she gives it to him, to everyone, or deletes it.
-// The note his prompt reads: his own, else hers for all (the core's personaNote() when the core has it; the same rule
-// here until then). The 世界书 comes only through the core's loreBooks(). A card's declared state and its unlock rules are never shown.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 (function(){
 'use strict';
 const TYPE = 'persona', MAX = 1500, ALL = 'all';
@@ -19,11 +23,17 @@ const claims = (r, cid) => !!(r && cid && Array.isArray(r.for) && r.for.includes
 const hasText = r => !!(r && str(r.text).trim());
 const TIMES = ['morning', 'noon', 'afternoon', 'evening', 'night'];
 
+let focusNext = '';
+const FIELD_WORDS = { description: 'app.archive.part.description', personality: 'app.archive.part.personality', scenario: 'app.archive.part.scenario',
+  mes_example: 'app.archive.part.examples', system_prompt: 'app.archive.part.system', post_history_instructions: 'app.archive.part.post' };
+
+const splitKeys = s => (String(s || '').match(/\/(?:\\.|[^\/\\\n])+\/[a-z]*(?=\s*(?:[,，、\n]|$))|[^,，、\n]+/g) || []).map(k => k.trim()).filter(Boolean);
+
 async function allNotes(core){ try { return ((await core.myRecords.list(TYPE)) || []).filter(hasText); } catch { return []; } }
-// the note his prompt reads: the core's own rule when it has one, else his own (the newest that claims him), else hers for all
+
 async function noteFor(core, cid){
   if (typeof core.personaNote === 'function'){
-    // the core's cache of her notes refills after each write: wait for it (a core without personaRead goes straight on)
+    
     try { await core.personaRead; } catch {}
     const r = core.personaNote(cid);
     return typeof r === 'string' ? (r.trim() ? { text: r.trim() } : null) : r && hasText(r) ? r : null;
@@ -32,13 +42,13 @@ async function noteFor(core, cid){
   return his || list.find(r => r.id === ALL) || null;
 }
 const write = (core, rec) => core.myRecords.commit(TYPE, rec, { writer: 'her', app: 'archive' }).then(r => { if (!r || !r.ok) throw new Error('lost a race'); return r.record; });
-// the 世界书 Modu reads for him, only through the core (loreBooks: title, keys, words of each entry that is on; never an
-// entry's extensions, where the unlock rules and state keys are). A core without it: nothing to list.
+
+
 function books(core){
   if (typeof core.loreBooks !== 'function') return [];
   try { return (core.loreBooks() || []).filter(b => b && Array.isArray(b.entries) && b.entries.length); } catch { return []; }
 }
-// his openings: first_mes and alternate_greetings (the one in use marked), then his lines for a time of day
+
 const fillName = (core, s) => s.replace(/\{\{char\}\}/gi, core.store.name || '').replace(/\{\{user\}\}/gi, (core.store.meta && core.store.meta.user_name) || 'You');
 function openings(core){
   const c = core.store.card || {}, x = (c.extensions && c.extensions.modu) || {};
@@ -46,29 +56,40 @@ function openings(core){
   try { const now = (core.chapters && core.chapters.list ? core.chapters.list() : []).find(o => o.current); if (now) cur = now.text; } catch {}
   const list = [c.first_mes].concat(Array.isArray(c.alternate_greetings) ? c.alternate_greetings : []).map(str).filter(t => t.trim()).map(text => ({ text, current: !!cur && text === cur }));
   const g = x.greetings && typeof x.greetings === 'object' && !Array.isArray(x.greetings) ? x.greetings : {};
-  // with none of those in use (a chat that began with a line for its time of day), his first line says which
+  
   if (!list.some(o => o.current)){ const first = ((core.store.msgs || []).find(m => m && !m.is_user) || {}).mes; if (first) cur = first; }
   const timed = TIMES.filter(k => str(g[k]).trim()).map(k => ({ text: str(g[k]), time: k, current: !!cur && (str(g[k]) === cur || fillName(core, str(g[k])) === cur) }));
   return { list, timed };
 }
 
 ModuApps.register({
-  id: 'archive', version: '0.1', icon: 'i-archive', title: 'app.archive', status: 'ready', css: true,
+  id: 'archive', version: '0.2', icon: 'i-archive', title: 'app.archive', status: 'ready', css: true,
   icons: { 'i-archive': '<path d="M3.5 7A1.5 1.5 0 0 1 5 5.5h4l2 2h8A1.5 1.5 0 0 1 20.5 9v8.5A1.5 1.5 0 0 1 19 19H5a1.5 1.5 0 0 1-1.5-1.5z"/><path d="M8 12.5h8M8 15.5h5"/>' },
   scope: 'contact', his: false,
   records: [], myRecords: [TYPE],
-  // what it writes, held to it by a static check: her persona note on her phone, nothing else
+  
   writes: { records: [], mine: ['persona'], events: {}, chat: 'none' },
-  api: { noteFor: cid => noteFor(window.ModuCore, cid) },   // → Promise<record | null>, the note his prompt reads
+  api: {
+    noteFor: cid => noteFor(window.ModuCore, cid),   
+    focus: part => { focusNext = part === 'me' || part === 'who' || part === 'lore' ? part : ''; },   
+  },
   mount(el, ctx){
     const T = ctx.T, core = ctx.core;
     const who = ctx.contact, cid = who ? who.id : (core.currentId || '');
     const chip = () => (ctx.withChip ? ctx.withChip() : '');
     let alive = true, unbind = null;
-    // her notes: his own, hers for all, and the ones whose companion is not on this phone any more
+    
     let mine = { all: null, him: null }, unclaimed = [];
-    // the editor: which note she edits, what she typed in each, and a question waiting for her yes
+    
     let editing = false, scope = 'all', typed = {}, asking = null;
+    
+    
+    let view = 'main', noted = false, openRef = '', dropAsk = false, eUnbinds = [];
+    const focus = focusNext; focusNext = '';
+    
+    const L = () => ('cardLayer' in core && core.cardLayer && typeof core.cardLayer.fields === 'function' ? core.cardLayer : null);
+    const blocked = () => { const l = L(); try { return l && l.blocked ? l.blocked() : ''; } catch { return ''; } };
+    const canEdit = () => { const l = L(); try { return !!(l && l.writable() && !blocked()); } catch { return false; } };
     const fill = s => str(s).replace(/\{\{char\}\}/gi, core.store.name || '').replace(/\{\{user\}\}/gi, core.userName ? core.userName() : 'You');
     const name = () => core.store.name || (who && who.name) || '';
     const head = (k, vars) => `<div class="a-arc-h">${esc(T(k, vars))}</div>`;
@@ -78,38 +99,139 @@ ModuApps.register({
     function draw(){
       if (!alive) return;
       if (unbind) { try { unbind(); } catch {} unbind = null; }
+      if (view !== 'main') return drawEdit();
       const c = core.store.card, n = name();
       const bar = `<div class="pad-top"></div><div class="bar"><button class="back" data-go="home" aria-label="back"><svg class="ic"><use href="#i-back"/></svg></button><div class="title">${esc(T('app.archive'))}</div>${chip()}</div>`;
       if (!c && !n){ el.innerHTML = bar + `<div class="list a-arc"><div class="empty">${esc(T('app.archive.nothing'))}</div>${cardsOnFile()}</div>`; wire(); return; }
       const cc = c || {}, out = [];
-      // 1. the author's note, first and in full (the 二改 note is usually here)
+      
       if (str(cc.creator_notes).trim()) out.push(`<section class="a-arc-sec a-arc-notes">${head('app.archive.notes')}<div class="group"><p class="a-arc-text">${esc(fill(cc.creator_notes))}</p></div></section>`);
-      // 2. who he is
+      
       const parts = [['description', 'app.archive.part.description'], ['personality', 'app.archive.part.personality'], ['scenario', 'app.archive.part.scenario'],
         ['system_prompt', 'app.archive.part.system'], ['post_history_instructions', 'app.archive.part.post']].filter(([k]) => str(cc[k]).trim());
-      out.push(`<section class="a-arc-sec a-arc-who">${head('app.archive.who', { name: n })}<div class="group">${parts.length ? parts.map(([k, w]) => part(T(w), cc[k])).join('') : `<p class="a-arc-none">${esc(T('app.archive.who.none'))}</p>`}</div></section>`);
-      // 3. his openings, then his lines for a time of day
+      const pen = k => canEdit() ? `<button class="a-arc-editbtn" data-edit="${k}">${esc(T('app.archive.edit'))}</button>` : '';
+      
+      const mark = blocked() ? `<p class="a-arc-warn a-arc-blocked">${esc(T('app.archive.edit.blocked.' + (blocked() === 'newer' ? 'newer' : 'broken'), { name: n }))}</p>`
+        : canEdit() && L().edited() ? `<p class="a-arc-warn a-arc-has">${esc(T('app.archive.edit.has', { name: n }))}</p>` : '';
+      out.push(`<section class="a-arc-sec a-arc-who"><div class="a-arc-hrow">${head('app.archive.who', { name: n })}${pen('who')}</div>${mark}<div class="group">${parts.length ? parts.map(([k, w]) => part(T(w), cc[k])).join('') : `<p class="a-arc-none">${esc(T('app.archive.who.none'))}</p>`}</div></section>`);
+      
       const ops = openings(core), count = ops.list.length + ops.timed.length;
       if (count) out.push(`<section class="a-arc-sec a-arc-open">${head('app.archive.openings', { n: count })}<div class="group">${ops.list.map((o, k) =>
         `<details class="a-arc-part${o.current ? ' cur' : ''}"><summary>${esc(T('app.archive.opening', { n: k + 1 }))}${o.current ? ` <span class="tag">${esc(T('app.archive.opening.now'))}</span>` : ''}</summary><p>${esc(fill(o.text))}</p></details>`).join('')}${ops.timed.map(o =>
         `<details class="a-arc-part a-arc-timed${o.current ? ' cur' : ''}" data-time="${o.time}"><summary>${esc(T('app.archive.opening.' + o.time))}${o.current ? ` <span class="tag">${esc(T('app.archive.opening.now'))}</span>` : ''}</summary><p>${esc(fill(o.text))}</p></details>`).join('')}</div></section>`);
-      // 4. the 世界书: title and keys; the words only on her tap, one entry at a time
+      
       const bs = books(core);
       if (bs.length){
-        out.push(`<section class="a-arc-sec a-arc-lore">${head('app.archive.lore', { n: bs.reduce((a, b) => a + b.entries.length, 0) })}<p class="a-arc-warn">${esc(T('app.archive.lore.warn'))}</p>${bs.map((b, bi) =>
+        out.push(`<section class="a-arc-sec a-arc-lore"><div class="a-arc-hrow">${head('app.archive.lore', { n: bs.reduce((a, b) => a + b.entries.length, 0) })}${pen('lore')}</div><p class="a-arc-warn">${esc(T('app.archive.lore.warn'))}</p>${bs.map((b, bi) =>
           `<div class="group a-arc-book"><div class="a-arc-from">${esc(T('app.archive.lore.from.' + (['card', 'hers', 'folder'].includes(b.from) ? b.from : 'card'), { name: b.name || T('app.archive.lore.noname') }))}</div>${b.entries.map((e, ei) =>
             `<button class="a-arc-entry" data-entry="${bi}-${ei}" aria-expanded="false"><span class="t">${esc(str(e.title) || T('app.archive.lore.untitled'))}</span>` +
             ((e.keys || []).length ? `<span class="k">${esc(e.keys.join(' · '))}</span>` : '') + `</button>`).join('')}</div>`).join('')}</section>`);
-      } else out.push(`<section class="a-arc-sec a-arc-lore">${head('app.archive.lore', { n: 0 })}<div class="group"><p class="a-arc-none">${esc(T('app.archive.lore.none'))}</p></div></section>`);
-      // 5. what else came with him: counts only (a name can name what is meant to stay hidden)
+      } else out.push(`<section class="a-arc-sec a-arc-lore"><div class="a-arc-hrow">${head('app.archive.lore', { n: 0 })}${L() && L().books().length ? pen('lore') : ''}</div><div class="group"><p class="a-arc-none">${esc(T('app.archive.lore.none'))}</p></div></section>`);
+      
       const more = moreLines(cc);
       if (more.length) out.push(`<section class="a-arc-sec a-arc-more">${head('app.archive.more')}<div class="group">${more.map(l => `<div class="opt sub">${esc(l)}</div>`).join('')}</div></section>`);
-      // 6. her persona note
+      
       out.push(`<section class="a-arc-sec a-arc-me">${meHtml(n)}</section>`);
-      // 7. every card on file
+      
       out.push(cardsOnFile());
       el.innerHTML = bar + `<div class="list a-arc">${out.join('')}</div>`;
       wire();
+    }
+    
+    function drawEdit(){
+      eUnbinds.forEach(f => { try { f(); } catch {} }); eUnbinds = [];
+      const l = L(), n = name();
+      if (!l || !canEdit()){ view = 'main'; return draw(); }
+      const bar = `<div class="pad-top"></div><div class="bar"><button class="back" id="a-arc-eback" aria-label="back"><svg class="ic"><use href="#i-back"/></svg></button><div class="title">${esc(T(view === 'who' ? 'app.archive.edit.who' : 'app.archive.edit.lore', { name: n }))}</div>${chip()}</div>`;
+      const own = core.store.cardAsCame || core.store.card || {};
+      
+      if (!noted && !l.edited() && str(own.creator_notes).trim()){
+        el.innerHTML = bar + `<div class="list a-arc a-arc-editing"><section class="a-arc-sec a-arc-first">${head('app.archive.edit.first')}<div class="group"><p class="a-arc-text">${esc(fill(own.creator_notes))}</p>` +
+          `<div class="a-arc-btns"><button class="a-arc-cancel" id="a-arc-enot">${esc(T('cancel'))}</button><button class="a-arc-save" id="a-arc-eok">${esc(T('app.archive.edit.first.ok'))}</button></div></div></section></div>`;
+        el.querySelector('#a-arc-eback').onclick = () => { view = 'main'; draw(); };
+        el.querySelector('#a-arc-enot').onclick = () => { view = 'main'; draw(); };
+        el.querySelector('#a-arc-eok').onclick = () => { noted = true; drawEdit(); };
+        return;
+      }
+      const tag = t => `<span class="tag">${esc(t)}</span>`, out = [`<p class="a-arc-warn">${esc(T('app.archive.edit.lead'))}</p>`];
+      if (view === 'who'){
+        for (const f of l.fields()){
+          out.push(`<div class="group a-arc-field" data-field="${f.key}"><div class="a-arc-fhead">${esc(T(FIELD_WORDS[f.key] || f.key))}${f.edited ? tag(T('app.archive.edit.mine')) : ''}${f.stale ? tag(T('app.archive.edit.stale')) : ''}</div>` +
+            `<textarea data-ftext="${f.key}" rows="5" maxlength="60000"></textarea><div class="a-arc-btns">` +
+            (f.edited || f.stale ? `<button class="a-arc-cancel" data-freset="${f.key}">${esc(T('app.archive.edit.reset'))}</button>` : '') +
+            `<button class="a-arc-save" data-fsave="${f.key}">${esc(T('app.archive.me.save'))}</button></div></div>`);
+        }
+      } else {
+        out.push(`<p class="a-arc-warn">${esc(T('app.archive.lore.warn.edit'))}</p>`);
+        const bs = l.books();
+        if (!bs.length) out.push(`<div class="group"><p class="a-arc-none">${esc(T('app.archive.lore.none'))}</p></div>`);
+        for (const b of bs){
+          out.push(`<div class="group a-arc-book"><div class="a-arc-from">${esc(T('app.archive.lore.from.' + (['card', 'hers', 'folder'].includes(b.from) ? b.from : 'card'), { name: b.name || T('app.archive.lore.noname') }))}</div>` + b.entries.map(e => {
+            const open = e.ref === openRef;
+            return `<div class="a-arc-eentry${open ? ' open' : ''}" data-ref="${esc(e.ref)}"><button class="a-arc-entry" data-eopen="${esc(e.ref)}" aria-expanded="${open}"><span class="t">${esc(e.title || T('app.archive.lore.untitled'))}${tag(T(e.on ? 'app.archive.edit.on' : 'app.archive.edit.off'))}${e.edited ? tag(T('app.archive.edit.mine')) : ''}${e.stale ? tag(T('app.archive.edit.stale')) : ''}</span>` +
+              (e.keys.length ? `<span class="k">${esc(e.keys.join(' · '))}</span>` : '') + `</button>` +
+              (open ? `<div class="a-arc-eform"><label>${esc(T('app.archive.edit.keys'))}<input type="text" data-ekeys></label>` +
+                `<label>${esc(T('app.archive.edit.content'))}<textarea data-econtent rows="6" maxlength="60000"></textarea></label>` +
+                `<div class="a-arc-erow"><label class="a-arc-order">${esc(T('app.archive.edit.order'))}<input type="number" inputmode="numeric" data-eorder></label>` +
+                `<button class="a-arc-on" data-eon role="switch" aria-checked="${e.on}"><span>${esc(T('app.archive.edit.use'))}</span><span class="switch${e.on ? ' on' : ''}"></span></button></div>` +
+                `<div class="a-arc-btns">${e.edited || e.stale ? `<button class="a-arc-cancel" data-ereset>${esc(T('app.archive.edit.reset'))}</button>` : ''}<button class="a-arc-save" data-esave>${esc(T('app.archive.me.save'))}</button></div></div>` : '') + `</div>`;
+          }).join('') + `</div>`);
+        }
+      }
+      if (l.edited()) out.push(dropAsk
+        ? `<div class="group a-arc-ask" role="alertdialog"><p>${esc(T('app.archive.edit.drop.ask', { name: n }))}</p><div class="a-arc-btns"><button class="a-arc-cancel" id="a-arc-dno">${esc(T('cancel'))}</button><button class="a-arc-save" id="a-arc-dyes">${esc(T('app.archive.edit.drop'))}</button></div></div>`
+        : `<button class="a-arc-dropall" id="a-arc-drop">${esc(T('app.archive.edit.drop'))}</button>`);
+      el.innerHTML = bar + `<div class="list a-arc a-arc-editing">${out.join('')}</div>`;
+      wireEdit();
+    }
+    const draftOf = k => (ctx.drafts && ctx.drafts.get ? ctx.drafts.get('archive-edit-' + k) : '') || '';
+    const bindDraft = (box, k) => { if (ctx.drafts && ctx.drafts.bind) eUnbinds.push(ctx.drafts.bind(box, 'archive-edit-' + k)); };
+    const clearDraft = k => { if (ctx.drafts && ctx.drafts.clear) ctx.drafts.clear('archive-edit-' + k); };
+    
+    
+    async function save(patch, keys){
+      let landed = false;
+      try {
+        const r = await L().put(patch);
+        landed = !!(r && r.ok);
+        if (landed) keys.forEach(clearDraft);
+        ctx.toast(T(landed ? 'app.archive.me.saved' : 'app.archive.edit.race'));
+      } catch(e){ console.error(e); ctx.toast(T(e && e.code === 'not-writable' ? 'app.archive.edit.cannot' : e && /^layer-/.test(e.code || '') ? 'app.archive.edit.blocked.' + (e.code === 'layer-newer' ? 'newer' : 'broken') : 'app.archive.me.failed', { name: name() })); }
+      if (landed && alive && view !== 'main') drawEdit();
+    }
+    function wireEdit(){
+      el.querySelector('#a-arc-eback').onclick = () => { view = 'main'; openRef = ''; dropAsk = false; draw(); };
+      const l = L();
+      if (view === 'who'){
+        const byKey = new Map(l.fields().map(f => [f.key, f]));
+        el.querySelectorAll('[data-ftext]').forEach(ta => { const k = ta.dataset.ftext; ta.value = draftOf(k) || byKey.get(k).text; bindDraft(ta, k); });
+        el.querySelectorAll('[data-fsave]').forEach(b => b.onclick = () => { const k = b.dataset.fsave, ta = el.querySelector(`[data-ftext="${k}"]`); save({ fields: { [k]: ta.value } }, [k]); });
+        el.querySelectorAll('[data-freset]').forEach(b => b.onclick = () => { const k = b.dataset.freset; save({ fields: { [k]: null } }, [k]); });
+      } else {
+        el.querySelectorAll('[data-eopen]').forEach(b => b.onclick = () => { openRef = openRef === b.dataset.eopen ? '' : b.dataset.eopen; drawEdit(); });
+        const box = el.querySelector('.a-arc-eentry.open');
+        const e = box && l.books().flatMap(x => x.entries).find(x => x.ref === box.dataset.ref);
+        if (e){
+          const ref = e.ref, keys = box.querySelector('[data-ekeys]'), text = box.querySelector('[data-econtent]'), order = box.querySelector('[data-eorder]'), on = box.querySelector('[data-eon]');
+          keys.value = e.keys.join('、'); text.value = draftOf(ref) || e.content; order.value = String(e.order); bindDraft(text, ref);
+          on.onclick = () => { const v = on.getAttribute('aria-checked') !== 'true'; on.setAttribute('aria-checked', String(v)); on.querySelector('.switch').classList.toggle('on', v); };
+          
+          const keys0 = keys.value, order0 = order.value, on0 = on.getAttribute('aria-checked');
+          box.querySelector('[data-esave]').onclick = () => {
+            const x = {};
+            if (keys.value !== keys0) x.keys = splitKeys(keys.value);
+            if (text.value !== e.content) x.content = text.value;
+            if (order.value !== order0 && order.value !== '') x.order = Number(order.value);
+            if (on.getAttribute('aria-checked') !== on0) x.on = on.getAttribute('aria-checked') === 'true';
+            save({ lore: { [ref]: x } }, [ref]);
+          };
+          const reset = box.querySelector('[data-ereset]'); if (reset) reset.onclick = () => save({ lore: { [ref]: null } }, [ref]);
+        }
+      }
+      const drop = el.querySelector('#a-arc-drop'); if (drop) drop.onclick = () => { dropAsk = true; drawEdit(); };
+      const dno = el.querySelector('#a-arc-dno'); if (dno) dno.onclick = () => { dropAsk = false; drawEdit(); };
+      const dyes = el.querySelector('#a-arc-dyes');
+      if (dyes) dyes.onclick = async () => { dropAsk = false; try { await L().drop(); ctx.toast(T('app.archive.edit.dropped')); } catch(e){ console.error(e); ctx.toast(T('app.archive.me.failed')); } if (alive) drawEdit(); };
     }
     function moreLines(cc){
       const u = core.unusedParts ? core.unusedParts(cc, core.folderData) : {}, f = core.store.cardFolder || {}, L = [];
@@ -119,7 +241,7 @@ ModuApps.register({
       if (f.contacts) L.push(T('app.archive.more.contacts'));
       return L;
     }
-    // her note: the one that is for him (his own, else hers for all), the editor, the notes with no owner
+    
     function meHtml(n){
       const h = head('app.archive.me'), q = asking ? `<div class="a-arc-ask" role="alertdialog"><p>${esc(asking.text)}</p><div class="a-arc-btns"><button class="a-arc-cancel" id="a-arc-no">${esc(T('cancel'))}</button><button class="a-arc-save" id="a-arc-yes">${esc(asking.yes)}</button></div></div>` : '';
       const later = typeof core.personaNote === 'function' ? '' : `<p class="a-arc-later">${esc(T('app.archive.me.later', { name: n }))}</p>`;
@@ -151,7 +273,7 @@ ModuApps.register({
       return `<section class="a-arc-sec a-arc-cards">${head('app.archive.cards', { n: list.length })}<div class="group">${list.map(c =>
         `<button class="opt a-arc-card${c.id === cid ? ' cur' : ''}" data-who="${esc(c.id)}"><span>${esc(c.name || '')}</span><span class="val">${esc(T(c.id === cid ? 'app.archive.cards.here' : 'app.archive.cards.open'))}</span></button>`).join('')}</div></section>`;
     }
-    // a 世界书 entry opens and closes in place: nothing else on the screen moves
+    
     function toggleEntry(b){
       const [bi, ei] = b.dataset.entry.split('-').map(Number), e = ((books(core)[bi] || {}).entries || [])[ei];
       const c = b.querySelector('.c');
@@ -160,9 +282,10 @@ ModuApps.register({
       const s = document.createElement('span'); s.className = 'c'; s.textContent = fill(e.content);
       b.appendChild(s); b.setAttribute('aria-expanded', 'true'); b.classList.add('open');
     }
-    // her yes before anything is replaced or removed
+    
     function ask(text, yes, run){ asking = { text, yes, run }; drawMe(); }
     function drawMe(){
+      if (view !== 'main') return;   
       const s = el.querySelector('.a-arc-me'); if (!s) return draw();
       if (unbind) { try { unbind(); } catch {} unbind = null; }
       s.innerHTML = meHtml(name()); wireMe();
@@ -170,6 +293,7 @@ ModuApps.register({
     function wire(){
       el.querySelectorAll('[data-entry]').forEach(b => b.onclick = () => toggleEntry(b));
       el.querySelectorAll('[data-who]').forEach(b => b.onclick = () => { if (b.dataset.who !== cid) ctx.go('app:archive', { contact: b.dataset.who }); });
+      el.querySelectorAll('[data-edit]').forEach(b => b.onclick = () => { view = b.dataset.edit === 'lore' ? 'lore' : 'who'; openRef = ''; dropAsk = false; drawEdit(); const l = el.querySelector('.list'); if (l) l.scrollTop = 0; });
       wireMe();
     }
     function wireMe(){
@@ -186,7 +310,7 @@ ModuApps.register({
       const n = el.querySelector('#a-arc-n'), count = () => { n.textContent = ta.value.length; };
       if (ctx.drafts && ctx.drafts.bind) unbind = ctx.drafts.bind(ta, field(scope));
       ta.addEventListener('input', () => { typed[scope] = ta.value; count(); }); count();
-      // each pick edits its own note: her note for all, or his own
+      
       el.querySelectorAll('[data-for]').forEach(b => b.onclick = () => { if (b.dataset.for === scope) return; typed[scope] = ta.value; scope = b.dataset.for; drawMe(); });
       const cancel = el.querySelector('#a-arc-cancel');
       if (cancel) cancel.onclick = () => { if (ctx.drafts && ctx.drafts.clear){ ctx.drafts.clear(field('all')); ctx.drafts.clear(field('him')); } editing = false; typed = {}; drawMe(); };
@@ -198,7 +322,7 @@ ModuApps.register({
       const done = (k) => { if (ctx.drafts && ctx.drafts.clear) ctx.drafts.clear(field(scope)); delete typed[scope]; editing = false; ctx.toast(T(k)); };
       if (!text){
         if (!was){ done('app.archive.me.nothing'); return load(); }
-        // an empty note removes it: asked first, saying who loses it
+        
         return ask(T(scope === 'him' ? 'app.archive.me.ask.clear.him' : 'app.archive.me.ask.clear.all', { name: n }), T('app.archive.me.clear'),
           async () => { await core.myRecords.remove(TYPE, id); done('app.archive.me.cleared'); });
       }
@@ -208,8 +332,8 @@ ModuApps.register({
       } catch(e){ console.error(e); ctx.toast(T('app.archive.me.failed')); return; }
       await load();
     }
-    // a note whose companion is gone: to him, to everyone, or deleted; what it would replace is shown first. Written
-    // before the old one is removed, so a failed write loses nothing.
+    
+    
     function claim(oldId, how){
       const r = unclaimed.find(x => x.id === oldId); if (!r) return;
       const n = name(), at = core.now ? core.now().getTime() : Date.now();
@@ -227,13 +351,24 @@ ModuApps.register({
       mine = { all: list.find(r => r.id === ALL) || null, him: list.filter(r => claims(r, cid)).sort((a, b) => (b.at || 0) - (a.at || 0))[0] || null };
       unclaimed = list.filter(r => r.id !== ALL && !(Array.isArray(r.for) && r.for.some(x => ids.has(x))));
       if (alive) drawMe();
+      
+      if (alive && focus === 'me') toFocus();
+    }
+    
+    
+    function toFocus(){
+      const t = focus === 'me' ? el.querySelector('.a-arc-me') : focus === 'lore' ? el.querySelector('.a-arc-lore') : null, list = el.querySelector('.list');
+      if (t && list) list.scrollTop += t.getBoundingClientRect().top - list.getBoundingClientRect().top;
     }
     draw(); load();
-    // her notes changed elsewhere (another screen, a restore): read again; an open editor keeps what she typed
+    if (focus) setTimeout(toFocus, 0);
+    
     const off = core.on((ev, d) => { if (ev === 'records' && d && d.owner === 'her' && d.type === TYPE){ clearTimeout(load.t); load.t = setTimeout(() => { if (alive && !asking) load(); }, 80); } });
-    // the card folder's 世界书 is read after the companion loads: draw again once it is in
-    Promise.resolve(core.cardsRead).then(() => { if (alive && !editing && !asking) { draw(); load(); } }, () => {});
-    return () => { alive = false; off(); clearTimeout(load.t); if (unbind) { try { unbind(); } catch {} } };
+    
+    Promise.resolve(core.cardsRead).then(() => { if (alive && !editing && !asking && view === 'main') { draw(); load(); if (focus) toFocus(); } }, () => {});
+    
+    const offL = core.on(ev => { if (ev === 'cardlayer' && alive && view === 'main' && !editing && !asking) draw(); });
+    return () => { alive = false; off(); offL(); clearTimeout(load.t); if (unbind) { try { unbind(); } catch {} } eUnbinds.forEach(f => { try { f(); } catch {} }); };
   },
 });
 })();

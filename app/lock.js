@@ -1,14 +1,14 @@
-// 锁屏密码: the phone's passcode, like the one on her real phone. COSMETIC, NOT SECURITY:
-// it only makes Modu open like a phone. It does not encrypt anything, and anyone with the browser's
-// developer tools can read his folder.
-// Kept in this browser only: localStorage['modu-lock'] = { v:1, on, salt, hash } with hash =
-// SHA-256(salt + code) in hex; her code itself is never stored. No record = on, with the first code (DEFAULT).
-// window.ModuLock: on(), isDefault(), check(code), set(code), reset(), setOn(bool), unlocked(), markUnlocked(), markLocked().
+
+
+
+
+
+
 (function(){
 'use strict';
-const KEY = 'modu-lock', VISIT = 'modu-unlocked', DEFAULT = '261207', LEN = 6;  // the first code: its one place (words.txt shows it as {code})
+const KEY = 'modu-lock', VISIT = 'modu-unlocked', DEFAULT = '261207', LEN = 6;  
 
-// SHA-256 in plain JS (the same everywhere: crypto.subtle is missing on a plain-http LAN address)
+
 function sha256(str){
   const K = [0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,
     0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,
@@ -41,17 +41,17 @@ function on(){ const r = read(); return !r || r.on !== false; }
 function isDefault(){ const r = read(); return !r || !r.hash; }
 function check(code){ const r = read(); if (!r || !r.hash) return code === DEFAULT; return sha256(String(r.salt || '') + code) === r.hash; }
 function set(code){ if (!valid(code)) return false; const s = salt(); write({ v:1, on:true, salt:s, hash:sha256(s + code) }); return true; }
-// 忘记密码. Back to the first code: the record keeps only its switch (no salt, no hash), nothing else changes
+
 function reset(){ const r = read(); write({ v:1, on: !r || r.on !== false }); }
 function setOn(v){ const r = read() || { v:1 }; r.on = !!v; write(r); }
-// Unlocked for this visit, until the phone has been put down for AWAY (like a real phone: put down a
-// while, it asks again). The time she was last here is kept with it (Date, so a test clock moves it too).
+
+
 const AWAY = 5 * 60 * 1000;
 function unlocked(){ try { const at = Number(sessionStorage.getItem(VISIT)) || 0; return at > 0 && Date.now() - at < AWAY; } catch { return false; } }
 function markUnlocked(){ try { sessionStorage.setItem(VISIT, String(Date.now())); } catch {} }
 function seen(){ try { if (sessionStorage.getItem(VISIT) && unlocked()) markUnlocked(); } catch {} }
 if (typeof document !== 'undefined'){
-  // on the one clock's beat (app/core/clock.js) when the core is there; a timer of its own only without it
+  
   const C = typeof window !== 'undefined' && window.ModuCore && window.ModuCore.clock;
   if (C) C.on(() => { if (!document.hidden) seen(); }); else setInterval(() => { if (!document.hidden) seen(); }, 30000);
   document.addEventListener('visibilitychange', () => { if (document.hidden) seen(); });

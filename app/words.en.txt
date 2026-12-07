@@ -1,16 +1,16 @@
-# Modu — every line of text the app shows, in English (the 中文 lines are in words.txt).
-#
-# How to edit: change only the text AFTER the "=" sign. Leave the name before "=" alone.
-# The names and the block headings are the same as in words.txt; a name missing here shows the Chinese line.
-# Lines starting with # are notes and are not shown. Save the file, then reload the page.
-#   {name} {n} {why} ...  the same as in words.txt, the same spelling
-#   {he} {him} {his} {he_is}   become he / him / his / he is, she / her / her / she is, or they / them / their /
-#                              they are, from his pronoun. {He} {Him} {His} {He_is} the same, with a capital.
-#                              "they" is plural: no present-tense verb after {he} (write {he_is}, {he} can, {he} did)
-#   \n       starts a new line
-#   \s       a space kept at the start or the end of a line (a joiner such as ", and ")
 
-# ===== 搬家 (the first screen) =====
+
+
+
+
+
+
+
+
+
+
+
+
 import.title = Import a contact
 import.lead = For now you can bring SillyTavern files and c.ai exports; imports from the official ChatGPT and DeepSeek apps are being designed. Chat history and memories are kept only on your own device.
 import.drop = Choose or drop files: character card (png), chat history (jsonl); optional: memories (md / txt), lorebook (json), and from the card's folder the daily routine (params), contacts, regex, presets and pronouns files (json)
@@ -92,7 +92,7 @@ import.caiapp.user = user.json was not imported (it holds your account details)
 import.caiapp.need.chat = Choose a chat
 import.caiapp.need.name = Choose or type {his} name
 
-# ===== 锁屏 (lock screen) =====
+
 lock.hint = Swipe up or tap to unlock
 lock.code.ask = Enter passcode
 lock.code.wrong = Wrong passcode, try again
@@ -109,7 +109,7 @@ presence.asleep = {He_is} asleep
 presence.busy = {He_is} busy
 presence.away = Out of reach for now
 
-# ===== 桌面 (home screen) =====
+
 app.chat = Chats
 app.memory = Memory
 app.beauty = Themes
@@ -185,7 +185,7 @@ cal.demo.what1 = Bake bread with {him}
 cal.demo.when2 = Next Wednesday
 cal.demo.what2 = Bookshop
 
-# ===== 聊天 (the list of everyone, then one chat) =====
+
 chats.title = Chats
 chats.add = Add
 chats.empty = No contacts yet\nTap “Add contact” to import one
@@ -228,13 +228,18 @@ chat.set.bg.custom = Custom
 chat.set.done = Changed
 chat.set.saved = Saved
 chat.set.fail = Couldn't save, try again
+
+chat.set.archive = {name}'s profile
+chat.set.about = About me
+chat.set.about.some = Written
+chat.set.about.none = Not yet
 chat.inner = Inner voice
 chat.inner.tap = Tap to read {his} inner voice
 chat.error = Message not sent:
 chat.unsent = Message not sent
 chat.stamp.undated = Time unknown
 
-# ===== 记忆 =====
+
 memory.title = Memory
 memory.empty = No memories yet.\nWhat you talk about each day gets written down by itself the next time you come to chat; you can also tap “Sort” at the top right.
 memory.pen = Sort
@@ -276,12 +281,12 @@ memory.unpin = Unpin
 memory.toast.pinned = Pinned
 memory.toast.unpinned = Unpinned
 
-# ===== 虚拟形象 =====
+
 avatar.title = Avatar
 avatar.heading = {He} can have a look of {his} own, and devices of {his} own
 avatar.text = An avatar, a desk robot: each of them is {him}. In beta.
 
-# ===== 形象 (his look: 虚拟形象 + 关联设备) =====
+
 body.title = Look
 body.tab.avatar = Avatar
 body.tab.devices = Linked devices
@@ -310,7 +315,7 @@ dev.bridge.addr = Address
 dev.bridge.none = Not connected
 dev.foot = The device bridge is a small program on your computer that passes {his} expressions and words to the robot.
 
-# ===== 视频通话 =====
+
 call.camoff = Camera off
 call.say = Say something
 call.mic = Talk
@@ -322,6 +327,13 @@ call.noface.fail = The avatar didn't load, so the profile picture shows for now
 call.listening = Listening…
 call.mic.none = This device doesn't support voice input; you can type
 call.mic.fail = Didn't catch that, please say it again
+call.mic.deaf = Heard nothing, so listening stopped. Tap Talk again
+call.mic.long = Listened for a minute with no end, so it stopped. Tap Talk again
+call.log = Log
+call.log.title = Call log
+call.log.note = Developer options: every step of listening and sound in this call (times, names, codes and lengths only; no words said, no key). Kept in this phone's memory only, gone with the next call
+call.log.copy = Copy
+call.dialing = Connecting…
 mood.joy = Happy
 mood.sadness = Sad
 mood.anger = Angry
@@ -334,7 +346,7 @@ mood.anger.emoji = 😠
 mood.surprise.emoji = 😮
 mood.relief.emoji = 😌
 
-# ===== 美化 =====
+
 beauty.title = Themes
 beauty.skin = Skin
 beauty.skin.modu = Modu
@@ -359,6 +371,63 @@ beauty.bubble.square = Square
 beauty.font = Font
 beauty.font.system = System default
 beauty.font.serif = Serif
+beauty.font.plain = System only
+beauty.parts.set = Sets
+beauty.parts.style = Style
+beauty.parts.font = Font
+beauty.parts.icons = Icons
+beauty.parts.bubbles = Bubbles
+beauty.parts.set.default = Modu default
+beauty.parts.set.diary = Journal
+beauty.parts.set.tea = Lace tea
+beauty.parts.set.tulle = Tulle ribbon
+beauty.parts.set.picnic = Gingham picnic
+beauty.parts.set.botanic = Blue-grey botanic
+beauty.parts.say.ta = Mm-hm
+beauty.parts.say.me = Okay
+beauty.parts.say.font = Morning 9:41
+beauty.parts.worn = "{name}" is on for this part
+beauty.parts.already = "{name}" is already on
+beauty.parts.trial.off = "{name}" taken off; back as before
+beauty.style.lace = Lace
+beauty.style.gingham = Gingham
+beauty.style.tulle = Tulle
+beauty.style.grid = Grid
+beauty.style.botanic = Botanic
+beauty.icons.line = Line
+beauty.icons.sticker = Stickers
+beauty.icons.set = From the set
+beauty.frame.pill = Soft
+beauty.frame.lace = Lace edge
+beauty.frame.star = Dotted star
+beauty.frame.tape = Torn tape
+beauty.frame.ticket = Ticket
+beauty.fonts.latin = English font
+beauty.fonts.latin.none = Keep
+beauty.fonts.say.latin = Hello 9:41
+beauty.fonts.get = {name} · get {size}
+beauty.fonts.getting = Downloading…
+beauty.fonts.got = Downloading {n}%
+beauty.fonts.gotkb = {n} KB so far
+beauty.fonts.adding = Downloaded, adding it…
+beauty.fonts.again = {name} · did not download, tap to try again
+beauty.fonts.again.cancel = {name} · stopped, tap to download
+beauty.fonts.stop = tap to stop
+beauty.fonts.fail.cancel = Stopped: the font was not downloaded.
+beauty.fonts.fail.offline = No connection: the font did not download. Tap again once you are online.
+beauty.fonts.fail.reach = Modu's plaza cannot be reached: the font did not download. Tap again in a while.
+beauty.fonts.fail.timeout = The connection is too slow: the font did not finish. Tap again in a while.
+beauty.fonts.fail.http = The plaza had a problem: the font did not download. Tap again in a while.
+beauty.fonts.fail.too-big = This font file is too big; it was not downloaded.
+beauty.fonts.fail.refused = This font pack did not pass the check; it was not added.
+beauty.fonts.fail.line = This font pack is not what the plaza says it is; it was not added.
+beauty.fonts.fail.nolook = This Modu cannot add font packs.
+beauty.fonts.credit = Made from {original}, by {makers}; {licence}, its licence comes with it. Takes {size}.
+plaza.parts = Has {parts}
+plaza.part.style = style
+plaza.part.font = font
+plaza.part.icons = icons
+plaza.part.bubbles = bubbles
 beauty.sticker = Stickers
 beauty.sticker.line = Line stickers
 beauty.sticker.kaomoji = Kaomoji
@@ -414,7 +483,7 @@ beauty.saved.done = Saved
 beauty.saved.deleted = Deleted
 beauty.saved.full = Can't save: storage is full. Delete a few first, or use a smaller wallpaper
 
-# ===== 声音 =====
+
 voice.title = Voice
 voice.read = Read {his} messages aloud
 voice.voice = Voice
@@ -429,7 +498,7 @@ voice.try = Preview
 voice.try.default = Hello, I'm so glad to get to talk with you. Or we can just spend some quiet time together like this.
 voice.foot = For now this uses your device's built-in voices. Custom voices are in the works.
 
-# ===== 设置 =====
+
 settings.title = Settings
 settings.model = Model
 settings.local = This computer: Claude Code (developers only)
@@ -590,7 +659,7 @@ safe.stay = Look around first
 safe.enter.text = Use this when the look breaks or the page doesn't display right: Modu opens without your saved look and Custom CSS, and you can choose to restore the default look. You can also add ?safe=1 to the address, or tap the time at the top 5 times in a row.
 safe.enter = Enter safe mode
 
-# ===== 还在做的 app (the small card that opens when tapped) =====
+
 soon.moments.title = Moments
 soon.moments.text = {He} will post Moments, and you can like and comment.
 soon.call.title = Calls
@@ -645,7 +714,7 @@ soon.page.mail.title = Mail
 soon.page.mail = Someday {name} will write you real letters: paper, ink, slowly making their way to you.
 soon.page.mail.kept = Your letters are all still here. You'll see them once it's ready.
 
-# ===== app: mail =====
+
 app.mail.write = Write a letter
 app.mail.empty = No letters yet.\nTap the pen at the top right to write {name} a letter.\n{name} will write back, and it will arrive after a while.
 app.mail.me = Me
@@ -671,14 +740,14 @@ app.mail.new = New
 app.mail.answer = Reply
 app.mail.draft = Draft
 
-# ===== shared =====
+
 ok = OK
 save = Save
 done = Done
 cancel = Cancel
 delete = Delete
 
-# ===== app: calendar (日历, the full app behind the 日程 widget) =====
+
 app.calendar.month = {m}/{y}
 app.calendar.day = {m}/{d}
 app.calendar.week = S M T W T F S
@@ -698,7 +767,7 @@ app.calendar.tell = Tell {him}
 app.calendar.told = Told
 app.calendar.told.toast = Told {name}
 
-# ===== app: todo (清单, the full list behind the 清单 widget) =====
+
 app.todo.empty = Nothing to do yet. Add something above
 app.todo.clear = Clear completed ({n})
 app.todo.cleared = Cleared
@@ -706,12 +775,12 @@ app.todo.tell = Tell {him}
 app.todo.told = Told
 app.todo.told.toast = Told {name}
 
-# ===== app: diary (日记: his own diary, written by him in the evening) =====
+
 app.diary.day = {m}/{d}
 app.diary.empty = {name} hasn't written in the diary yet.
 app.diary.late = Next day {t}
 
-# ===== app: album (相册: pictures you add, kept with him) =====
+
 app.album.add = Add photos
 app.album.empty = No photos yet. Tap here to add some
 app.album.added = Added {n}
@@ -722,7 +791,7 @@ app.album.deleted = Deleted
 app.album.foot = {n} photos
 app.album.his = From {name}
 
-# ===== app: moments (朋友圈: his posts and yours, likes and comments) =====
+
 app.moments.write = Post to Moments
 app.moments.mine = What's on your mind…
 app.moments.publish = Post
@@ -741,7 +810,7 @@ app.moments.hour = {n} hr ago
 app.moments.yesterday = Yesterday {t}
 app.moments.day = {m}/{d}
 
-# ===== app: wallet =====
+
 app.wallet.balance = Balance
 app.wallet.redpacket = Send a red packet
 app.wallet.transfer = Transfer
@@ -882,7 +951,7 @@ app.wallet.play.toast.sold = Sold {n} shares of {name}
 app.wallet.play.toast.short = Not enough game coins
 app.wallet.play.toast.shares = You don't have that many shares
 
-# ===== app: shop =====
+
 app.shop.lead = The shop in Modu. You pay with the balance in your wallet.
 app.shop.pick = Let {name} pick a gift for me
 app.shop.pick.sub = {He} will choose, or may not send anything
@@ -933,7 +1002,7 @@ app.shop.toast.fail = Couldn't place the order
 app.shop.toast.noanswer = No reply from {him} for now
 app.shop.toast.accepted = Accepted
 
-# ===== app: food =====
+
 app.food.lead = Food delivery in Modu. You pay with the balance in your wallet.
 app.food.pick = Let {name} order for me
 app.food.pick.sub = {He} will choose, or may not order anything
@@ -984,7 +1053,7 @@ app.food.toast.fail = Couldn't place the order
 app.food.toast.noanswer = No reply from {him} for now
 app.food.toast.accepted = Accepted
 
-# ===== app: game =====
+
 app.game.rps = Rock paper scissors
 app.game.rps.lead = {name} has already chosen and can't see yours. What's your move?
 app.game.hand.rock = Rock
@@ -1025,7 +1094,7 @@ app.game.card.visit.truth = Truth ×{n}
 app.game.card.visit.score = Won {her} · Lost {him} · Draws {draw}
 app.game.with = Play together
 
-# ===== app: gomoku =====
+
 app.gomoku = Gomoku
 app.gomoku.with = Play Gomoku
 app.gomoku.black = Black
@@ -1045,7 +1114,7 @@ app.gomoku.inner.tap = Tap to see inner voice
 app.gomoku.toast.noanswer = No reply from {him} for now, so this move was made for {him}
 app.gomoku.foot = First to five in a row wins, and you take turns going first. When you leave, a note stays in the chat.
 
-# ===== app: music =====
+
 app.music.label = Listen together
 app.music.with = Listen with {name}
 app.music.none = No song picked yet
@@ -1088,7 +1157,7 @@ app.music.toast.nolyrics = These aren't timed lyrics (.lrc)
 app.music.toast.notsong = “{file}” isn't a song file. Pick songs like mp3 or m4a
 app.music.toast.noanswer = No reply from {him} for now
 
-# ===== app: peek =====
+
 app.peek.open = Look at {name}'s phone
 app.peek.again = Look again
 app.peek.looking = Looking…
@@ -1101,7 +1170,7 @@ app.peek.toast.fail = Couldn't open it. Try again
 app.peek.why.nokey = The model and API key aren't set yet. Set them in Settings, then come back.
 app.peek.why.timeout = Waited two minutes and the model hasn't answered. Try again, or switch models.
 
-# ===== app: call =====
+
 app.call.title = Calls
 app.call.video = Video call
 app.call.recent = Recent
@@ -1143,7 +1212,7 @@ app.peek.shop.sent = My gifts to {she}
 app.peek.mail.from = Letters from {she}
 app.peek.mail.to = Letters to {she}
 
-# ===== more screens: 设置, 搬家, 记忆, 查手机, the chat =====
+
 reach.title = {name} reaches out
 reach.on = Let {name} reach out on {his} own
 reach.on.sub = When {name} is free and has something to say, {he} may message you first. Most of the time {he} won't.
@@ -1268,6 +1337,10 @@ import.twin.goes.many = You have {n} with the same name. This is the one that wi
 import.twin.text.folder = Replace: once the new {name} moves in, the old {name} is removed from the list. {His} files stay on the computer, and you can bring them back later in Move in. Keep both: there will be two of {name}.
 import.twin.replace.folder = Replace (remove the old one from the list)
 import.twin.both = Keep both
+
+import.twin.edits = You edited the old {name}'s settings or lorebook in the profile. The new {name} comes as the card has it; if you replace, those edits are deleted with the old one.
+import.twin.edits.folder = You edited the old {name}'s settings or lorebook in the profile. The new {name} comes as the card has it; your edits stay with the old one's things on your computer.
+import.twin.edits.maybe = The old {name} may have edits of yours to his settings or lorebook. The new {name} comes as the card has it.
 import.backup.go = Open this backup
 import.mismatch.title = This chat history belongs to “{chat}”. Move it in with “{card}”?
 import.mismatch.text = “{chat}” and “{card}” don't look like the same character. Move together: “{card}” brings this chat history along. Card only: this chat history stays behind this time.
@@ -1315,7 +1388,7 @@ invite.gone = That's passed
 invite.done = Played together
 invite.declined = You said next time
 
-# ===== 设置 → the preset she brought with his card (read only) =====
+
 layers.preset.title = Preset that came along
 layers.preset.on = On
 layers.preset.off = Off
@@ -1330,7 +1403,7 @@ layers.card.contacts = Contacts from the character · {n}
 layers.card.foot = These settings came with the character card itself, so they are used here but not changed. Hidden settings are known only to {him} and are never shown.
 layers.preset.foot.mine = This is a preset you added yourself. Each part can be turned on or off, and it goes after Modu's own rules in its original order. Its sampling settings are not used; your settings in Model are used instead.
 
-# ===== 他找你, 暂停, read marks, invites on the card. {name} = his name =====
+
 reach.pause = Pause
 reach.pause.sub = While paused, {name} won't reach out to you, and nothing runs in the background, not a single token
 reach.pause.foot = Going away for a few days? Turn on Pause. When you turn it off, it's as if you just got back: {name} only catches up on the last few days, not every single day.
@@ -1377,15 +1450,15 @@ app.peek.shop.own = My purchases
 app.peek.food.own = My orders
 chat.typing = Typing…
 
-# ===== the door: an outside mind =====
+
 door.unsupported = {name}'s side can't do this yet. Chatting works as usual.
 door.refused.day = {name} doesn't feel like planning a schedule today.
 door.refused = {name} can't answer: {why}
 door.version = {name}'s side and Modu can't talk to each other (the versions don't match), so no messages go to {him} for now.
 door.memory = {name}'s memory lives on {his} own side. Modu doesn't keep it for {him}.
-# ----- end: the door -----
 
-# ===== model setup: no model yet, and what went wrong =====
+
+
 first.model.title = One more step: connect {name} to a model
 first.model.text = {name} needs an AI model to reply to your messages. Modu doesn't come with a model: pick a model service, then enter the API key you got from that service.
 first.model.svc = 1. Pick a model service
@@ -1419,9 +1492,9 @@ chat.fail.next.again = Try sending another message, or switch to a different mod
 chat.fail.setup = Set up model
 chat.fail.ok = Got it
 
-# ----- end: model setup -----
 
-# ===== import: openings, what came in, a save that stalls =====
+
+
 import.items.go = Import
 import.items.n = {n} files
 import.items.done = “{file}” imported
@@ -1454,9 +1527,9 @@ import.open.ask = This card has {n} opening messages. Pick one to start with
 import.open.foot = The openings you don't pick stay in the card as they are and go with it when exported
 import.open.n = {n}.
 import.open.you = You
-# ----- end: import -----
 
-# ===== 美化包: export, install, the trial =====
+
+
 beauty.pack.export = Export theme pack
 beauty.pack.export.hint = Save this look as one file. You can send it to a friend or put it back on yourself later. The wallpaper and custom CSS are included.
 beauty.pack.export.title = Name (up to 12 characters)
@@ -1531,13 +1604,13 @@ beauty.pack.bad.terms = The file has no terms of use
 beauty.pack.bad.key = The file contains a name that isn't allowed
 beauty.pack.bad.other = This file can't be read
 
-# ----- end: 美化包 -----
 
-# ===== home on small screens, the lock tap =====
 
-# ----- end: home on small screens, the lock tap -----
 
-# ===== 问题报告 =====
+
+
+
+
 report.title = Report a problem
 report.row = Report a problem
 report.lead = If something goes wrong with Modu, send us this report. It only has your browser, the version, the storage status, recent errors and your test code. No chats, character cards, keys or model addresses.
@@ -1564,19 +1637,19 @@ report.send.fail = Not sent: tapping the button again copies the report. Please 
 report.noinbox = There's no inbox yet: tapping copies the report, then post it to us in the group.
 report.none = This Modu core has no problem report part. You can run a self-check first and copy the result to us.
 
-# ----- end: 问题报告 -----
 
-# ===== the chat screen: the door's words =====
+
+
 chat.door.refused = {name} didn't take up this message this time.
 chat.raw.empty = {name}'s reply had nothing that can be shown.
-# ----- end: the chat screen -----
 
-# ===== logs and memory: where a turn came from, the queue while he is away =====
+
+
 memory.wait.title = Waiting for {name} to come back
 memory.wait.turns = Can't reach {name}'s memory: the {n} chat turns from this time are kept on the phone for now and will be handed to {name} in order once connected. No new memories are made until then.
 memory.wait.other = Can't reach {name}'s memory: {n} things are kept on the phone for now and will be handed to {name} in order once connected.
-# ----- end: logs and memory -----
-# ===== the 广场 tile: the list, sources, the 新 dot =====
+
+
 plaza.title = Plaza
 plaza.none = This Modu core has no Plaza part
 plaza.reading = Reading the list…
@@ -1627,9 +1700,9 @@ plaza.source.remove = Remove source
 plaza.source.remove.ask = Remove the source “{name}”? Things you installed from it will stay.
 plaza.source.removed = Source removed. Things you installed are still here
 
-# ----- end: the 广场 tile -----
 
-# ===== app options =====
+
+
 options.title = Apps
 options.group.contact = With {name}
 options.group.phone = This phone
@@ -1645,9 +1718,9 @@ options.range.bad = Pick both times
 options.bad = This can't be set. Try another one
 reach.quiet.own = Set my own hours
 
-# ----- end: app options -----
 
-# ===== app: archive, 档案: his card and 世界书 on view, her persona note =====
+
+
 app.archive = Profile
 app.archive.nothing = No characters here yet. Move a character in, and you can see {his} character card and lorebook here.
 app.archive.notes = Author's notes
@@ -1712,8 +1785,34 @@ app.archive.me.reads.him = Only {name} will read it
 app.archive.cards = Characters on this phone ({n})
 app.archive.cards.here = Viewing
 app.archive.cards.open = See {his} profile
-# ----- end: app: archive -----
-# ===== 我的称号 =====
+
+app.archive.part.examples = Example dialogue
+app.archive.edit = Edit
+app.archive.edit.has = You have changed some of this; {name} reads it as you changed it.
+app.archive.edit.who = Edit {name}'s settings
+app.archive.edit.lore = Edit the lorebook
+app.archive.edit.first = Before you edit, the author's note once more
+app.archive.edit.first.ok = I've read it, start editing
+app.archive.edit.lead = The card itself is never changed: your edits are kept separately with his things and go into the backup. Each one can be put back to the card's own words.
+app.archive.lore.warn.edit = The lorebook may hold surprises for later in the story. An entry opens only when you tap it.
+app.archive.edit.mine = Edited
+app.archive.edit.on = On
+app.archive.edit.off = Off
+app.archive.edit.keys = Keywords (separate with commas)
+app.archive.edit.content = Content
+app.archive.edit.order = Order
+app.archive.edit.use = Use this entry
+app.archive.edit.reset = Put back
+app.archive.edit.race = It was just changed elsewhere; this now shows the latest. Please look again
+app.archive.edit.cannot = Edits to this character can't be saved
+app.archive.edit.drop = Put everything back as the card has it
+app.archive.edit.drop.ask = All your edits to {name}'s settings and lorebook will be deleted and the card's own words used again. Are you sure?
+app.archive.edit.dropped = Put back
+app.archive.edit.stale = Doesn't match: the card changed here, your old edit isn't used
+app.archive.edit.blocked.newer = These edits were saved by a newer version of the phone. This version can show them but not change them, and leaves them alone.
+app.archive.edit.blocked.broken = The file with your edits can't be read, so {name} reads the card as it came. This version won't change or delete it.
+
+
 honor.title = My titles
 honor.count = {n}
 honor.count.none = None yet
@@ -1739,26 +1838,534 @@ honor.why.toobig = This picture is too big to read. Pick the original title card
 honor.why.noreader = Codes in pictures can't be read here. Please enter the code on the picture
 honor.why.store = Couldn't save it. Try again
 
-# ----- end: 我的称号 -----
-# ===== 记住 and the 美化包 trial =====
+
+
 first.model.remember.here = The API key stays only on this device and is sent only to the model service you picked. If you're using someone else's device, turn off “Remember” below.
 beauty.pack.trial.on = “{name}” is on. If you can read it and tap things, tap “Keep”.
 beauty.pack.trial.left = Undoes itself in {n} seconds. Tap “Keep” to keep it
 beauty.pack.trial.left.plain = If you don't tap “Keep”, it undoes itself in {n} seconds
 beauty.pack.trial.soon = {n} seconds left. If you don't tap “Keep”, it undoes itself
-# ----- end: 记住 and the 美化包 trial -----
 
-# ===== language: 中文 and English, 设置 → 语言 =====
+
+
 settings.lang = 语言 / Language
 settings.lang.zh = 中文
 settings.lang.en = English
 settings.lang.fail = English could not be loaded. Try again when you're online
 settings.lang.foot = Only Modu's own words change. {His} replies still follow the language you chat in.
-# ----- end: language -----
-# ===== 美化包: a font and icons =====
+
+
 beauty.pack.font = Font “{name}” {version}, {licence}. The full licence comes with the pack
 beauty.pack.bad.font = The font inside is damaged, or isn't a WOFF2 font
 beauty.pack.bad.font-too-big = The font inside is too big. A font can be at most 1.5 MB
 beauty.pack.bad.icon = An icon inside isn't a usable PNG picture (each at most 128×128 and 12 KB)
 beauty.pack.bad.file = A file inside has a wrong name, isn't used, or can't be found
-# ----- end: 美化包: a font and icons -----
+
+
+
+photo.title = Photos
+photo.him = him
+photo.service = Image service
+photo.service.none = None
+photo.service.none.sub = Add your own image-model key and the photos {name} sends become real pictures
+photo.service.sub.gemini = Google's image model, follows the avatar most closely
+photo.service.sub.openai = OpenAI's image model, follows the avatar
+photo.service.sub.fal = FLUX Kontext, follows the avatar and keeps a fixed seed
+photo.service.sub.relay = Dev only: Antigravity on this PC; start checks/dev/agy_relay.py first, no key. Modu's own characters only, never a fan card
+photo.key = Key
+photo.key.empty = Paste your key
+photo.key.where = Get a key from {svc}
+photo.model = Model
+photo.models.none = This service lists no image models; you can type a model name
+photo.auto = Develop by themselves
+photo.auto.sub = Photos {name} sends are drawn right away, at most {n} a day; past that, tap one to draw it
+photo.perday = Developed by themselves each day
+photo.perday.n = {n}
+photo.look = How {name} looks
+photo.look.sub = Every photo is drawn from these words, so {name} stays the same person
+photo.look.note = Write how {name} looks: age, face, hair, usual clothes. The avatar goes to the image model too; write what it does not show. English works best.
+photo.look.empty = e.g. short black hair, round glasses, grey hoodie
+photo.style.note = Style (empty: like the avatar, a photo if it is a photo, the same kind of drawing if it is a drawing)
+photo.style.empty = e.g. anime illustration
+photo.look.draft = Write it from the card
+photo.look.drafting = Writing…
+photo.look.nothing = The card says nothing about how {name} looks; only the avatar is used
+photo.look.fail = That did not work; try again or write it yourself
+photo.look.saved = Saved
+photo.try = Take a test photo
+photo.try.cap = a selfie by the window, afternoon light
+photo.forget = Remove the key from this device
+photo.forgot = Key removed
+photo.foot = The key stays on this device only: never in a backup, never sent to Modu, only to the service you picked. Each photo is charged to your account at that service's price. Photos are kept in {name}'s folder and go into backups.
+photo.foot.none = Without a key, a photo {name} sends is just a line of text.
+photo.develop = Tap to develop the photo
+photo.waiting = Developing…
+photo.again = Try again
+photo.again.paid = Make it again (charged again)
+photo.close = Close
+photo.err.key = The key is wrong or not allowed
+photo.err.nokey = No key yet
+photo.err.busy = The service is busy or out of quota
+photo.err.money = Not enough credit on the account
+photo.err.refused = The service refused to draw this one
+photo.err.model = That model was not found
+photo.err.net = Could not reach the service
+photo.err.empty = The service sent no picture back
+photo.err.unreadable = The picture was made (and charged), but this device could not read it back
+photo.err.daily = Today's photos are used up
+photo.err.prompt = The look prompt is missing
+photo.err.other = It did not work
+photo.svc.chat = The same service as chat
+photo.svc.chat.rec = The same service as chat (suggested)
+photo.svc.compat = A relay / other OpenAI-compatible service
+photo.svc.chat.short = As chat
+photo.forget.chat = Clear the photo settings (chat's key stays)
+photo.svc.compat.short = Relay
+photo.service.none.suggest = Your chat uses {svc}: the same key can make {name}'s photos real. Pick "The same service as chat"
+photo.service.sub.chat = Uses chat's address and key ({svc}), no second key; the picture model is set here. {name}'s picture goes to this service as a reference
+photo.service.sub.openrouter = Picture models on OpenRouter, with your OpenRouter key; follows the avatar
+photo.service.sub.compat = The address and key your relay gave you; the picture model is set here. {name}'s picture goes to the relay as a reference
+photo.base = Address
+photo.base.empty = e.g. https://your-relay/v1
+photo.model.empty = A model that makes pictures
+photo.model.where.openrouter = Model names are at openrouter.ai/models (pick one with image output), or tap Fetch models
+photo.model.where.relay = Chat models usually cannot draw. Ask your relay for a picture model name (e.g. gpt-image-1, gemini-2.5-flash-image), or tap Fetch models
+photo.chat.own = relay {host}
+photo.chat.local = this PC
+photo.try.cost = This draws one picture with "{svc}" and costs one picture at that service's price. If it works, this service can take {name}'s photos.
+photo.try.go = Take one
+photo.try.backup = Without a picture, the photos {name} sends stay a line of words, as before.
+photo.err.noservice = This service does not seem to make pictures: it does not know the picture request. Pick a service that does, or ask your relay
+photo.err.notpicture = This model makes no pictures; type a model that does
+photo.err.text = The service sent words, no picture: this model may only chat. Type a model that draws
+photo.err.nochat = Chat has no model service yet: set one in Model first
+photo.err.key.chat = Chat's key is wrong or not allowed: change it in Model
+photo.err.garbled = The service answered but it could not be read whole (it may have charged); no photo this time
+photo.err.slow = The service took too long (it may have charged); no photo this time
+
+
+
+call.voice = Voice call
+call.ringing = Calling…
+
+call.voice.trial = Using this device's default voice for now
+call.voice.edge.fail = The test voice did not answer, so this device's voice is used
+call.mic.denied = No microphone permission, you can type instead
+app.call.voice = Voice call
+app.call.row.voice = Voice call {len}
+app.call.card.voice = [Voice call] Call length {len}
+
+
+
+chat.sticker = [Sticker]
+stk.open = Stickers
+stk.title = Stickers
+stk.add = Import my stickers
+stk.import = Import my stickers
+stk.add.short = Import
+stk.manage = Manage
+stk.empty = No stickers yet. Tap + to add some.
+stk.hint = Bring the stickers you saved in QQ or WeChat (pictures, GIFs, or a whole zip).
+stk.busy = {name} is still replying, send it in a moment
+stk.pack.modu = Modu
+stk.pack.modu.note = Built into Modu
+stk.pack.mine = Mine
+stk.pack.rename = Rename this set
+stk.count = {n}
+stk.add.how = In QQ or WeChat, press and hold a sticker and choose Save image, then pick it here. GIFs work too, and you can pick many at once.
+stk.add.files = Choose from photos or files
+stk.add.dir = Choose a folder (computer)
+stk.add.own = What you import is yours: it stays on this phone (and in your backup), and Modu never uploads or shares it.
+stk.adding = Adding…
+stk.add.fail = Couldn't save, try again
+stk.added = Added {n}
+stk.skip.not-picture = {n} weren't pictures and were left out
+stk.skip.too-big = {n} GIFs are over 2 MB and were left out: making a GIF smaller leaves only its first frame, so it would stop moving. Shrink it to under 2 MB in another app first
+stk.skip.heic = {n} are iPhone HEIC photos that can't be opened here, and were left out: save them as JPG (or take a screenshot) and import that
+stk.shrunk = {n} large pictures were made smaller on this phone (nothing was uploaded)
+stk.skip.memory = {n} pictures were too large for this phone to work on at once, and were left out: take a screenshot or crop them first
+stk.moving.kept = {n} moving pictures were kept exactly as they came: a moving picture can't be redrawn, so anything hidden in the file (such as when or where it was made) stays in it too. If that matters, remove it in another app first
+stk.skip.full = Full (1000 at most): {n} were left out
+stk.skip.broken = {n} couldn't be opened and were left out
+stk.skip.telegram = {n} were Telegram animated stickers (.tgs or .webm), which can't be used yet: turn them into GIFs first
+stk.skip.same = {n} were already here and were left out
+stk.skip.bad-link = {n} texts had no picture links in them
+stk.add.links = Paste a list of links
+stk.links.how = Sticker packs shared for other virtual phones are often one "name:link" a line (catbox or another image host). Paste the whole list here; a .txt or .json file works too from "Choose from photos or files".
+stk.links.placeholder = happy:https://files.catbox.moe/abc123.gif (one a line)
+stk.links.pack = Name this set (optional)
+stk.links.note = The pictures stay where you put them, and your phone shows them from there; Modu never downloads or copies them. If a link stops working, that sticker shows only its name.
+stk.links.go = Import
+stk.links.none = No links found: one "name:https://…" a line
+stk.skip.zip = {n} zips couldn't be opened (unzip a password zip first)
+stk.cap.title = Say what each sticker is
+stk.cap.why = {name} can't see the picture, only the words you write here: say what it shows or when you'd use it. Then {name} understands it when you send it, and can use it too.
+stk.cap.placeholder = e.g. cat peeking, pat pat
+stk.cap.save = Save
+stk.cap.later = Later
+stk.cap.left = {n} still have no words. {name} can't tell what those are and won't use them; you can add words any time in Manage.
+stk.cap.anyway = Save as it is
+stk.cap.drop = Remove this one
+stk.cap.drop.sure = Delete?
+stk.cap.prompt = {n} stickers have no words yet, so {name} can't tell what they are and won't use them.
+stk.cap.now = Add words
+stk.manage.how = Tap a sticker to change its words or delete it. {name} only knows stickers that have words.
+stk.one = This sticker
+stk.one.how = These words are what it means: they're all {name} sees.
+stk.one.placeholder = e.g. cat peeking, pat pat
+stk.one.unique = Each one's words are used once; a repeat gets a number added.
+stk.one.delete = Delete this sticker
+stk.one.deleted = Deleted
+stk.his = Stickers {name} uses
+stk.his.on = {name} sends stickers too
+stk.his.btn = {name}'s
+stk.his.how = {name} sends one only now and then, when it fits the mood and the moment. This is {name}'s own setting; each contact has their own.
+
+
+chat.edit.copy = Copy
+chat.edit.quote = Quote
+chat.edit.edit = Edit
+chat.edit.recall = Recall
+chat.edit.delete = Delete
+chat.edit.regenerate = Ask {him} to reply again
+chat.edit.recalled = You recalled a message
+chat.edit.reedit = Edit again
+chat.edit.quoting.him = Quoting {name}: {text}
+chat.edit.quoting.her = Quoting me: {text}
+chat.edit.quoted.gone = The quoted message is no longer there
+chat.edit.quote.cancel = Remove the quote
+chat.edit.title.edit = Change this message
+chat.edit.told.edit = {name} will see your new words and know you changed them; your old words are not shown to {him}.
+chat.edit.memory = What {name} already remembers stays as it is. To change it, go to Memory.
+chat.edit.empty = Write something before you save
+chat.edit.delete.her.title = Delete this message?
+chat.edit.delete.her.told = {name} will know you took a message back, but not what it said.
+chat.edit.delete.his.title = Delete this reply of {name}'s?
+chat.edit.delete.his.parts = All {n} parts of this reply go together.
+chat.edit.delete.his.told = {name} will know you deleted a message of {his}.
+chat.edit.done.copy = Copied
+chat.edit.copy.fail = Copying does not work here
+chat.edit.done.recall = Recalled
+chat.edit.done.delete = Deleted
+chat.edit.done.edit = Changed
+chat.edit.wait = {name} is still replying; wait until {he_is} done
+chat.edit.untold = {name}'s own brain did not get this change
+chat.edit.partial = One place that keeps a copy of this message could not be cleared this time, so the old words may still be there; try again, or restart the phone and try again
+
+chat.edit.partial.photo = This photo could not be removed from {name}'s phone this time. It will be removed again the next time you open your chat with {name}
+chat.edit.none = This message cannot be changed that way now
+chat.edit.regen.fail = {He} could not reply again; the old reply is still there
+chat.edit.regen.empty = {name} wrote nothing new this time; the old reply stays
+chat.edit.regen.later = Something new came after it; the old reply stays
+
+chat.opts.title = Chat
+chat.opts.quote = Quote messages
+chat.opts.edit = Edit my messages
+chat.opts.edit.foot = {He} will see the new words and know you changed them
+chat.opts.recall = Recall my messages
+chat.opts.delete = Delete my messages
+chat.opts.recall.foot = {He} will know you took a message back
+chat.opts.regenerate = Ask {name} to reply again
+chat.opts.regenerate.foot = Only {his} latest reply; not when {his} brain is outside
+chat.opts.his = Delete {name}'s messages
+chat.opts.his.foot = On this phone only; {he} will know
+chat.opts.his.auto = Automatic (on for a card, off for an outside brain)
+
+
+senses.title = Pictures and voice
+senses.foot = Each row says who does it now. Anything that costs money is explained before the first time.
+senses.see = Sees the photos you send
+senses.see.yes = Can see pictures · your chat model {model}
+senses.see.big.yes = Can see pictures
+senses.see.list = Can see pictures · {svc}'s model list says so
+senses.see.maybe = Might see pictures · not tried yet
+senses.see.unknown = Not known yet
+senses.see.no = This model can't see pictures
+senses.see.no.name = This model can't see pictures (going by its name)
+senses.see.nomodel = No model set yet
+senses.see.mind.no = {name}'s brain takes no pictures
+senses.see.who = Your chat model {model} ({svc})
+senses.see.how.list = {svc}'s model list says it can see pictures.
+senses.see.how.test = Tried: it read the number and colour in the picture.
+senses.see.how.test.no = Tried: it did not read the number and colour in the picture.
+senses.see.how.list.no = {svc}'s model list says it can't see pictures.
+senses.see.how.name = This is a guess from the model's name. Tap Try it to find out.
+senses.see.how.use = When a photo was sent, the service said this model takes no pictures.
+senses.see.cant = Your chat model {model} can't see pictures. If you send a photo, {name} will only know you sent one, and read what you wrote.
+senses.see.pick = To let him see it, pick one:
+senses.see.switch = Switch to a chat model that can see
+senses.see.setmodel = Set up a model
+senses.see.where = Photos are made smaller on your phone first, with the location and camera details taken out, and kept in {name}'s folder.
+senses.see.to.chat = When you send one, it goes to {svc}.
+senses.see.to.router = When you send one, it goes to {svc}, which passes it to the company that runs the model.
+senses.try = Try it
+senses.try.note = This sends one tiny picture to the model and costs a tiny amount.
+senses.try.working = Checking whether {model} can see pictures…
+senses.try.yes = It can see: {model} read the number and the colour.
+senses.try.wrong = {model} got the picture but didn't read it: it can't see pictures.
+senses.try.refused = {model} takes no pictures: it can't see them.
+senses.try.timeout = {model} did not answer for a long time, so it is still not known whether it can see pictures. Try again in a while.
+senses.send = {name} sends you photos
+senses.send.yes = Sends real photos · {svc}
+senses.send.no = Sends a line of text only for now (no photo service set up yet)
+senses.voice = {name}'s voice
+senses.voice.phone = This phone's voice · {voice}
+senses.voice.none = No voice chosen for him yet
+senses.face = How {name} looks in a video call
+senses.face.none = His picture · no model file yet
+senses.face.vrm = VRM model · {file}
+senses.hear = Hears you speak
+senses.hear.yes = This browser's speech recognition
+senses.hear.google = This browser's speech recognition (Chrome sends your voice to Google to turn it into text)
+senses.hear.no = This browser can't listen. Type, or use the microphone on your keyboard
+pic.album = Album
+pic.camera = Camera
+pic.caption = Say something (optional)
+pic.send = Send
+pic.remove = Leave this one out
+pic.shrinking = Making it smaller…
+pic.max = Up to {n} photos at a time
+pic.gif = Only the first frame of a moving picture is sent.
+pic.err.big = This photo is too large (over 50 MB) to send.
+pic.err.heic = This photo is HEIC, which this device can't open. Send a screenshot of it, or set the camera to "Most Compatible".
+pic.err.notphoto = This file isn't a photo.
+pic.err.unreadable = This photo could not be read. Try another one.
+pic.err.keep = The photo was not saved. Try again.
+pic.to.chat = The photo goes to {svc}; {name} will see it.
+pic.to.no = {name} can't see pictures right now: {model} can't see them. The photo stays in the chat; he'll only know you sent one.
+pic.to.how = How to let him see it ›
+pic.to.unknown = Before the first photo, Modu checks with a tiny picture whether {model} can see.
+pic.to.tried = It's not known yet whether {model} can see pictures (the check did not work). The photo stays in the chat; {name} will only know you sent one.
+pic.to.mind.no = {name}'s brain takes no pictures; he'll only know you sent one.
+pic.to.later = {name} is asleep; he'll see this photo when he wakes and answers you. The photo goes to {svc}.
+pic.first.title = Your first photo to {name}
+pic.first.body = Photos are made smaller on your phone, with location and camera details taken out, and kept in {name}'s folder; a backup includes them. Then the photo goes to {dest}. Looking at one photo costs about as much as a few hundred to over a thousand words of chat, from your {svc} account.
+pic.dest.router = {svc}, which passes it to the company that runs the model
+pic.wait = Wait for {name} to answer your last message first
+pic.away = The photo is in {name}'s chat, not sent yet
+pic.alt = Your photo
+pic.note.no = {name} didn't see this photo · the current model can't see pictures
+pic.note.mind = {name} didn't see this photo · his brain takes no pictures
+pic.note.refused = The service refused to look at this photo; {name} didn't see it
+pic.note.untried = {name} didn't see this photo · nobody has found out yet whether the current model can see pictures
+pic.note.left = {name} didn't see this photo · the picture could not go with it this time
+pic.note.later = {name} didn't see this photo · when he answered later, the picture did not go with it
+pic.note.nomodel = {name} didn't see this photo · no chat model is chosen yet
+pic.note.untold = {name} didn't see this photo · you haven't yet confirmed the model service it would go to
+pic.note.again = it goes to him again with your next message
+pic.note.again.model = once you use a model that can see pictures, it goes to him again with your next message
+
+
+plaza.tab.look = Looks
+plaza.tab.app = Apps
+plaza.tab.game = Games
+plaza.tab.none.look = No looks here yet
+plaza.tab.none.app = No apps here yet
+plaza.tab.none.game = No games here yet
+plaza.look.getting = Getting the preview…
+plaza.look.nopreview = This phone cannot draw a preview
+plaza.look.wear = Wear it
+plaza.look.add = Only add it to Looks
+plaza.look.update = A new version of {name}
+plaza.look.update.wear = Update and wear it
+plaza.look.update.add = Only update
+plaza.look.go = Wear it in Looks
+plaza.look.stop = Stop
+plaza.look.stopped = Stopped: it was not fetched.
+plaza.look.again = Fetch again
+look.preview.home = Home
+look.preview.chat = Chat
+look.preview.day = Day
+look.preview.night = Night
+look.preview.greet = Good afternoon
+look.preview.date = Friday 28 November
+look.preview.here = Online
+look.preview.him = Him
+look.preview.line = I'm downstairs, take your time.
+look.preview.days = Day 128 together
+look.preview.ta1 = It got cold today, wear another layer.
+look.preview.me1 = I will, you too
+look.preview.ta2 = What do you want for dinner? I'll pick it up.
+look.preview.me2 = Your noodles!
+beauty.packs = Looks I added
+beauty.packs.n = {n}
+beauty.packs.wear = Wear it
+beauty.packs.back = Back to how it was
+beauty.packs.remove = Remove this look
+beauty.packs.worn = Now wearing {name}. Tap your old skin to switch back
+beauty.packs.added = Added {name}. Tap it in Looks to wear it
+beauty.packs.back.done = Back to how it was ({name})
+beauty.packs.removed = Removed {name}
+beauty.packs.removed.back = Removed {name}, back to how it was
+beauty.packs.bad = That did not work, please try again
+beauty.packs.gone.ask = Remove {name}?
+beauty.packs.gone.why = It is no longer in the Plaza. Once it is removed, it cannot be added back from the Plaza.
+look.preview.cal.wd = Fri
+look.preview.cal.when1 = Tomorrow, all day
+look.preview.cal.what1 = Baking bread with him
+look.preview.cal.when2 = Sunday afternoon
+look.preview.cal.what2 = The bookshop
+beauty.packs.trial.off = {name} is off and your look is back. It is still in Looks: tap it to wear it again
+
+
+
+
+voice.call.none = {name} has no voice yet
+voice.call.pick = Before you call, choose a voice for {name}.
+voice.call.svc = First connect a voice service (such as OpenRouter), then choose a voice for {name}.
+voice.call.go = Choose {name}'s voice
+voice.call.no = Not now
+
+voice.his.title = {name}'s voice
+voice.his.none = {name} has no voice yet
+voice.his.svc = {voice} · {model}
+voice.his.dflt = default voice
+voice.his.phone = This phone's voice · {voice}
+voice.his.phone.short = this phone's voice
+voice.his.bycard = The card's own voice
+voice.his.devonly = Used only in developer mode
+voice.his.pick = Choose {name}'s voice
+voice.his.clear = Remove {name}'s voice
+
+voice.svc.title = Voice service
+voice.svc = Service
+voice.svc.none = Not chosen
+voice.svc.none.sub = Choose a service that can speak, so {name} has a voice
+voice.svc.chat = The same service as chat
+voice.svc.chat.short = Same as chat
+voice.svc.compat = A relay / other OpenAI-compatible service
+voice.svc.compat.short = Relay
+voice.svc.sub.chat = Chat's {svc} and its key
+voice.svc.sub.openrouter = OpenRouter's speech models, with your OpenRouter key
+voice.svc.sub.compat = The address must answer /audio/speech (many relays don't)
+voice.key.empty.relay = Paste a key (leave empty if none is needed)
+voice.model = Speech model
+voice.model.empty = Fetch from the service, or type one
+voice.models = Fetch speech models
+voice.model.pcm = (raw PCM only; a web page can't play it)
+voice.svc.try = Listen
+voice.svc.try.sub = Read one line with this model, to see that the service can speak
+voice.svc.forget = Remove the voice service from this device
+voice.svc.forgot = Voice service removed
+voice.svc.foot = Speech is charged by the character, from your account on this service. Each line {name} speaks is sent to it, and nothing else. The key stays on this device and is not in backups.
+voice.try.working = Reading one line with {model}…
+voice.try.line = Hi, it's me. How was your day?
+voice.try.ok = It speaks: {model} · {voice}, in {n} s
+voice.try.ok.slow = It speaks, but slowly: {model} · {voice}, in {n} s. In a call he will pause before he speaks
+
+voice.pick.title = Choose a voice for {name}
+voice.pick.nosvc = First choose a service under Voice service below
+voice.pick.nomodel = First choose a speech model under Voice service below
+voice.pick.cost = Voices of {model}. ▶ reads one line with it, which costs a little; you can choose a voice once you have heard it. For this character only
+voice.pick.find = Search voices
+voice.log.title = Listen log
+voice.pick.type = The voice's name (the voice in the service's docs)
+voice.pick.type.note = This service lists no voices. You can type one and listen first
+voice.pick.use = Use this
+voice.pick.done = {name} now speaks with: {voice}
+voice.pick.fail = Not saved; try again
+voice.pick.phone = Let {name} use this phone's voice
+voice.list.phone = This phone's voices (developer mode)
+
+voice.line.fail = {name}'s line wasn't read; the caption is still there
+voice.err.nokey = No voice service yet
+voice.err.nochat = Chat's service isn't set up yet
+voice.err.nomodel = No speech model chosen yet
+voice.err.nomodels = This service lists no speech models. You can type a model name
+voice.err.nomodels.list = This service has no model list. Type a speech model's name, then tap Listen
+voice.err.noservice = This service can't speak: it has no /audio/speech. Use OpenRouter, or ask the relay
+voice.err.model = This service has no such speech model; try another
+voice.err.voice = This model has no such voice; try another
+voice.err.format = This model sends sound in a format the page does not recognise and cannot play (raw PCM, for one): try another voice or model
+voice.err.key = The service says the key is wrong or not allowed
+voice.err.money = The account has run out of credit; top it up and {name} can speak
+voice.err.busy = The service says there are too many requests; try again in a moment
+voice.err.refused = The service refused to read this line
+voice.err.net = Can't reach this service: no network, a wrong address, it doesn't let a web page call it (CORS), or it sent the request on to another address
+voice.err.slow = The service was too slow and didn't answer in time. This line may already have been charged
+voice.err.cut = The sound broke off halfway. This line may already have been charged
+voice.err.big = The sound the service sent was too large; it wasn't played
+voice.err.notaudio = The service sent something that isn't sound (perhaps a web page or text)
+voice.err.locked = This phone plays sound only after a tap: tap the screen, or ▶ again
+voice.err.play = This sound couldn't be played
+voice.err.other = Not read
+voice.list.card = The card's suggested voice (used only once you've heard and chosen it)
+voice.err.empty = {name}'s last message has nothing to read (only actions or tags); nothing was sent
+voice.key.again = Since this update, the voice service's key needs pasting once more (the key saved before is no longer used).
+voice.locked = Tap here so {name} can be heard (this phone plays sound only after a tap)
+voice.call.locked = This phone plays sound only after a tap: tap the screen and {name} will speak
+voice.err.silent = The service sent an empty sound (silent, or too short): this model may not have this voice; try another
+voice.err.decode = This phone could not read the sound the service sent (a wrong format, or not sound), so nothing played: try another voice or model
+voice.pick.hear = The service gives only each voice's name, not how it sounds: each voice has to be heard to know
+voice.pick.mixed = This model comes from several providers that share no voice: a voice below may work with only one of them; if it does not play, try another
+voice.try.pick = Choose a voice for {name} first, then try it
+
+
+voice.bubble = {name} sometimes sends a voice message (up to three a day)
+voice.bubble.sub = Now and then a short message from {name} shows as a voice message, up to three a day; tap one to hear it in {name}'s voice. Every tap is a new paid request; no sound is kept. Tap Transcript to see the words
+voice.bubble.sub.phone = Now and then a short message from {name} shows as a voice message, up to three a day; tap one to hear it in the phone's own voice; no sound is kept. Tap Transcript to see the words
+voice.bubble.off.voice = Choose a voice for {name} first
+voice.bubble.off.svc = The voice service isn't set up or can't be used right now: set it up first
+chat.vb.conv = Transcript
+chat.vb.hide = Hide
+chat.vb.label = Voice message, {n} s. Tap to listen
+chat.vb.stop = Playing. Tap to stop
+
+
+app.reading = Read Together
+app.reading.him = him
+app.reading.add = Add a book
+app.reading.add.foot = A txt or epub file, up to 20 MB. The book stays on this phone; a backup keeps only its title and your place, so on a new phone you add the file again.
+app.reading.shelf = My books
+app.reading.none = No books yet
+app.reading.pct = {pct}% read
+app.reading.new = Not started
+app.reading.again = Add the file again
+app.reading.again.toast = This book's file is not on this phone. Pick the file once more
+app.reading.found = Found “{title}” again; you're back at your place
+app.reading.added = Added “{title}”
+app.reading.have = “{title}” is already on your shelf
+app.reading.reading = Opening the book…
+app.reading.err.big = The file is over 20 MB and can't be opened
+app.reading.err.kind = Only txt and epub files can be read
+app.reading.err.drm = This book is copy-protected and can't be opened
+app.reading.err.epub = This epub file can't be opened
+app.reading.err.zip64 = This epub is a zip64 archive, which can't be opened yet
+app.reading.err.split = This epub is split over several files and can't be opened
+app.reading.err.method = This epub is packed in a way that can't be read yet
+app.reading.err.empty = There is no readable text in this book
+app.reading.err.long = This book is too long to open
+app.reading.err.space = Not enough storage on this phone; the book was not saved
+app.reading.err.save = Not saved. Please try again
+app.reading.err.open = This book can't be opened
+app.reading.del = Delete
+app.reading.del.ask = Delete “{title}”? Your place in it goes too.
+app.reading.del.done = Deleted
+app.reading.prev = Previous
+app.reading.next = Next
+app.reading.part = Part {k}/{n}
+app.reading.ask = Ask {name}
+app.reading.ask.busy = Waiting for {name}…
+app.reading.ask.later = Ask {name} (answers on waking)
+app.reading.sel = Send to {name}
+app.reading.send.title = Send this to {name}
+app.reading.send.cut = Too long: only the first {n} characters go
+app.reading.send.words = Something to say to {name} (optional)
+app.reading.send = Send
+app.reading.send.later = {name} is asleep: this goes now, and {name} answers in the chat on waking
+app.reading.sent = Sent. {name} will answer in your chat
+app.reading.sent.later = Sent to {name}; {name} will answer on waking
+app.reading.his = {name} says
+app.reading.tochat = Open chat
+app.reading.noanswer = {name} didn't answer; what you sent is in your chat
+app.reading.ask.none = There are no words below here to send; scroll to some text and ask {name} again
+app.reading.noreply ={name} said nothing this time; what you sent is in your chat, and you can ask again
+app.reading.cant.nobody = Nobody is open yet; you can still read alone
+app.reading.cant.offline = No network right now; you can still read alone
+app.reading.cant.nomodel = No model is set up, so {name} can't answer; you can still read alone
+app.reading.foot = Words from a book go to {name} only when you tap Send to {name} or Ask {name}, a few hundred characters at most.
+app.reading.card.page = What do you think of this page?
+app.reading.card.passage = A passage from the book
+app.reading.card.back = Back to this page
+app.reading.card.gone = This book is no longer on the shelf
+

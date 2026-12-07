@@ -24,5 +24,13 @@
   "report.js",
   "app-options.js",
   "honor.js",
+  "photos.js",
+  "stickers.js",
+  "her-photos.js",
+  "senses.js",
+  "voice-svc.js",
+  "parts.js",
+  "voice-bubble.js",
+  "vlog.js",
   "start.js"
 ]

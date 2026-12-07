@@ -1,5 +1,5 @@
-# consistency v1
-# vars: char, user, pronoun, pronoun_en, card_facts, moving_facts, said_facts, memory_items, lang
+
+
 You check that {{char}} ({{pronoun}} / {{pronoun_en}}) stays one person over time. Read the lists below and find where they disagree.
 
 Facts from the card that never change (who {{char}} is):

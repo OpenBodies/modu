@@ -1,0 +1,13 @@
+
+
+Step out of the chat. You are helping a phone app draw the photos {{char}} ({{pronoun}} / {{pronoun_en}}) sends. Every photo must show the same person, so the app keeps one short description of how {{char}} looks, written once.
+
+Here is what {{char}}'s character card says:
+---
+{{card}}
+---
+The card has a picture of {{char}} that goes to the image model with every photo: {{picture}}.
+
+Write exactly two lines, in English, nothing else:
+LOOK: how {{char}} looks, only what the card says or plainly implies: apparent age, build, face, eyes, hair (colour, length, style), skin, usual clothes, anything always worn (glasses, a scar, a ring). Short phrases joined by commas, at most 60 words. Invent nothing the card does not give; if the card says nothing about looks, write LOOK: none
+STYLE: the kind of picture: a real photo, anime illustration, a flat drawing, and so on, only if the card says or plainly implies it; otherwise write STYLE: none

@@ -1,25 +1,25 @@
-// 钱包 (wallet), a page-2 app with chat cards. Play money only: nothing here
-// touches real money, a real shop, or anything outside the page.
-// - HER wallet is one, on her phone (her store, myRecords), whoever is open: the record type `wallet` there.
-//   Each companion's older 零钱 (the `wallet` entries in his folder with no `side`) joins it once, as one ledger line
-//   (从和X的钱包转入), the first time the wallet is read with him open; nothing in his folder is deleted.
-// - HIS wallet is his, in his folder: `wallet` entries there marked `side: 'him'` (his start, his 工资, the
-//   红包 she gave him, what his 亲属卡 paid for her). Older entries (no `side`) are hers and stay as they were.
-// - Money on a schedule: 工资 monthly, 零花钱 weekly, 零钱通 with a small monthly yield, 账单 by month.
-// - 亲属卡: she gives him one, or asks him for one (he decides, one turn), with a monthly limit; both wallets show it.
-// - 发红包 / 转账 from this screen end on a 发送成功 page (去聊天看看), not a jump to the chat; the card still
-//   goes into the chat (chat: 'cards'), and from the chat's ＋ she stays in the chat.
-// - 模拟炒股: a toy, clearly marked: made-up companies, 游戏币 that never mix with 零钱, random-walk prices.
-// Other apps (购物, 外卖) pay through `api` (README.md).
+
+
+
+
+
+
+
+
+
+
+
+
+
 (function(){
 'use strict';
 const TYPE = 'wallet', APP = 'wallet';
-const PLAN = 'wallet-plan';     // her income plan (her phone), one record: 'plan'
-const CARD = 'wallet-card';     // 亲属卡 (her phone): 'to-<key>' she gave him, 'from-<key>' he gave her
-const PLAY = 'wallet-play';     // 模拟炒股 (her phone): 'account' plus one record per trade
-const START = 200000;           // ¥2000.00 of play money, her first entry when her wallet is empty
-const RED_MAX = 20000;          // a 红包 holds at most ¥200.00
-const PLAY_START = 1000000;     // 10,000.00 游戏币 (whole hundredths, like fen), never 零钱
+const PLAN = 'wallet-plan';     
+const CARD = 'wallet-card';     
+const PLAY = 'wallet-play';     
+const START = 200000;           
+const RED_MAX = 20000;          
+const PLAY_START = 1000000;     
 const M = () => window.ModuCore;
 const mine = () => M().myRecords;
 const yuan = c => (Math.round(c) / 100).toFixed(2);
@@ -28,11 +28,11 @@ const coins = c => yuan(c).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
 const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' }[c]));
 const userName = () => (M().store.meta && M().store.meta.user_name) || 'You';
 const hisName = () => M().store.name || '';
-// The companion a flow is for, taken at its start (before any await): his bound chat and records, his name, his id.
-// Every write of his after an await goes through it, into his folder, whoever is open when it lands
+
+
 const bindHis = () => { const c = M(), to = c.chatOf ? c.chatOf() : null; return { to, R: to ? to.records : (c.records && c.records.bound ? c.records.bound() : c.records), name: hisName(), id: c.currentId || '', key: cardKey() }; };
 const nowD = () => (M().now ? M().now() : new Date());
-const nowMs = () => nowD().getTime();   // every time in 钱包 from the one clock
+const nowMs = () => nowD().getTime();   
 const pad = n => String(n).padStart(2, '0');
 const isoDay = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 const ym = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}`;
@@ -41,35 +41,35 @@ const dayOf = d => new Date(d.getFullYear(), d.getMonth(), d.getDate());
 const amt = e => Math.max(0, Math.round(Number(e && e.amount) || 0));
 function hash(s){ let h = 2166136261; for (const ch of String(s)) { h ^= ch.codePointAt(0); h = Math.imul(h, 16777619) >>> 0; } return h.toString(36); }
 function err(msg, code){ const e = new Error(msg); e.code = code; return e; }
-// one line into the phone's event log, so in chat he knows what happened here; never fatal
+
 const KIND_ZH = { redpacket:'红包', transfer:'转账' };
-// to: his bound context, for a line logged after an await (into his day log, whoever is open)
+
 function log(who, what, line, detail, to){ const c = M(); return c.logEvent ? c.logEvent({ app:APP, title:'钱包', who, what, line, detail }, to ? { to } : undefined).catch(e => { if (!(e && e.code === 'moved')) console.error(e); }) : null; }
 
-// What an entry does to its owner's balance (hers on her phone, his in his folder). dir 'in' adds once it is
-// the owner's (done / accepted); dir 'out' takes away unless it came back (returned / refunded); anything
-// else (a note, his copy of a gift she bought) is 0.
+
+
+
 function effect(e){
   const a = amt(e);
   if (e.dir === 'in') return ['done', 'accepted'].includes(e.state) ? a : 0;
   if (e.dir === 'out') return ['returned', 'refunded'].includes(e.state) ? 0 : -a;
   return 0;
 }
-// pots: 'cash' (零钱, the default), 'savings' (零钱通), 'card' (paid by his 亲属卡: not her money)
+
 const potOf = e => e.pot || 'cash';
 const cashOf = list => list.reduce((s, e) => s + (potOf(e) === 'cash' ? effect(e) : 0), 0);
 function savingsOf(list){
   return list.reduce((s, e) => {
-    if (e.kind === 'save') return s - effect(e);      // out of 零钱, into 零钱通
-    if (e.kind === 'unsave') return s - effect(e);    // into 零钱, out of 零钱通
+    if (e.kind === 'save') return s - effect(e);      
+    if (e.kind === 'unsave') return s - effect(e);    
     return s + (potOf(e) === 'savings' ? effect(e) : 0);
   }, 0);
 }
 
-// ---- moving the older per-companion 零钱 into her one wallet, once per companion ----
-// His folder keeps every old entry; a marker `wallet/moved.json` (side 'him', kind 'moved') says it was
-// moved and to which line. Her line's id comes from his folder's own data, so a second run, a reload, or a
-// backup restored on either side never adds it twice.
+
+
+
+
 const moving = new Map();
 function migrate(){
   const core = M(), b = bindHis(), name = b.name;
@@ -93,10 +93,10 @@ function migrate(){
   return p;
 }
 
-// ---- money on a schedule: 工资 monthly, 零花钱 weekly, 零钱通's yield on the 1st ----
-// Her plan starts the day it is made (nothing is paid backwards); each day after it is looked at when the
-// wallet is next read, and each payment has its own id,
-// so reading twice never pays twice.
+
+
+
+
 const DEFAULT_PLAN = { salary:{ on:true, amount:500000, day:1 }, weekly:{ on:true, amount:20000, weekday:1 }, savings:{ rate:0.02 } };
 const clone = o => JSON.parse(JSON.stringify(o));
 async function getPlan(){
@@ -129,7 +129,7 @@ async function schedule(){
   if (today > (parseDay(p.last) || today)) await mine().put(PLAN, Object.assign(p, { last: isoDay(today) }), { app:APP });
 }
 
-// Her ledger is ready to read: his old 零钱 moved in, the first ¥2,000 when there is nothing, the schedule run.
+
 let prepping = null;
 function prep(){
   if (!prepping) prepping = (async () => {
@@ -142,15 +142,15 @@ function prep(){
 async function ledger(){ await prep(); return mine().list(TYPE); }
 async function balance(){ return cashOf(await ledger()); }
 async function savings(){ return savingsOf(await ledger()); }
-// an entry by id: hers first, then his folder (his copy, or an older entry a card in his chat points at)
+
 async function entry(id){
   if (!id) return null;
   const e = await mine().get(TYPE, id); if (e) return e;
   return hisName() ? M().records.get(TYPE, id) : null;
 }
 
-// ---- his own wallet, in his folder ----
-// The hook: what he starts with and earns, by his persona's job. Today one plain default for everyone.
+
+
 const hooks = { hisIncome: () => ({ start: 300000, salary: 800000, day: 1 }) };
 let hisPrepping = null;
 function hisPrep(b = bindHis()){
@@ -176,27 +176,27 @@ function hisPrep(b = bindHis()){
 }
 async function hisLedger(b = bindHis()){ if (!b.name) return []; await hisPrep(b); return (await b.R.list(TYPE)).filter(e => e.side === 'him'); }
 async function hisBalance(b = bindHis()){ return cashOf(await hisLedger(b)); }
-// his copy of an entry of hers that concerns him (same id): the 红包 coming to him, a gift she bought him
+
 async function mirror(e, over, b = bindHis()){
   if (!b.name || (b.to && b.to.gone())) return null;
   try { return await b.R.put(TYPE, Object.assign({ id:e.id, side:'him', kind:e.kind, amount:e.amount, note:e.note || '', state:e.state, app:e.app || APP, ref:e.ref || '', by:'her' }, over), { app:APP }); }
   catch(x){ console.error(x); return null; }
 }
 
-// ---- the API other apps use (README.md). Amounts are whole fen (cents), numbers. ----
-// pay: money out of her 零钱 now (an order); { by: 'card' } pays with the 亲属卡 he gave her instead.
-// receive: money in, waiting until she accepts (a gift from him).
+
+
+
 async function pay({ amount, note = '', app = APP, kind = 'order', ref = '', state = 'paid', to = '', by = '', who = 'her', at = 0, id = '' } = {}){
   if (by === 'card') return payByCard({ amount, note, app, kind, ref, to });
   const b = bindHis();
   amount = Math.round(Number(amount));
   if (!(amount > 0)) throw new Error('amount');
-  // { who: 'him' }: he pays from HIS wallet (购物's 找他代付); her 零钱 is untouched
+  
   if (who === 'him'){
     if (!b.name) throw new Error('no companion');
     if (amount > await hisBalance(b)) throw err('他的零钱不够', 'short');
-    // `at`, when it happened (a thing he bought on his own day is paid when life hands it over, maybe later);
-    // `id`, a fixed one from that slot, so a second write of the same payment (a reload, two tabs) replaces it, never pays twice
+    
+    
     return b.R.put(TYPE, Object.assign({ side:'him', kind, dir:'out', amount, note, state, app, ref, to, by:'him' }, Number(at) > 0 ? { at: Number(at) } : {}, id ? { id: String(id) } : {}), { app:APP });
   }
   if (amount > await balance()) throw err('零钱不够', 'short');
@@ -214,9 +214,9 @@ async function receive({ amount, note = '', app = APP, kind = 'gift', ref = '', 
   if (byHim) await mirror(e, { dir:'out', by:'him' }, b);
   return e;
 }
-// Changes the state on her entry and on his copy (same id). An older entry in his folder that was
-// moved and now comes back (a 红包 he returns late) gives her the money back as its own line.
-// to: his bound context (ModuCore.chatOf(), taken before an await): his copy is his, whoever is open now
+
+
+
 async function setState(id, state, to = null){
   const t = nowMs(), his = to ? to.records : (M().records.bound ? M().records.bound() : M().records), name = to ? to.name : hisName();
   let e = await mine().get(TYPE, id);
@@ -233,7 +233,7 @@ async function setState(id, state, to = null){
   }
   return e;
 }
-// 零钱 ↔ 零钱通
+
 async function save(amount){
   amount = Math.round(Number(amount)); if (!(amount > 0)) throw new Error('amount');
   if (amount > await balance()) throw err('零钱不够', 'short');
@@ -244,7 +244,7 @@ async function unsave(amount){
   if (amount > await savings()) throw err('零钱通不够', 'short');
   return mine().put(TYPE, { kind:'unsave', dir:'in', amount, state:'done', app:APP }, { app:APP });
 }
-// 账单: one month of her ledger by kind → { month, in, out, rows: [{ cat, in, out, n }] }
+
 function cat(e){ return potOf(e) === 'card' ? 'card' : ['shop', 'food'].includes(e.app) ? e.app : e.kind === 'kin' ? 'kin' : e.kind || 'other'; }
 async function bill(month){
   const list = (await ledger()).filter(e => ym(new Date(e.at || 0)) === month && !['save', 'unsave'].includes(e.kind));
@@ -258,9 +258,9 @@ async function bill(month){
   return { month, in: tin, out: tout, rows: [...by.values()].sort((a, b) => (b.in + b.out) - (a.in + a.out)) };
 }
 
-// ---- 亲属卡: a card with a monthly limit, she → him or he → her; both wallets show it ----
-// Kept on her phone (`wallet-card`, ids 'to-<key>' / 'from-<key>', key = the contact) and as his copy in his
-// folder ('kin-in': the card she gave him; 'kin-out': the one he gave her).
+
+
+
 const cardKey = () => M().currentId || hash(hisName());
 async function card2(dir){ if (!hisName()) return null; const c = await mine().get(CARD, dir + '-' + cardKey()); return c && c.on ? c : null; }
 async function cards(){ return (await mine().list(CARD)).filter(c => c.on); }
@@ -285,8 +285,8 @@ async function stopCard(dir){
   log('her', 'card-stop', dir === 'to' ? '她停用了给你的亲属卡' : '她不再用你给她的亲属卡了', {}, b.to);
   return done;
 }
-// She asks him for one: one turn of his (his usual prompt plus one line), his words go into the chat.
-// His tag: [亲属卡: 开通 500] (an amount in 元 is the limit) / [亲属卡: 不开]. No tag: he did not open one.
+
+
 const CARD_TAG = /[\[【(（]\s*亲属卡\s*[:：]\s*(开通|同意|开|好|不开|拒绝|不行|不同意|算了)\s*(?:¥|￥)?\s*(\d+(?:\.\d+)?)?\s*元?\s*[\]】)）]/g;
 function readCard(raw){
   let yes = false, found = false, limit = 0;
@@ -300,7 +300,7 @@ async function askCard({ limit } = {}){
   const name = b.name; if (!name) throw err('还没有打开角色', 'nobody');
   log('her', 'card-ask', `她问你能不能给她开一张亲属卡，每月 ¥${yuan(limit)}`, { limit }, b.to);
   const d = readCard(await ask(ASK_CARD(limit, name), { for: b.to }));
-  if (b.to && b.to.gone()) return { granted: false, card: null, text: '' };   // deleted while he answered: nothing of his is written
+  if (b.to && b.to.gone()) return { granted: false, card: null, text: '' };   
   let c = null;
   if (d.yes){
     const lim = d.limit > 0 ? d.limit : limit;
@@ -311,7 +311,7 @@ async function askCard({ limit } = {}){
   await sayAsHim(d.text, { to: b.to });
   return { granted: !!c, card: c, text: d.text };
 }
-// She pays with the card he gave her: the money comes out of HIS wallet; her 零钱 is untouched.
+
 async function payByCard({ amount, note = '', app = APP, kind = 'order', ref = '', to = '' } = {}){
   const b = bindHis();
   amount = Math.round(Number(amount)); if (!(amount > 0)) throw new Error('amount');
@@ -323,7 +323,7 @@ async function payByCard({ amount, note = '', app = APP, kind = 'order', ref = '
   log('her', 'card-pay', `她用你给的亲属卡付了 ¥${yuan(amount)}${note ? `（${note}）` : ''}`, { id:e.id, amount }, b.to);
   return e;
 }
-// A seam: he spends on the card she gave him (her 零钱 pays). Nothing calls it yet.
+
 async function spendHerCard({ amount, note = '', app = APP, ref = '' } = {}){
   const b = bindHis();
   amount = Math.round(Number(amount)); if (!(amount > 0)) throw new Error('amount');
@@ -336,12 +336,12 @@ async function spendHerCard({ amount, note = '', app = APP, ref = '' } = {}){
   return e;
 }
 
-// ---- 模拟炒股: a toy. Made-up companies, 游戏币 only, prices a seeded random walk by the hour ----
+
 const STOCKS = [['MEOW', '喵喵罐头', 120], ['CLOUD', '云朵快递', 48], ['MOON', '月亮电池', 260], ['BOBA', '奶茶星球', 35], ['BEAR', '小熊机器人', 88]];
 const EPOCH = new Date(2026, 0, 1).getTime(), HOUR = 3600000;
 function u32(a){ a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }
 const walks = new Map();
-// → the price in 游戏币 hundredths at time t (ms); the same t always gives the same price
+
 function price(code, t = nowD().getTime()){
   const s = STOCKS.find(x => x[0] === code); if (!s) return 0;
   const step = Math.max(0, Math.floor((t - EPOCH) / HOUR));
@@ -355,13 +355,13 @@ async function playAccount(){
   if (!a) a = await mine().put(PLAY, { id:'account', kind:'account', coins: PLAY_START, holdings:{}, app:APP }, { app:APP });
   return a;
 }
-// → { coins, holdings, value, stocks: [{ code, name, price, prev, n }] }
+
 async function play(){
   const a = await playAccount(), t = nowD().getTime();
   const stocks = STOCKS.map(([code, name]) => ({ code, name, price: price(code, t), prev: price(code, t - 24 * HOUR), n: (a.holdings[code] || 0) }));
   return { coins: a.coins, holdings: a.holdings, value: a.coins + stocks.reduce((s, x) => s + x.n * x.price, 0), stocks };
 }
-// n > 0 buys n shares, n < 0 sells; paid in 游戏币 only
+
 async function trade(code, n){
   n = Math.round(Number(n)); if (!n || !STOCKS.some(s => s[0] === code)) throw new Error('trade');
   const a = await playAccount(), p = price(code), cost = p * n, have = a.holdings[code] || 0;
@@ -373,7 +373,7 @@ async function trade(code, n){
   return mine().put(PLAY, { kind:'trade', code, n, price:p, app:APP }, { app:APP });
 }
 
-// ---- she gives him a 红包 or a transfer (the card goes into the chat; she is not moved there) ----
+
 async function give(kind, amount, note, ctx){
   const b = bindHis();
   const e = await pay({ amount, note, kind, state:'sent', to: b.name });
@@ -381,14 +381,14 @@ async function give(kind, amount, note, ctx){
   const mes = T('app.wallet.chat.' + kind, { amount: yuan(amount), note: note || T('app.wallet.' + kind + '.note') });
   await M().appendToChat({ name: userName(), is_user:true, is_name:true, send_date: nowMs(), mes, extra:{ modu_card:{ app:APP, type:TYPE, id:e.id } } }, b.to ? { announce:true, to: b.to } : { announce:true });
   await log('her', kind, `她给你${kind === 'transfer' ? '转账' : '发了一个红包'} ¥${yuan(amount)}${note ? `，写着「${note}」` : ''}`, { id: e.id, amount }, b.to);
-  answer(e.id, ctx, b.to);   // he answers on his own time; the card follows the record
+  answer(e.id, ctx, b.to);   
   return e;
 }
 
-// ---- he accepts or returns it ----
-// The app's own question, after his usual prompt. His reply is read with the core's reply format once our
-// own tag is cut out: [红包: 收下] / [红包: 退回] (also 转账, 领取, 接受, 退还, 拒绝, accept, return).
-// No tag: he keeps it.
+
+
+
+
 const ASK = {
   redpacket: (e, name) => `（小手机里发生的事）她刚刚在聊天里给你发了一个红包：¥${yuan(e.amount)}${e.note ? `，上面写着「${e.note}」` : ''}。这是小手机里的零钱，不是真钱。按${name}的性格决定收下还是退回，然后像平时发消息一样回她一两句。最后单独一行写 [红包: 收下] 或 [红包: 退回]。`,
   transfer: (e, name) => `（小手机里发生的事）她刚刚在聊天里给你转账 ¥${yuan(e.amount)}${e.note ? `，备注「${e.note}」` : ''}。这是小手机里的零钱，不是真钱。按${name}的性格决定收下还是退回，然后像平时发消息一样回她一两句。最后单独一行写 [转账: 收下] 或 [转账: 退回]。`,
@@ -402,15 +402,15 @@ function readDecision(raw){
 const asking = new Set();
 async function answer(id, ctx, bound = null){
   if (asking.has(id)) return null;
-  const to = bound || (M().chatOf ? M().chatOf() : null);   // His, bound at the tap; his answer lands in his chat and his folder
+  const to = bound || (M().chatOf ? M().chatOf() : null);   
   const e = await entry(id);
   if (!e || e.state !== 'sent' || e.dir !== 'out' || !ASK[e.kind]) return e;
-  if (to && !to.live()) return e;   // she left him before his turn was asked: asked again when the card is next drawn for him
+  if (to && !to.live()) return e;   
   asking.add(id);
   let raw;
   try { raw = await ask(ASK[e.kind](e, hisName()), { for: to }); }
   catch(x){ asking.delete(id); if (ctx && ctx.toast && (!to || to.live())) ctx.toast(ctx.T('app.wallet.toast.noanswer')); return e; }
-  if (to && to.gone()){ asking.delete(id); return e; }   // deleted meanwhile: nothing of his is written
+  if (to && to.gone()){ asking.delete(id); return e; }   
   const d = readDecision(raw);
   const done = await setState(id, d.take ? 'accepted' : 'returned', to);
   await log('him', e.kind + (d.take ? '-accepted' : '-returned'), `你${d.take ? '收下' : '退回'}了她的${KIND_ZH[e.kind] || '钱'} ¥${yuan(e.amount)}`, { id, amount: e.amount }, to);
@@ -419,26 +419,28 @@ async function answer(id, ctx, bound = null){
   return done;
 }
 
-// ---- shared with 购物 and 外卖 (api): one turn of his about something an app did ----
-// ask(question): his usual prompt (buildContext) plus one system line, through the core's ModuCore.turn
-// → his raw text. Throws when the model fails. sayAsHim(text): that text read with the reply format and put into the
-// chat as his message (mood, 心声); → the message, or null when nothing is left to say.
+
+
+
+
 async function ask(question, opts = {}){
-  return (await M().turn(question, Object.assign({ max: opts.max_tokens || 400, app: opts.app || 'wallet' }, opts.for ? { for: opts.for } : {}))).raw;   // for: his handle   // app: for the turn door (a card ignores it)
+  return (await M().turn(question, Object.assign({ max: opts.max_tokens || 400, app: opts.app || 'wallet' }, opts.for ? { for: opts.for } : {}))).raw;   
 }
-// o.to: his bound context (ModuCore.chatOf(), taken before the turn's await): his answer goes into HIS chat
+
 async function sayAsHim(text, o = {}){
   const core = M(), r = core.parseReply(text), said = core.tidyCJK(r.text || ''), to = o && o.to;
   if (!said || r.noReply) return null;
-  if (to && to.gone && to.gone()) return null;   // deleted meanwhile: nothing written
-  const his = { name: to ? to.name : core.store.name, is_user:false, is_name:true, send_date: nowMs(), mes: said, extra:{ modu_emotion: r.emotion, modu_emotion_from: r.labelled ? 'model' : 'none' } };
+  if (to && to.gone && to.gone()) return null;   
+  
+  
+  const his = { name: to ? to.name : core.store.name, is_user:false, is_name:true, send_date: nowMs(), mes: said, extra:{ modu_emotion: r.emotion, modu_emotion_from: r.labelled ? 'model' : 'none', modu_app: String(o.app || APP) } };
   if (r.inner) his.extra.modu_inner = core.tidyCJK(r.inner);
   await core.appendToChat(his, to ? { announce:true, to } : { announce:true });
   return his;
 }
 
-// ---- words for an entry ----
-// her side: {name} is the companion it was with (his name kept on the entry, else the one open)
+
+
 function label(e, T){
   const name = e.to || e.from || hisName();
   if (potOf(e) === 'card') return T('app.wallet.row.cardpay', { name, note: e.note || T('app.wallet.row.other') });
@@ -448,9 +450,9 @@ function label(e, T){
   if (e.kind === 'transfer') return T(e.dir === 'in' ? 'app.wallet.row.transfer.in' : 'app.wallet.row.transfer', { name });
   return e.note || T('app.wallet.row.other');
 }
-// his side, in his wallet (she is 她)
+
 function hisLabel(e, T){
-  const k = { start:'start', salary:'salary', redpacket:'redpacket', transfer:'transfer', 'kin-pay':'kinpay', 'kin-use':'kinuse', gift:'gift', own:'own' }[e.kind];   // own: something he bought on his own day
+  const k = { start:'start', salary:'salary', redpacket:'redpacket', transfer:'transfer', 'kin-pay':'kinpay', 'kin-use':'kinuse', gift:'gift', own:'own' }[e.kind];   
   if (k) return T('app.wallet.his.row.' + k, { note: e.note || '' });
   return e.note ? T('app.wallet.his.row.order', { note: e.note }) : T('app.wallet.row.other');
 }
@@ -461,7 +463,7 @@ function stateWord(e, T){
 const md = at => { const d = new Date(at); return `${d.getMonth() + 1}月${d.getDate()}日 ${pad(d.getHours())}:${pad(d.getMinutes())}`; };
 const WEEKDAYS = ['日', '一', '二', '三', '四', '五', '六'];
 
-// ---- the chat card ----
+
 async function card(msg, ctx){
   const c = msg.extra && msg.extra.modu_card; if (!c || !c.id) return null;
   const e = await entry(c.id); if (!e) return null;
@@ -484,15 +486,15 @@ async function cardTap(msg, ctx){
   });
 }
 
-// ---- the screen ----
+
 const fen = v => Math.round(parseFloat(String(v || '').replace(/[,，]/g, '')) * 100);
 function whoRow(){
   const list = M().contacts || [];
   if (list.length < 2) return '';
-  // the page's own picker look (.contactpick); the one it goes to is ticked
+  
   return `<div class="opts contactpick a-wallet-who">${list.map(c => `<button type="button" data-who="${esc(c.id)}"><span class="pk"><span class="av xs"${c.avatar ? ` style="background-image:url(&quot;${esc(c.avatar)}&quot;)"` : ''}></span>${esc(c.name || '')}</span><span class="tag"${c.id === M().currentId ? '' : ' hidden'}>✓</span></button>`).join('')}</div>`;
 }
-// opts.sent(e, kind): what to show after (the wallet screen's 发送成功 page); none from the chat's ＋
+
 function giveSheet(kind, ctx, bal, opts = {}){
   const T = ctx.T, name = hisName();
   ctx.sheet(`<h3>${esc(T('app.wallet.' + kind))}</h3>${opts.pick ? whoRow() : ''}<p id="wLead">${esc(T('app.wallet.' + kind + '.lead', { name }))} ${esc(T('app.wallet.left', { amount: money(bal) }))}</p>
@@ -512,7 +514,7 @@ function giveSheet(kind, ctx, bal, opts = {}){
       const note = el.querySelector('#wNote').value.trim();
       try {
         ctx.closeSheet();
-        // only one companion is open at a time, so the one she picked is opened first
+        
         if (who && who !== M().currentId && !(await M().openContact(who))) { ctx.toast(T('app.wallet.toast.fail')); return; }
         const e = await give(kind, amount, note, ctx);
         if (opts.sent) opts.sent(e, kind);
@@ -641,8 +643,8 @@ function drawSent(T, s){
 }
 async function draw(el, ctx, st){
   const T = ctx.T, body = el.querySelector('.a-wallet-body');
-  // only the newest draw writes the screen: a 我的 draw still reading her records (started by give()'s own records events)
-  // must not land over 发送成功 after sent() switched the view
+  
+  
   const gen = st.gen = (st.gen || 0) + 1;
   if (st.view === 'his' && !hisName()) st.view = 'me';
   const html = st.view === 'sent' ? drawSent(T, st.sent) : tabs(st, T) + (st.view === 'his' ? await drawHis(T) : st.view === 'play' ? await drawPlay(T) : await drawMe(T));
@@ -673,8 +675,8 @@ async function draw(el, ctx, st){
 
 ModuApps.register({
   id: 'wallet', version: '0.2', icon: 'i-wallet', title: 'app.wallet', status: 'ready', css: true, records: [TYPE],
-  // what it writes, held to it by static_check. Her wallet is on her phone (mine);
-  // his folder gets his own wallet (side 'him'), his copies of what concerns him, and the one-time move marker.
+  
+  
   writes: { records: ['wallet'], mine: ['wallet', 'wallet-plan', 'wallet-card', 'wallet-play'],
     events: { redpacket: '发红包', transfer: '转账', 'redpacket-accepted': '收下红包', 'redpacket-returned': '退回红包', 'transfer-accepted': '收下转账', 'transfer-returned': '退回转账',
       'card-give': '给他开亲属卡', 'card-ask': '请他开亲属卡', 'card-granted': '他开了亲属卡', 'card-declined': '他没开亲属卡', 'card-stop': '停用亲属卡', 'card-pay': '用他的亲属卡付款', 'card-used': '他用了她的亲属卡' },
@@ -694,10 +696,10 @@ ModuApps.register({
     return () => { clearTimeout(t); off(); };
   },
   card, cardTap,
-  // the chat's ＋: 发红包 and 转账 from inside the chat, the same sheet as on this screen
+  
   chatActions: [{ id:'redpacket', icon:'i-wallet-red', title:'app.wallet.redpacket' }, { id:'transfer', icon:'i-wallet-transfer', title:'app.wallet.transfer' }],
   async chatAction(id, ctx){ if (id === 'redpacket' || id === 'transfer') giveSheet(id, ctx, await balance()); },
-  // for other apps (购物, 外卖) and tests; see README.md.
+  
   api: { balance, ledger, pay, receive, setState, answer, give, effect, readDecision, ask, sayAsHim, money, yuan, START,
     entry, migrate, savings, save, unsave, getPlan, setPlan, schedule, bill,
     hisLedger, hisBalance, hooks,

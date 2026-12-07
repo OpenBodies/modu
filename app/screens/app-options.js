@@ -1,9 +1,9 @@
-// ---------- 设置 → 应用: each app's own options (apps 0.6, ModuApps.options) ----------
-// 设置 has one 应用 list: a row for every ready app that declared options (index.json order), then the screens that are
-// not apps and declared theirs (the chat). A row opens #appopts, which draws each option by its kind: a switch, a choice,
-// a number, two times (time-range), a line of text. A kind it does not know is not drawn (its default holds). A contact
-// option is his, the one open now, under 和<name>; a phone option is this phone's. Each says whether he is told. The
-// screen brings its own section, so the page needs no markup for it beyond the list's box in 设置.
+
+
+
+
+
+
 const AO = A && A.options ? A.options : null;
 const AO_KINDS = ['switch', 'choice', 'number', 'time-range', 'text'];
 let aoId = '';
@@ -14,7 +14,7 @@ aoEl.innerHTML = `<div class="pad-top"></div>
   <div class="bar"><button class="back" data-go="settings" aria-label="back"><svg class="ic"><use href="#i-back"/></svg></button><div class="title" id="aoTitle"></div></div>
   <div class="list" id="aoList"></div>`;
 $('scrim').parentNode.insertBefore(aoEl, $('scrim'));
-// what each kind's value reads as, in her words (and in the line he is told)
+
 function aoValue(o, v){
   const name = S.name || '';
   if (o.kind === 'switch') return T(v ? 'options.on' : 'options.off');
@@ -22,13 +22,13 @@ function aoValue(o, v){
   if (o.kind === 'time-range') return Array.isArray(v) && v[0] && v[0] !== v[1] ? T('options.range', { from: v[0], to: v[1] }) : T('options.range.none');
   return v == null ? '' : String(v);
 }
-// a told option's line, for him (the registry logs it, what: 'option')
+
 if (AO) AO.teller(({ id, option, value }) => {
   const e = AO.list().find(x => x.id === id);
   return T('options.told.line', { app: e ? T(e.title) : id, title: T(option.title, { name: S.name || '' }), value: aoValue(option, value) });
 });
 const aoShown = o => AO_KINDS.includes(o.kind) && (!o.dev || DEV) && (o.scope !== 'contact' || !!S.name);
-// the 应用 box in 设置: one row per app with an option she can see now; none, no box
+
 function renderAppOptsBox(){
   const box = $('appOptsBox'), list = $('appOptsList'); if (!box || !list) return;
   const rows = AO && S.name ? AO.list().filter(e => e.options.some(aoShown)) : [];
@@ -69,7 +69,7 @@ function renderAppOpts(){
     else { const inp = el.querySelector('input'); inp.onchange = () => put(o.kind === 'number' ? Number(inp.value) : inp.value); }
   }
 }
-// two times, any two: 从 HH:MM 到 HH:MM; the same time twice is none
+
 function aoRange(title, v, cb){
   const [a, b] = Array.isArray(v) ? v : ['', ''];
   sheet(`<h3>${esc(title)}</h3><div class="ao-range"><label><span>${esc(T('options.range.from'))}</span><input type="time" data-from value="${esc(a)}"></label><label><span>${esc(T('options.range.to'))}</span><input type="time" data-to value="${esc(b)}"></label></div>
@@ -82,5 +82,5 @@ function aoRange(title, v, cb){
   });
 }
 new MutationObserver(() => { if (!aoEl.hidden) renderAppOpts(); }).observe(aoEl, { attributes: true, attributeFilter: ['hidden'] });
-// a companion opened or an app registered: 设置 and this page draw again
+
 if (A) A.on(ev => { if (ev !== 'options' && ev !== 'apps') return; if (current === 'settings') renderAppOptsBox(); else if (current === 'appopts') renderAppOpts(); });

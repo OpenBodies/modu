@@ -1,4 +1,4 @@
-/* 日历: only inside its own screen; colours are skin tokens */
+ 
 #s-app-calendar .a-calendar-month{padding:10px 12px 12px}
 #s-app-calendar .a-calendar-nav{display:flex;align-items:center;justify-content:space-between;padding:2px 2px 8px;font-size:15px;color:var(--m-fg)}
 #s-app-calendar .a-calendar-nav b{font-weight:600}
@@ -16,18 +16,18 @@
 #s-app-calendar .a-calendar-none > span{color:var(--m-muted);font-size:14px}
 #s-app-calendar .a-calendar-add input{text-align:left;color:var(--m-fg);font-size:16px}
 #s-app-calendar .a-calendar-add .val{color:var(--m-accent);font-weight:600;flex:0 0 auto}
-/* each plan has a time, or 全天 */
+ 
 #s-app-calendar .a-calendar-it > span.a-calendar-at{flex:0 0 auto;min-width:46px;margin-right:12px;font-size:14px;font-weight:600;color:var(--m-fg);font-variant-numeric:tabular-nums}
 #s-app-calendar .a-calendar-it > span.a-calendar-at.allday{font-size:12.5px;font-weight:500;color:var(--m-muted)}
 #s-app-calendar .a-calendar-when{gap:10px}
 #s-app-calendar .a-calendar-when > span{flex:1 1 auto;color:var(--m-fg2);font-size:14px}
 #s-app-calendar .a-calendar-when input{flex:0 0 auto;width:auto;min-width:92px;text-align:right;font-size:16px;color:var(--m-fg);background:transparent;border:0;outline:none;font-variant-numeric:tabular-nums}
-/* 全天 is a switch row; off, a start (and, if she adds one, an end) shows under it */
+ 
 #s-app-calendar .a-calendar-allday > span:first-child{color:var(--m-fg2);font-size:14px}
 #s-app-calendar .a-calendar-endadd{flex:0 0 auto;font-size:13.5px;color:var(--m-accent);font-weight:600}
 #s-app-calendar .a-calendar-endx{flex:0 0 auto;width:26px;height:26px;border-radius:50%;background:var(--m-soft);color:var(--m-muted);font-size:15px;line-height:26px;text-align:center}
 #s-app-calendar .a-calendar-it > span{text-align:left}
-/* 告诉他, she shows him this one plan; 已告诉 once he has seen it */
+ 
 #s-app-calendar .a-calendar-tell{font-size:12.5px;flex:0 0 auto;margin-right:10px;color:var(--m-accent)}
 #s-app-calendar .a-calendar-tell.on{color:var(--m-muted)}
-#s-app-calendar .a-calendar-allday.on{border-bottom:0}   /* the time rows under it are hidden: it is the last row */
+#s-app-calendar .a-calendar-allday.on{border-bottom:0}    

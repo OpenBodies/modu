@@ -1,8 +1,8 @@
-// ---------- 记忆 ----------
-// grouped (按时间: by month; 按类别: summary, his, hers, brought), pinned first, with a search.
-// A long list opens with only its first group open; a closed group draws nothing until tapped.
+
+
+
 let memSort = 'time'; try { if (localStorage.getItem('modu-memory-sort') === 'kind') memSort = 'kind'; } catch {}
-const memOpen = new Map();   // group key → open, for this visit
+const memOpen = new Map();   
 const MEM_TOOLS_FROM = 6, MEM_OPEN_ALL = 60;
 function memWhen(it){ return it.kind === 'summary' && it.to && it.to !== it.date ? T('memory.range', { from: dayText(it.date), to: dayText(it.to) }) : dayText(it.date); }
 function memCard(it){
@@ -28,7 +28,7 @@ function memGroups(all){
                 { key: 'hers', label: T('memory.group.hers'), items: facts.filter(m => m.voice === 'hers').sort(newest) },
                 { key: 'imported', label: T('memory.group.imported'), items: facts.filter(m => m.voice === 'imported').sort(newest) });
   } else {
-    // his latest summary stays on top; then the rest by month, newest first
+    
     const sum = rest.filter(m => m.kind === 'summary').slice(-1)[0];
     if (sum) groups.push({ key: 'top', label: T('memory.group.summary'), items: [sum] });
     const months = new Map();
@@ -41,7 +41,7 @@ function memGroups(all){
   }
   return groups.filter(g => g.items.length);
 }
-// with her own memory, 记忆 says so, shows what it recalled lately, and links out
+
 function renderOutsideMemory(box){
   const src = M.memorySource, name = S.name || 'TA';
   const c = document.createElement('div'); c.className = 'mcard msource';
@@ -55,11 +55,11 @@ function renderOutsideMemory(box){
   box.appendChild(c);
   renderWaiting(box, src, name);
 }
-// while her own memory cannot be reached, what happened waits on the phone for him: 记忆 says so, and how many turns
-// wait. Nothing is written as memory meanwhile.
-let memWaitSeq = 0;   // only the newest look draws: two memorywait events close together leave one card
+
+
+let memWaitSeq = 0;   
 async function renderWaiting(box, src, name){
-  if (typeof src.waiting !== 'function') return;   // a core without the queue
+  if (typeof src.waiting !== 'function') return;   
   const mine = ++memWaitSeq;
   let all = 0, turns = 0;
   try { all = await src.waiting(); turns = await src.waiting('chat'); } catch { all = 0; }
@@ -75,13 +75,13 @@ async function renderWaiting(box, src, name){
 let memSourceSaid = '';
 M.on((ev, d) => { if (ev === 'memorysource' && d && d.ok === false && memSourceSaid !== d.id){ memSourceSaid = d.id; toast(T('memory.source.off', { source: d.id })); } });
 M.on(ev => { if (ev === 'memorywait' && current === 'memory' && M.memorySource && M.memorySource.outside && !document.querySelector('#mem textarea')) renderMemory(); });
-if (M.memorySource && M.memorySource.own) M.memorySource.own.useSettings(() => settings);   // a core elsewhere may have none
+if (M.memorySource && M.memorySource.own) M.memorySource.own.useSettings(() => settings);   
 function renderMemory(){
   const box = $('mem'), all = S.memory, q = $('memSearch').value.trim().toLowerCase();
   box.innerHTML = '';
   if (M.memorySource && M.memorySource.outside){ $('memTools').hidden = true; renderOutsideMemory(box); return; }
   renderFail(box);
-  renderJob();   // 正在整理…, first, while the core works
+  renderJob();   
   $('memTools').hidden = all.length < MEM_TOOLS_FROM && !q;
   for (const b of document.querySelectorAll('#memTools [data-sort]')) b.classList.toggle('on', b.dataset.sort === memSort);
   if (!all.length){ if (!memJob) { const e = document.createElement('div'); e.className = 'empty'; e.textContent = T('memory.empty'); box.appendChild(e); } return; }
@@ -94,7 +94,7 @@ function renderMemory(){
     const groups = memGroups(all), many = all.length > MEM_OPEN_ALL;
     let first = true;
     for (const g of groups){
-      // a long list: pinned, his latest summary and the first group open, the rest closed until she taps them
+      
       const open = memOpen.has(g.key) ? memOpen.get(g.key) : (!many || g.key === 'pinned' || g.key === 'top' || first);
       if (g.key !== 'pinned' && g.key !== 'top') first = false;
       const h = document.createElement('button'); h.className = 'mgroup' + (open ? ' on' : ''); h.dataset.key = g.key;
@@ -114,7 +114,7 @@ for (const b of document.querySelectorAll('#memTools [data-sort]')) b.onclick = 
   memSort = b.dataset.sort; memOpen.clear(); try { localStorage.setItem('modu-memory-sort', memSort); } catch {}
   renderMemory();
 };
-// whose words a memory is in. Only his and hers can be turned round (an imported one keeps its wording).
+
 function whoChoice(voice){
   return `<div class="who"><button data-v="hers" class="${voice === 'hers' ? 'on' : ''}">${esc(T('memory.who.mine'))}</button><button data-v="his" class="${voice !== 'hers' ? 'on' : ''}">${esc(T('memory.who.his', { name: S.name || 'TA' }))}</button></div>`;
 }
@@ -133,7 +133,7 @@ function editCard(c, it){
   div.querySelector('.del').onclick = async () => { await M.deleteMemory(it); renderMemory(); toast(T('memory.toast.deleted')); };
 }
 $('memPen').onclick = () => sheet(`<h3>${esc(T('memory.title'))}</h3><div class="opts"><button id="mAdd">${esc(T('memory.add'))}</button><button id="mDerive">${esc(T('memory.derive'))}</button>${M.memorySource && M.memorySource.own ? `<button id="mMeaning">${esc(T('memory.meaning'))}</button>` : ''}</div><button class="btn2" data-close>${esc(T('cancel'))}</button>`, el => {
-  // she says whose words they are before it is saved: "我" is her, or "我" is him
+  
   el.querySelector('#mAdd').onclick = () => sheet(`<h3>${esc(T('memory.add'))}</h3><textarea id="mText" rows="3"></textarea><p>${esc(T('memory.add.who'))}</p><div class="opts" id="mWho"><button data-v="hers">${esc(T('memory.add.who.mine'))}</button><button data-v="his">${esc(T('memory.add.who.his', { name: S.name || 'TA' }))}</button></div><button class="btn" id="mSave">${esc(T('save'))}</button><button class="btn2" data-close>${esc(T('cancel'))}</button>`, el2 => {
     el2.querySelector('#mText').focus();
     let voice = '';
@@ -145,7 +145,7 @@ $('memPen').onclick = () => sheet(`<h3>${esc(T('memory.title'))}</h3><div class=
     };
   });
   el.querySelector('#mDerive').onclick = () => { closeSheet(); derive(); };
-  // finding by meaning with her own key (off by default); the key stays with her other settings, in this browser
+  
   const mm = el.querySelector('#mMeaning');
   if (mm) mm.onclick = () => { const m = settings.meaning || {}; sheet(`<h3>${esc(T('memory.meaning'))}</h3><p>${esc(T('memory.meaning.sub', { name: S.name || 'TA' }))}</p><input id="mmEnd" placeholder="${esc(T('memory.meaning.endpoint'))}"><input id="mmModel" placeholder="${esc(T('memory.meaning.model'))}"><input id="mmKey" type="password" autocomplete="off" placeholder="${esc(T('memory.meaning.key'))}"><button class="btn" id="mmOn"></button><button class="btn2" id="mmForget">${esc(T('memory.meaning.forget'))}</button><button class="btn2" data-close>${esc(T('cancel'))}</button>`, el3 => {
     $('mmEnd').value = m.endpoint || ''; $('mmModel').value = m.model || ''; $('mmKey').value = m.key || '';
@@ -154,9 +154,9 @@ $('memPen').onclick = () => sheet(`<h3>${esc(T('memory.title'))}</h3><div class=
     $('mmForget').onclick = async () => { await M.memorySource.own.forgetVectors(); closeSheet(); toast(T('memory.meaning.forgot')); };
   }); };
 });
-// 整理 is a job of the core (derive in the core, the event 'memoryjob'): it goes on while she is elsewhere,
-// and 记忆 shows it at the top, 正在整理… with how far along it is, until it is done (not a toast that goes).
-// The page knows the job only from the core's events, so a core running elsewhere works the same.
+
+
+
 let memJob = null;
 function renderJob(){
   const box = $('mem'), j = memJob;
@@ -168,8 +168,8 @@ function renderJob(){
   card.classList.toggle('parts', j.total > 1);
   card.querySelector('i').style.width = j.total > 1 ? Math.max(4, Math.round(j.done / j.total * 100)) + '%' : '';
 }
-// why the last 整理 came to nothing: a toast is gone before she can read it, so this stays at the top of 记忆, with 复制原文,
-// until she closes it or taps 整理 again. Only here and only for him: nothing is saved.
+
+
 let memFail = null;
 function renderFail(box){
   if (!memFail || memFail.who !== M.currentId) return;
@@ -181,7 +181,7 @@ function renderFail(box){
 }
 async function derive(){
   if (current !== 'memory') toast(T('memory.job.working'));
-  if (memJob) return;   // the same job: never a second one
+  if (memJob) return;   
   const fail = (text, raw) => { memFail = { who: M.currentId, text, raw: raw || text }; };
   memFail = null; const was = document.querySelector('#mem .mfail'); if (was) was.remove();
   try {

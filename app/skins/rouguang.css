@@ -1,12 +1,12 @@
-/* Modu 小手机 skin: Modu 柔光 (soft light), the default.
-   Frosted glass over Modu's own palette: warm oat, the logo's cube greys, sand and gold (#e2cfba /
-   #b7a08a). Its night is designed as the pair: Modu's charcoal (#262628) with one warm gold lamp.
-   Wallpapers are Modu's own (../walls/, made for this skin). They are set in plain rules below, not in
-   tokens: browsers disagree on where a url() inside a token resolves from. A skin is this one file over
-   ../layout.css: it sets the --m-* tokens and the look, never positions or sizes. */
+
+
+
+
+
+
 
 :root{
-  /* his mood's colour around his picture in a call with no VRM */
+   
   --m-mood-joy:#e8b76a; --m-mood-sadness:#8fa6c4; --m-mood-anger:#d88472; --m-mood-surprise:#e7cf7a; --m-mood-relief:#9cbf9a; --m-mood-neutral:#d9cbbb;
   --m-bg:#f6f3ee; --m-fg:#3f3f42; --m-fg2:#67676a; --m-muted:#a29e98;
   --m-me:#e2cfba; --m-me-fg:#3f3f42; --m-ta:rgba(255,255,255,.74); --m-ta-fg:#3f3f42;
@@ -29,7 +29,7 @@
 }
 :root[data-bubble="square"]{ --m-bubble-radius:7px; }
 :root[data-font="serif"]{ --m-font:"Noto Serif SC","Songti SC",serif; }
-/* 夜间: Modu's charcoal, one gold lamp left on */
+ 
 :root[data-night="on"]{
   --m-bg:#262628; --m-fg:#eeebe5; --m-fg2:#c3bfb8; --m-muted:#8c8984;
   --m-me:#c9ab86; --m-me-fg:#262628; --m-ta:rgba(58,56,58,.72); --m-ta-fg:#eeebe5;
@@ -59,7 +59,7 @@
   }
 }
 
-/* ---- frosted glass: soft, translucent, a thin light rim, no hard edges ---- */
+ 
 .w,.dock,.app i,.presence,.lk-note,.selfview,.caption,.call-say,.call-ctl button i,.tabs,.dev,.group,.mcard,.citem,.b.ta,.typing,.sticker,.contact,.drop,.teaser,.inp,.bar{
   -webkit-backdrop-filter:blur(var(--m-blur)) saturate(1.4);backdrop-filter:blur(var(--m-blur)) saturate(1.4)}
 .w,.dock,.app i,.presence,.lk-note,.selfview,.caption,.call-say,.call-ctl button i{background:var(--m-glass);color:var(--m-glass-fg);border:1px solid var(--m-glass-line);box-shadow:0 8px 28px var(--m-shade)}
@@ -77,7 +77,7 @@
 .call-ctl .hang i{background:var(--m-danger);border-color:transparent}
 .call .typing{background:var(--m-glass);color:var(--m-glass-fg)}
 
-/* ---- wallpapers: day, and the night pair ---- */
+ 
 .wp{background:url("../walls/rouguang-day-1.webp") center/cover no-repeat,#efe9df}
 .screen:not(.on-wall):not(.call){background:linear-gradient(rgba(246,243,238,.62),rgba(246,243,238,.62)),url("../walls/rouguang-day-2.webp") center/cover no-repeat,#efe9df}
 .call,.teaser{background:url("../walls/call-day.webp") center/cover no-repeat,#e9e2d7}
@@ -102,7 +102,7 @@
 .teaser{border:1px solid var(--m-glass-line);box-shadow:0 8px 28px var(--m-shade)}
 .moodchip{background:var(--m-glass);color:var(--m-glass-fg);border:1px solid var(--m-glass-line);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px)}
 
-/* ---- chat ---- */
+ 
 .b.ta{border:1px solid var(--m-glass-line);box-shadow:0 2px 10px var(--m-shade)}
 .b.me{box-shadow:0 2px 10px var(--m-shade)}
 .sticker{background:var(--m-ta);border:1px solid var(--m-glass-line);color:var(--m-gold-dk)}
@@ -111,19 +111,19 @@
 .switch.on,.choice.on .dot{border-color:var(--m-accent)}
 .switch.on{background:var(--m-accent)}
 
-/* ---- the head of every page: the strip under the clock and the bar are one pane of frosted
-   glass over the wallpaper, a light rim and a soft shadow under it, never Modu's flat band ---- */
+
+
 :root{ --m-page:transparent; }
 .screen > .pad-top:has(+ .bar),.bar{background:var(--m-glass);-webkit-backdrop-filter:blur(var(--m-blur)) saturate(1.5);backdrop-filter:blur(var(--m-blur)) saturate(1.5)}
 .screen > .pad-top:has(+ .bar){position:relative;z-index:2}
 .bar{border-bottom:1px solid var(--m-glass-line);box-shadow:0 10px 30px -14px var(--m-shade)}
-/* titles: a small round light where Modu has its gold square */
+ 
 .bar .title{position:relative}
 .bar .title::after{content:"";position:absolute;width:.28em;height:.28em;border-radius:1px;background:var(--m-gold);right:-.42em;top:.05em}
-/* the type box: the same glass at the foot of the page */
+ 
 .inp{background:var(--m-glass);border-top:1px solid var(--m-glass-line);box-shadow:0 -10px 30px -14px var(--m-shade)}
 
-/* ---- 搬家 ---- */
+ 
 .brand{display:block;margin-top:26px}
 .brand img{height:26px;width:auto;display:block}
 .imp h1{font-family:var(--m-display);font-weight:600}
@@ -133,10 +133,10 @@
 .sheet{background:color-mix(in srgb,var(--m-bg) 97%,transparent);-webkit-backdrop-filter:blur(24px);backdrop-filter:blur(24px)}
 .toast{background:var(--m-strong);color:var(--m-strong-fg)}
 
-/* 他的房间: a busy, warm picture, so text on it is light with a soft shadow */
+ 
 :root[data-wall="room"]{ --m-on-wall:#fff8ee; --m-on-wall2:#f6e8d6; --m-label-shadow:0 1px 8px rgba(30,20,10,.75); }
 :root[data-wall="room"] .wp-img::after{content:"";position:absolute;inset:0;background:linear-gradient(rgba(30,20,10,.38),rgba(30,20,10,.08) 32%,rgba(30,20,10,0) 55%,rgba(30,20,10,.3))}
 :root[data-wall="room"] .w.big,:root[data-wall="room"] .lk{text-shadow:0 1px 10px rgba(30,20,10,.55)}
 
-/* the 一起听 cover: a crop of his room at night */
+ 
 .w.music .art{background:url("../walls/room-night.webp") 46% 38%/360% no-repeat,#5a4a3b}

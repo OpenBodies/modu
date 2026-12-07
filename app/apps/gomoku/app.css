@@ -1,5 +1,5 @@
-/* 五子棋: styles for its own screen only. Colours come from the skin's tokens.
-   The board is 13 × 13 and fits a 375-wide screen; what he says wraps in the strip under it. */
+
+
 #s-app-gomoku .a-gmk-top{display:flex;align-items:baseline;justify-content:space-between;gap:10px;padding:12px 14px}
 #s-app-gomoku .a-gmk-status{font-size:15px;color:var(--m-fg);min-width:0;overflow-wrap:anywhere}
 #s-app-gomoku .a-gmk-score{flex:0 0 auto;font-size:12px;color:var(--m-muted)}

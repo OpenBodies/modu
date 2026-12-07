@@ -1,4 +1,4 @@
-/* 档案: only inside its own screen; colours and fonts are skin tokens */
+ 
 #s-app-archive .a-arc{gap:8px}
 #s-app-archive .a-arc-sec{display:flex;flex-direction:column;gap:6px;min-width:0}
 #s-app-archive .a-arc-h{font-size:13px;color:var(--m-muted);padding:6px 4px 0}
@@ -40,3 +40,19 @@
 #s-app-archive .a-arc-lost{padding:12px 0;border-bottom:1px solid var(--m-line)}
 #s-app-archive .a-arc-lost:last-child{border-bottom:0}
 #s-app-archive .a-arc-lost .a-arc-text{padding:6px 0}
+ 
+#s-app-archive .a-arc-hrow{display:flex;align-items:flex-end;justify-content:space-between;gap:8px;min-width:0}
+#s-app-archive .a-arc-editbtn{flex:0 0 auto;padding:4px 12px;border-radius:999px;border:1px solid var(--m-line);background:transparent;color:var(--m-accent);font:inherit;font-size:13px;cursor:pointer}
+#s-app-archive .a-arc-field,#s-app-archive .a-arc-first .group{padding:10px 14px}
+#s-app-archive .a-arc-fhead{font-size:13px;color:var(--m-muted);padding:2px 0 6px}
+#s-app-archive .a-arc-field textarea,#s-app-archive .a-arc-eform textarea,#s-app-archive .a-arc-eform input{display:block;width:100%;box-sizing:border-box;margin-top:4px;padding:10px;border:1px solid var(--m-line);border-radius:10px;background:transparent;color:var(--m-fg);font-family:var(--m-body);font-size:16px;line-height:1.6}
+#s-app-archive .a-arc-field textarea,#s-app-archive .a-arc-eform textarea{min-height:8em;resize:vertical}
+#s-app-archive .a-arc-eform{display:flex;flex-direction:column;gap:10px;padding:4px 0 12px;border-bottom:1px solid var(--m-line)}
+#s-app-archive .a-arc-eentry:last-child .a-arc-eform{border-bottom:0}
+#s-app-archive .a-arc-eform label{display:block;font-size:13px;color:var(--m-muted)}
+#s-app-archive .a-arc-erow{display:flex;align-items:flex-end;justify-content:space-between;gap:12px}
+#s-app-archive .a-arc-order{flex:0 1 8em}
+#s-app-archive .a-arc-on{display:flex;align-items:center;gap:8px;padding:8px 0;border:0;background:transparent;color:var(--m-fg);font:inherit;font-size:15px;cursor:pointer}
+#s-app-archive .a-arc-eentry.open > .a-arc-entry{border-bottom:0}
+#s-app-archive .a-arc-dropall{margin:6px 4px 12px;padding:10px 0;border:0;background:transparent;color:var(--m-muted);font:inherit;font-size:14px;text-decoration:underline;cursor:pointer;align-self:flex-start}
+#s-app-archive .a-arc-editing .a-arc-ask{padding:10px 14px}

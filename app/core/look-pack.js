@@ -1,37 +1,55 @@
-// app/core/look-pack.js: window.ModuPlaza, the 广场's item file (modu-item/0.1), for now the 美化包 only.
-// One of the core's files, loaded in the order of app/core/index.json; app/core.js is all of them joined
-// (one after the other, byte for byte). It comes after api.js and is built on ModuCore's public face only (myRecords); it adds
-// the one member ModuCore.plaza (the core puts nothing but ModuCore on the global; the page names it window.ModuPlaza).
-//
-// An item is one JSON file: a label (who made it, what it is, what it asks to touch) and its contents under
-// `package`. This file holds the label checks, the package's canonical text and its fingerprint, a saved look
-// (美化 › 我的外观) as an item, and the install of a look: 安装前 is saved first, then the pack goes on through
-// the same calls 美化 uses (ModuLook), and a record of type `plaza` goes in her store. Nothing here fetches
-// anything, and nothing here runs or trusts the pack's CSS: ModuLook.cleanCSS cleans it every time it is applied.
-// Lists, sources, the tile and the closed box
-// are later runs: not built here.
+
+
+
+
+
+
+
+
+
+
+
+
 (function(M){
 'use strict';
 
 const VERSION = '0.1', FORMAT = 'modu-item/0.1', TYPE = 'plaza';
-// the kinds with contents, and each one's cap on the package's canonical text
+
 const CAP = { look: 3 * 1048576, play: 512 * 1024, app: 2 * 1048576, game: 2 * 1048576 };
-const KINDS_NOW = ['look'];                                    // what this Modu installs
-// known, not usable yet (这个版本还用不了): the other kinds above, and the two reserved ones
+const KINDS_NOW = ['look'];                                    
+
 const KINDS_LATER = Object.keys(CAP).filter(k => !KINDS_NOW.includes(k)).concat(['stickers', 'honor']);
 const LABEL_CAP = 200 * 1024, MAX_CAP = Math.max(...Object.values(CAP));
-// the contracts this reader speaks: name → [major, minor]. A `requires` name not here is refused.
-// look 0.6: a look package may carry one font and tile icons as files
-const SPEAKS = { look: [0, 6] };
-// the need names of the item format. A look never has one; an unknown name in `needs` is refused.
+
+
+
+const SPEAKS = { look: [0, 6], parts: [0, 1] };
+
 const NEEDS = ['store', 'words', 'say-as-him', 'ask-him', 'tell-him', 'chat-line', 'notify', 'net'];
-// our list, built in: every modu.* id@version we released → [the package's fingerprint, the label's print]. Made by
-// the release tooling from the released list; it only grows.
+
+
 const OURS = Object.freeze({
+  "modu.game.cangbao@1.0.0": Object.freeze(["sha256:fc9a10a68ea615490ec557b0f6b801eb6ce4f4da85a166a970af6144cd0d97f2", "sha256:424ee931d3f6c8fb03f2f99543bd7eb8a0f484633d888f1f6c6ff8c1ddc7b3be"]),
+  "modu.game.cangbao@1.0.1": Object.freeze(["sha256:013d426c0927e3da376a2f063be93fe733d227614657896bc043a9f91ad1b190", "sha256:c7c3fded404f3940d5b113c0ed63f2cc5706e5b15e308c07d4dfff2fa4d53845"]),
+  "modu.game.hetang@1.0.0": Object.freeze(["sha256:cbf781354a3327631a9ab5bacc82062be4c3d9118675cde69db38d8c1c9eb3eb", "sha256:457637909c0f69918d7e5ca1d70f87927b14b6190dea1461a74a3b16c6b6999e"]),
+  "modu.game.hetang@1.0.1": Object.freeze(["sha256:f2bc1195609226abf7deedc8038c460486c0231b0def524e2d4acd3f2b59b1e5", "sha256:4758d2900b713bd27f7321503b8b967e199e95f3312f3f333f73c18496356dd1"]),
+  "modu.game.yiju@1.0.0": Object.freeze(["sha256:0e8e513b1d160b2a830c14630efe0015ef35bc2bf2712c00db86c7f8b7122e15", "sha256:15a3173b8a6d0eb79eea4cb91572112d9f93b2dd7bbb4ae17600c325bb2eca1d"]),
+  "modu.game.yiju@1.0.1": Object.freeze(["sha256:43c1478231f1f40d7333090a2ed17e8a4a13603cd85adbafdf795020c19667c3", "sha256:51f19750cfae7b5d3848f03276c983686463d267e5bca5470b8c346787b34d14"]),
+  "modu.game.zuoyou@1.0.0": Object.freeze(["sha256:dc6a774d4b15331a996db150a7e00f76250072b759325effee8d77083cb88eba", "sha256:ca2f1dfc1ff1262f09a21688692fc8d4d973ff7d035a37f77fdb991faac00612"]),
+  "modu.game.zuoyou@1.0.1": Object.freeze(["sha256:f75b749ab7b1448fc10a6da2e5eb1eddfbc71f97f24fe4de2f09607dc17324ad", "sha256:343828c6ebf99b95c08e06bf20535e38c08ea73fb88a757b593e8f9afb6187ab"]),
   "modu.look.blossom@1.0.0": Object.freeze(["sha256:1f65c06397f4e02bfeb23265cbabb2571a234f4775f55496985eca00504a3a47", "sha256:8737842c98f125d05f990cab2de01e4a8f34445b649af9e73adfac3ca8cfae81"]),
   "modu.look.blossom@1.0.1": Object.freeze(["sha256:1f65c06397f4e02bfeb23265cbabb2571a234f4775f55496985eca00504a3a47", "sha256:c50e1a1970920a572305f0a3e256872ffcca1374c8f25aab2087e8448b8ea14e"]),
   "modu.look.denim@1.0.0": Object.freeze(["sha256:a93c54bfebb6567c591fbe81a87578a2037a0d60e3c5aa0929a3a3c0f13a2353", "sha256:c1aee7cdb60a8bd40ba257003c97f5567a372b01150e05ac03a17a90831e5072"]),
   "modu.look.denim@1.0.1": Object.freeze(["sha256:a93c54bfebb6567c591fbe81a87578a2037a0d60e3c5aa0929a3a3c0f13a2353", "sha256:7f42bbc1aa3b79189ffbc86d7769696a4410a293434f24abe6ffb0fb1685c8bc"]),
+  "modu.look.font-caveat@1.0.0": Object.freeze(["sha256:f664ade4bbb2a85ef78a25e5144a33be050a95f2d17fe14139cec55453839421", "sha256:f56c0794a160f863ae30c645840038c304f3593d9d77ca15249109b60a90afbb"]),
+  "modu.look.font-kuaile@1.0.0": Object.freeze(["sha256:91e6a08592adab1e4ea64f67fa49d45f710f9e14af032d008efe2c6cbe3483b2", "sha256:ba8dbadb1ffa1ad00fb78ee162320cd5c388ecd5ec81a4c0d8b4755f57916e67"]),
+  "modu.look.font-maiyuan@1.0.0": Object.freeze(["sha256:75d34649e51f990ac9f86577e6b9eb1f935810ae8bdde0ef89a5abb16fc23cf9", "sha256:269f5c491ec395ec60d727a551718cbda77e37ab4d0cf1dea540601ddb27b940"]),
+  "modu.look.font-mksans@1.0.0": Object.freeze(["sha256:9ba93163a3ff8b9b037b823a358709c4d43d29abaedac56ad116dc7836407532", "sha256:cecf2059fc896916d96943a688a1500f6a7b44983771e22659c5e7168b6dceb5"]),
+  "modu.look.font-pinyon@1.0.0": Object.freeze(["sha256:bdd311654521915ebdf0e0da85beed3f3e9f619b2d50679caab7ca66f694f1dd", "sha256:cd1ebaf17e495aac09f951ddb33f9ba18f4506345088a44088695e953190ce70"]),
+  "modu.look.font-rubikmono@1.0.0": Object.freeze(["sha256:e7feba0ad88a19ff44e139428fd402a6209284f83b9a9cc1f0c9c174dbd617f7", "sha256:48d6334d325d24293d50c8993e591a1ce05da9ce3dc0b488ad7e935ea9332b43"]),
+  "modu.look.font-vibes@1.0.0": Object.freeze(["sha256:cf10139e5d45f47514ed6f3af264cce960c84d0e7a439cd567acc28b52f93a72", "sha256:b08fc27cf19dacaa4cd57d6fd0760e5638e129cc0b9b62c1280959f5aa2183f1"]),
+  "modu.look.font-youqu@1.0.0": Object.freeze(["sha256:cde2da7fe189531cbca911726041384fccfbcb433d11c508d3e1354abc963bee", "sha256:b7536980806055c0f2fdb578c5da73ed7ec5f380091967720fe4b91e3fdfba4a"]),
+  "modu.look.font-zhimang@1.0.0": Object.freeze(["sha256:83df3564df220fb3490023854eb34829aeaf4774d47aba664d513dcd2be07a3b", "sha256:9f0b7672348f2d0d17047367a4cd1d0dfea16c91bb246d330c20a424d654cc39"]),
   "modu.look.galaxy@1.0.0": Object.freeze(["sha256:66c75876bb66ffa25bee7ff17f9845df5a2e868aa771db158820ce9300aca9b0", "sha256:df0decfa2f3daf47ad51766ec583f288c33e9ef702c8fa023e6494bcd524f988"]),
   "modu.look.galaxy@1.0.1": Object.freeze(["sha256:66c75876bb66ffa25bee7ff17f9845df5a2e868aa771db158820ce9300aca9b0", "sha256:e01acbb6afad5f1403ce85efc06785267922bf5d6293a9f74d438e8c5ce25bd2"]),
   "modu.look.glass@1.0.0": Object.freeze(["sha256:11f1c7ede00690b028621b8fe9492e8982f8d0c88cbf7855dddb321e17061019", "sha256:348bdef7e0b9ede1fea6ea21b2009d9e52978fd3dae51791a312ec54306134c0"]),
@@ -54,38 +72,38 @@ const OURS = Object.freeze({
   "modu.look.type@1.0.0": Object.freeze(["sha256:6b2455a417bdb0d08693f3ea6059cb5d70e41ff64f1660ecd6b006bb73aa57fe", "sha256:2afd9f55cc6fd45a0b3438224640c8ca4ffb7a21fd63c70a43c36f99a08f84a3"]),
   "modu.look.type@1.0.1": Object.freeze(["sha256:6b2455a417bdb0d08693f3ea6059cb5d70e41ff64f1660ecd6b006bb73aa57fe", "sha256:260a34a3d3991ae71205afe208e44e468bc7e1503a7b7dd8a790e31c83ccb89c"])
 });
-// the label's own print: SHA-256 of the canonical text of the item without its package (title, author, terms and the
-// rest), so a released package cannot be worn under another name, title or words
+
+
 function labelPrint(item){ try { return 'sha256:' + sha256(utf8(canonical(Object.fromEntries(Object.entries(item).filter(([k]) => k !== 'package'))))); } catch { return ''; } }
 const ID = /^[a-z0-9]+(-[a-z0-9]+)*(\.[a-z0-9]+(-[a-z0-9]+)*){2,5}$/;
 const SEMVER = /^(0|[1-9]\d{0,8})\.(0|[1-9]\d{0,8})\.(0|[1-9]\d{0,8})$/;
-// a look's choices and their defaults: a value this Modu does not know draws as the default (the record keeps it)
+
 const LOOK_CHOICES = { skin: ['rouguang', 'modu'], night: ['auto', 'on', 'off'], bubble: ['round', 'square'], font: ['system', 'serif'], sticker: ['line', 'kaomoji', 'both'] };
-// look.wall is '' (the skin's own), 'room' (the built-in room picture); a picture of hers rides in package.wall
+
 const WALL_CHOICES = ['', 'room'];
 const MAX_CSS = 100000;
 const PICTURE = /^data:image\/(png|jpeg|webp);base64,([A-Za-z0-9+/]+={0,2})$/;
 
-// ---------- look 0.6: the files a look package may carry (a font, tile icons, the font's licence) ----------
-// `files` is the declared list, name → data: text. A name is one plain file name (no path), and its ending says what it
-// is: .woff2 the font, .png an icon, .txt a licence. Every cap counts the file's own bytes (decoded), worked out from the
-// length of its base64 before anything is decoded. The look cap (CAP.look) is unchanged: the package's canonical text.
+
+
+
+
 const FILE_NAME = /^[a-z0-9][a-z0-9-]{0,40}\.(woff2|png|txt)$/;
 const FILE_HEAD = { woff2: 'data:font/woff2;base64,', png: 'data:image/png;base64,', txt: 'data:text/plain;base64,' };
 const B64 = /^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/;
 const FILE_CAPS = Object.freeze({ font: 1.5 * 1048576, icon: 12 * 1024, icons: 384 * 1024, iconPx: 128, text: 16 * 1024, fontTables: 64 });
-// the tiles whose icon a pack may replace: the dock, page 1, page 2's built-ins (INTERFACES §39, the icon rule). A
-// control (back, plus, lock, the status bar) and a boxed item's own icon are never replaced.
-// (named here by their sprite symbols, i-<id>: icons of the page, never app ids)
+
+
+
 const ICON_IDS = Object.freeze(['i-chat', 'i-video', 'i-book', 'i-gear', 'i-body', 'i-palette', 'i-sound', 'i-box',
   'i-moments', 'i-diary', 'i-mail', 'i-album', 'i-music', 'i-bag', 'i-food', 'i-wallet', 'i-cal', 'i-check', 'i-peek', 'i-archive', 'i-game', 'i-gomoku', 'i-plaza', 'i-house', 'i-smile', 'i-weather'].map(s => s.slice(2)));
 const ICON_RENDER = ['smooth', 'pixel'];
 const NEW_FIELDS = ['files', 'font', 'icons', 'icon_render'];
 const b64Bytes = b => b.length / 4 * 3 - (b.endsWith('==') ? 2 : b.endsWith('=') ? 1 : 0);
-// the longest base64 text a file of `cap` bytes can have: a longer one is over the cap, said before the alphabet is read (a
-// regular expression over tens of megabytes runs out of stack: a restored record has no size cap of its own)
+
+
 const b64Max = cap => Math.ceil(cap / 3) * 4;
-// the first n bytes (or, with `last`, the last n) of base64 text, without decoding the rest
+
 function b64Part(b, n, last){
   const chars = Math.ceil(n / 3) * 4 + (last ? 4 : 0);
   let s = '';
@@ -95,10 +113,10 @@ function b64Part(b, n, last){
 }
 const u32 = (x, i) => ((x[i] << 24) >>> 0) + (x[i + 1] << 16) + (x[i + 2] << 8) + x[i + 3];
 const u16 = (x, i) => (x[i] << 8) + x[i + 1];
-// a WOFF2 font, read from its 48-byte header only: the signature, the flavour, the length it gives against the bytes
-// there are, a table count that fits, the reserved field. Anything else (TTF, WOFF1, a picture renamed) is `font`; over
-// the cap is `font-too-big`, from the base64 length, before anything is decoded. The browser's own sanitiser (OTS in
-// Chromium and Firefox) is the second reader: ModuLook.tryFont loads it before anything is saved.
+
+
+
+
 function fontWhy(v){
   if (typeof v !== 'string' || !v.startsWith(FILE_HEAD.woff2)) return 'font';
   const b = v.slice(FILE_HEAD.woff2.length);
@@ -110,20 +128,20 @@ function fontWhy(v){
   const h = b64Part(b, 48); if (!h) return 'font';
   const sig = String.fromCharCode(h[0], h[1], h[2], h[3]), flavor = u32(h, 4), tables = u16(h, 12);
   if (sig !== 'wOF2') return 'font';
-  if (![0x00010000, 0x4f54544f, 0x74727565].includes(flavor)) return 'font';   // TrueType, 'OTTO', 'true'
-  if (u32(h, 8) !== n) return 'font';                                          // truncated, or bytes added after it
+  if (![0x00010000, 0x4f54544f, 0x74727565].includes(flavor)) return 'font';   
+  if (u32(h, 8) !== n) return 'font';                                          
   if (tables < 1 || tables > FILE_CAPS.fontTables || u16(h, 14) !== 0) return 'font';
   const packed = u32(h, 20);
   if (!packed || 48 + tables * 2 + packed > n) return 'font';
   return svgTable(b, n, tables);
 }
-// the font's table directory (right after the header, read without decompressing anything): a font that carries an `SVG `
-// table (glyphs drawn as SVG documents) is refused, as an SVG icon is; a directory that runs past the file or holds a
-// number that does not fit is `font`. Each entry: a flags byte (its low 6 bits the index of a known tag, 63: a 4-byte tag
-// follows), the table's length, and for a transformed table its transformed length (UIntBase128 each, WOFF2 §5).
-// (`COLR` colour glyphs are drawn as the font's own vector layers, no document: not refused.) A font with bitmap glyph
-// tables is refused alike: `sbix` (which may hold JPEG or TIFF glyphs), `CBDT`/`CBLC`, `EBDT`/`EBLC` (their known indices
-// 37, 32, 33, 15, 16, or their own tags), since they bring picture decoding in through a font, which PNG-only keeps out.
+
+
+
+
+
+
+
 const BITMAP_TABLES = [15, 16, 32, 33, 37], BITMAP_TAGS = ['EBDT', 'EBLC', 'CBDT', 'CBLC', 'sbix'];
 function svgTable(b, n, tables){
   const d = b64Part(b, Math.min(n, 48 + tables * 15)); if (!d) return 'font';
@@ -136,15 +154,15 @@ function svgTable(b, n, tables){
     if (known === 63){ if (i + 4 > d.length) return 'font'; tag = String.fromCharCode(d[i], d[i + 1], d[i + 2], d[i + 3]); i += 4; }
     if (known === 36 || tag === 'SVG ') return 'font';
     if (BITMAP_TABLES.includes(known) || BITMAP_TAGS.includes(tag)) return 'font';
-    const gl = known === 10 || known === 11 || tag === 'glyf' || tag === 'loca';   // glyf, loca: version 0 is the transform
+    const gl = known === 10 || known === 11 || tag === 'glyf' || tag === 'loca';   
     if (b128() < 0) return 'font';
     if ((gl ? ver === 0 : ver !== 0) && b128() < 0) return 'font';
   }
   return '';
 }
-// a PNG icon: its 8-byte signature, IHDR first with a size of 1 to 128 pixels each way and not interlaced (a 128 px tile
-// gains nothing from Adam7, and its rows are where an engine's filter-byte check is skipped: WebKit drew one whose rows say
-// filter 9), IEND last, at most 12 KB
+
+
+
 const PNG_SIG = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a], PNG_END = [0, 0, 0, 0, 0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82];
 function iconBytes(v){
   if (typeof v !== 'string' || !v.startsWith(FILE_HEAD.png)) return -1;
@@ -155,15 +173,15 @@ function iconBytes(v){
   const h = b64Part(b, 29), t = b64Part(b, 12, true); if (!h || !t) return -1;
   if (PNG_SIG.some((x, i) => h[i] !== x) || PNG_END.some((x, i) => t[i] !== x)) return -1;
   if (u32(h, 8) !== 13 || String.fromCharCode(h[12], h[13], h[14], h[15]) !== 'IHDR') return -1;
-  if (h[28] !== 0) return -1;   // interlaced (IHDR's last byte)
+  if (h[28] !== 0) return -1;   
   const w = u32(h, 16), ht = u32(h, 20);
   if (w < 1 || ht < 1 || w > FILE_CAPS.iconPx || ht > FILE_CAPS.iconPx) return -1;
   if (badChunks(b64Part(b, n))) return -1;
   return n;
 }
-// the chunks, walked by their lengths over the whole file (at most 12 KB): refused when one runs past the end, when one's
-// CRC is not the CRC-32 of its type and data (WebKit draws such a PNG), or for an animated PNG (APNG: an acTL, fcTL or fdAT
-// chunk), since a tile on her home screen does not move
+
+
+
 const CRC_T = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++){ let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
 function crc32(x, from, to){ let c = 0xffffffff; for (let i = from; i < to; i++) c = CRC_T[(c ^ x[i]) & 0xff] ^ (c >>> 8); return (c ^ 0xffffffff) >>> 0; }
 function badChunks(x){
@@ -182,9 +200,9 @@ function textOk(v){
   const b = v.slice(FILE_HEAD.txt.length);
   return b.length <= b64Max(FILE_CAPS.text) && B64.test(b) && b64Bytes(b) <= FILE_CAPS.text;
 }
-// the new fields of look 0.6 (`files`, `font`, `icons`, `icon_render`) → the reasons they fail: `file` (a name with a path
-// or an ending not on the list, a reference to a file not in `files`, a file nothing references), `font`, `font-too-big`,
-// `icon`. Pure; the same reader for check() and for assets().
+
+
+
 function filesWhy(p){
   const why = [];
   if (p.files != null && !plain(p.files)) return ['file'];
@@ -201,7 +219,7 @@ function filesWhy(p){
       ref(f.file, '.woff2', 'font'); ref(f.licence_file, '.txt', 'font');
     }
   }
-  if (names.filter(n => n.endsWith('.woff2')).length > 1) why.push('font');   // one font per pack
+  if (names.filter(n => n.endsWith('.woff2')).length > 1) why.push('font');   
   if (p.icons != null){
     if (!plain(p.icons)) why.push('icon');
     else for (const [id, n] of Object.entries(p.icons)){ if (!ICON_IDS.includes(id)) why.push('icon'); ref(n, '.png', 'icon'); }
@@ -219,9 +237,9 @@ function filesWhy(p){
   if (icons > FILE_CAPS.icons) why.push('icon');
   return why;
 }
-// a look 0.6 package's files as ModuLook wears them → { font: { data, name } | null, icons: { id: data }, render }, or null
-// (nothing to wear, or files that fail filesWhy). Pure. ModuLook asks for it again whenever it reads a record from her
-// store (a restored backup is never trusted as it came).
+
+
+
 function assets(p){
   if (!plain(p) || !NEW_FIELDS.some(k => p[k] != null) || filesWhy(p).length) return null;
   const files = plain(p.files) ? p.files : {}, icons = {};
@@ -230,22 +248,29 @@ function assets(p){
   if (!font && !Object.keys(icons).length) return null;
   return { font, icons, render: p.icon_render === 'pixel' ? 'pixel' : 'smooth' };
 }
-// itemAssets(item, { modu? }) → what ModuLook may wear from an item: assets(item.package) for a look 0.6 package (is06) that
-// the whole check() accepts, null for any other, whatever its package holds (a pack that dodges the 0.6 test gains nothing
-// from its files: never worn, never tried, never shown; and a record the install door would refuse, for its files or for any
-// other reason (requires, its fingerprint, its label, its state, its size), wears no font and no icon whichever door brings
-// it: a restored backup, a second tab's write). Pure. (is06 and check are defined below.)
-function itemAssets(item, opts){ return is06(item) && plain(item.package) && check(item, opts || {}).ok ? assets(item.package) : null; }
+
+
+
+
+
+
+
+function itemAssets(item, opts){ return maskParts(is06(item) && plain(item.package) && check(item, opts || {}).ok ? assets(item.package) : null, partsOf(item)); }
+function maskParts(a, ps){
+  if (!a || !ps) return a;
+  const font = ps.includes('font') ? a.font : null, icons = ps.includes('icons') ? a.icons : {};
+  return font || Object.keys(icons).length ? { font, icons, render: a.render } : null;
+}
 
 const failure = (code, why, msg) => Object.assign(new Error(msg || code), { code, why: why || [code] });
 const plain = v => !!v && typeof v === 'object' && !Array.isArray(v);
 const chars = s => [...String(s)].length;
 const clone = v => JSON.parse(JSON.stringify(v));
 
-// ---------- the canonical text and the fingerprint ----------
-// JSON, object keys sorted, no spaces, non-ASCII left as it is; values are strings, whole numbers, booleans, lists
-// and objects. Python: json.dumps(p, sort_keys=True, separators=(',', ':'), ensure_ascii=False). Throws on a value
-// the two would not write alike (null, a fraction, a number past 2^53, a key that is not ASCII, a broken surrogate).
+
+
+
+
 const LONE = /[\ud800-\udbff](?![\udc00-\udfff])|(?:^|[^\ud800-\udbff])[\udc00-\udfff]/;
 function canonical(v){
   if (typeof v === 'string'){ if (LONE.test(v)) throw failure('package', ['package'], 'broken text'); return JSON.stringify(v); }
@@ -259,7 +284,7 @@ function canonical(v){
 }
 const utf8 = s => new TextEncoder().encode(s);
 
-// SHA-256 of our own, for a page on plain http (no crypto.subtle there) and for check(), which is pure
+
 const K = new Uint32Array([0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,
   0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,
   0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,
@@ -288,7 +313,7 @@ function sha256(bytes){
   return [...H].map(x => x.toString(16).padStart(8, '0')).join('');
 }
 const hex = buf => [...new Uint8Array(buf)].map(x => x.toString(16).padStart(2, '0')).join('');
-// fingerprint(pkg) → Promise<'sha256:…'>: crypto.subtle where the page has it, our own SHA-256 where it has not
+
 async function fingerprint(pkg, opts = {}){
   const bytes = utf8(canonical(pkg));
   const subtle = !opts.own && globalThis.crypto && globalThis.crypto.subtle;
@@ -296,7 +321,7 @@ async function fingerprint(pkg, opts = {}){
   return 'sha256:' + sha256(bytes);
 }
 
-// ---------- pictures: a data: picture is a picture only if its first bytes say so ----------
+
 function pictureOk(s){
   const m = PICTURE.exec(String(s || '')); if (!m) return false;
   let head = '';
@@ -307,12 +332,12 @@ function pictureOk(s){
   return head.slice(0, 4) === 'RIFF' && head.slice(8, 12) === 'WEBP';
 }
 
-// ---------- the one url() a pack's css may carry ----------
-// A pack is worn with its css held to one rule of this file's own (before ModuLook's cleaner, which is not the only
-// guard): the only url() is a PNG picture written inside the pack, quoted, in lower case, nothing else in the brackets,
-// whose first bytes are a PNG. Every other url() (an address, //, another data: type, svg, unquoted, upper case, a quote
-// closed early), an escape (\), image-set(), src(), @import and @font-face cuts the declaration or statement that holds
-// it; the rest of the css is worn as it is.
+
+
+
+
+
+
 const PNG_URL = /url\((["'])(data:image\/png;base64,[A-Za-z0-9+/]+={0,2})\1\)/g;
 const LOUD = /\\|@import|@font-face|image-set\(|(^|[^\w-])src\(/i;
 function loudPart(s){
@@ -322,11 +347,11 @@ function loudPart(s){
   for (const m of s.matchAll(PNG_URL)) if (pictureOk(m[2])) good++;
   return all !== good;
 }
-// packCSS(css) → the css a pack is worn with: unchanged when nothing in it is loud, else without each loud part (a part
-// runs to the next ; { or } outside quotes, brackets and comments; each comment becomes one space then, which keeps the
-// words on its two sides apart as the browser keeps them)
+
+
+
 function packCSS(css){ return wornCSS(css).css; }
-// wornCSS(css) → { css, cut }: the same, and how many parts were cut (the trial bar counts them, with what the cleaner drops)
+
 function wornCSS(css){
   css = typeof css === 'string' ? css : '';
   if (!loudPart(css)) return { css, cut: 0 };
@@ -347,11 +372,11 @@ function wornCSS(css){
   return { css: out, cut };
 }
 
-// ---------- the Modu running here ----------
-// the page says which Modu it is (opts.modu, its <meta name="modu-version">); the core reads no page. Without it,
-// min_modu is not compared.
+
+
+
 function moduVersion(opts){ return opts && opts.modu ? String(opts.modu) : ''; }
-// keys that would reach an object's prototype when copied (Object.assign, a spread): never in an item, at any depth
+
 const PROTO_KEYS = ['__proto__', 'constructor', 'prototype'];
 function protoKey(v){
   if (Array.isArray(v)) return v.some(protoKey);
@@ -359,16 +384,16 @@ function protoKey(v){
   return false;
 }
 const nums = v => String(v || '').replace(/^v/i, '').split('.').map(x => parseInt(x, 10) || 0);
-function older(a, b){   // is version a before b, number by number
+function older(a, b){   
   const x = nums(a), y = nums(b);
   for (let i = 0; i < Math.max(x.length, y.length); i++){ const p = x[i] || 0, q = y[i] || 0; if (p !== q) return p < q; }
   return false;
 }
 
-// ---------- the label checks ----------
+
 const langMap = (m, max, need) => plain(m) && Object.keys(m).every(k => /^[a-z]{2,3}(-[a-z0-9]{2,8})*$/.test(k) && typeof m[k] === 'string' && chars(m[k]) <= max) && (!need || (typeof m.zh === 'string' && m.zh.trim()));
 const line = (s, max) => typeof s === 'string' && !!s.trim() && chars(s) <= max;
-// every text in a look package but `css` and a picture: no code, no address
+
 const CODE = /<|javascript:|https?:|\/\/[a-z0-9]/i;
 function texts(v, out = []){
   if (typeof v === 'string') out.push(v);
@@ -384,10 +409,10 @@ function lookPackage(p, why, v06){
   if (p.wall != null && !pictureOk(p.wall)) why.push('picture');
   if (p.css != null && typeof p.css !== 'string') why.push('package');
   if (typeof p.css === 'string' && p.css.length > MAX_CSS) why.push('css-too-long');
-  // a picture field (the wall, a later wall_night) is checked as a picture; every other text holds no code and no address
-  // (look 0.6, v06: the item is a look 0.6 package, is06 below. Then `files` has its own reader, filesWhy, and a data: text
-  // that is not a picture anywhere else is `file`. Any other package takes exactly the base's path, whatever its `files`,
-  // `font`, `icons` or `icon_render` hold: to this reader they are unknown fields, kept and never worn)
+  
+  
+  
+  
   for (const [k, v] of Object.entries(p)){
     if (k === 'css' || (v06 && k === 'files')) continue;
     if (typeof v === 'string' && /^data:image\//.test(v)){ if (!pictureOk(v)) why.push('picture'); continue; }
@@ -396,21 +421,44 @@ function lookPackage(p, why, v06){
   }
   if (v06) why.push(...filesWhy(p));
 }
-// IS IT A LOOK 0.6 PACKAGE: decided once, by one positive test. A look item whose `requires` names look/0.6 or later is one
-// (so an older Modu refuses it with `requires` and never wears it half drawn); every other item is not, and goes down the
-// look 0.5 reader's path untouched: the 0.6 code never reads its fields, and nothing in it is ever worn (itemAssets: null)
-// One parse decides both this test and the `requires` check below, so they cannot disagree: contract(r) → { name, major,
-// minor, plain } or null (plain: a text written without a leading zero). A contract read (by number, as `requires` reads it) as
-// look 0.6 or later is taken only when written plainly (look/0.6): that makes the item look 0.6. Any other spelling of it
-// (look/00.6, look/0.06, look/000.6) is not look 0.6 and is refused by `requires`, exactly as the base refuses it, on the
-// base's path; so no spelling reaches her store without the 0.6 reader having read its files.
+
+
+
+
+
+
+
+
 const contract = r => { const m = /^([a-z][a-z0-9-]*)\/(\d+)\.(\d+)$/.exec(String(r)); return m ? { name: m[1], major: +m[2], minor: +m[3], plain: typeof r === 'string' && r === m[1] + '/' + +m[2] + '.' + +m[3] } : null; };
 const SAYS_06 = c => !!c && c.name === 'look' && c.major === 0 && c.minor >= 6;
 const is06 = item => plain(item) && item.kind === 'look' && Array.isArray(item.requires) && item.requires.some(r => { const c = contract(r); return SAYS_06(c) && c.plain; });
-// check(item, { modu? }) → { ok, why[], kind, mature, preview }: pure. `why` names each failure:
-// shape · format · id · id-ours · id-reserved · kind · kind-later · version · title · words · notes · author · terms ·
-// fingerprint-prefix · fingerprint · size · too-big · label-too-big · min-modu · requires · needs · wants · with-him ·
-// state · package · picture · address · css-too-long · key · (look 0.6) font · font-too-big · icon · file
+
+
+
+
+
+const SAYS_PARTS = c => !!c && c.name === 'parts' && c.major === 0 && c.minor >= 1;
+const isParts = item => plain(item) && item.kind === 'look' && Array.isArray(item.requires) && item.requires.some(r => { const c = contract(r); return SAYS_PARTS(c) && c.plain; });
+
+const PART_NAMES = Object.freeze(['style', 'font', 'icons', 'bubbles']);
+
+
+function partsOf(item){
+  if (!isParts(item) || !plain(item.package) || !Array.isArray(item.package.parts)) return null;
+  const ps = PART_NAMES.filter(n => item.package.parts.includes(n));
+  return ps.length ? ps : null;
+}
+function partsWhy(p, why){
+  const ps = p.parts;
+  if (!Array.isArray(ps) || !ps.length || ps.length > 16 || !ps.every(x => typeof x === 'string' && /^[a-z][a-z0-9-]{0,23}$/.test(x))
+    || new Set(ps).size !== ps.length || !ps.some(x => PART_NAMES.includes(x))) why.push('parts');
+  const look = plain(p.look) ? p.look : {};
+  if ('frame' in look && (typeof look.frame !== 'string' || !/^[a-z]{0,16}$/.test(look.frame))) why.push('parts');
+}
+
+
+
+
 function check(item, opts = {}){
   const why = [];
   if (!plain(item)) return { ok: false, why: ['shape'], kind: '', mature: false, preview: false };
@@ -433,14 +481,14 @@ function check(item, opts = {}){
   if (item.notes != null && !langMap(item.notes, 200)) why.push('notes');
   if (!line(item.author, 40)) why.push('author');
   if (!line(item.terms, 120)) why.push('terms');
-  // a key that reaches a prototype (__proto__, constructor, prototype) is refused anywhere in the file
+  
   if (protoKey(item)) why.push('key');
-  // the whole label, without its contents, has a cap: unknown fields are kept, so they cannot be any size. Measured
-  // from the item's own entries (a copy with Object.assign would turn an own "__proto__" into a prototype and lose it)
+  
+  
   let label = 0;
   try { label = utf8(JSON.stringify(Object.fromEntries(Object.entries(item).filter(([k]) => k !== 'package')))).length; } catch { why.push('shape'); }
   if (label > LABEL_CAP) why.push('label-too-big');
-  // the contents: their canonical text, its size and fingerprint
+  
   const fp = typeof item.fingerprint === 'string' ? item.fingerprint : '';
   if (!/^sha256:/.test(fp)) why.push('fingerprint-prefix');
   if (!plain(item.package)) why.push('package');
@@ -454,29 +502,30 @@ function check(item, opts = {}){
       if (/^sha256:/.test(fp) && fp !== 'sha256:' + sha256(bytes)) why.push('fingerprint');
     }
     if (kind === 'look') lookPackage(item.package, why, is06(item));
+    if (kind === 'look' && isParts(item)) partsWhy(item.package, why);
   }
   if (item.min_modu != null){
     if (typeof item.min_modu !== 'string' || !/^v?\d+(\.\d+){0,3}$/.test(item.min_modu)) why.push('min-modu');
     else { const here = moduVersion(opts); if (here && older(here, item.min_modu)) why.push('min-modu'); }
   }
-  // requires: every contract named must be one this reader speaks (same major, that minor or later), read by the same
-  // parse as is06; a contract read as look 0.6 or later is taken only as written plainly (contract, above)
+  
+  
   const req = item.requires == null ? [] : item.requires;
-  if (!Array.isArray(req) || !req.every(r => { const c = contract(r), s = c && SPEAKS[c.name]; return !!s && c.major === s[0] && c.minor <= s[1] && (c.plain || !SAYS_06(c)); })) why.push('requires');
+  if (!Array.isArray(req) || !req.every(r => { const c = contract(r), s = c && SPEAKS[c.name]; return !!s && c.major === s[0] && c.minor <= s[1] && (c.plain || (!SAYS_06(c) && !SAYS_PARTS(c))); })) why.push('requires');
   const needs = item.needs == null ? [] : item.needs, wants = item.wants == null ? [] : item.wants;
   const known = n => NEEDS.includes(String(n).split(':')[0]);
   if (!Array.isArray(needs) || !needs.every(known) || ((kind === 'look' || kind === 'play') && needs.length)) why.push('needs');
   if (!Array.isArray(wants) || ((kind === 'look' || kind === 'play') && wants.length)) why.push('wants');
   if (item.with_him != null && (kind === 'look' || kind === 'play')) why.push('with-him');
   const state = item.state == null ? 'listed' : item.state;
-  if (state !== 'listed') why.push('state');   // pending, removed, and a state nobody knows: not installed
-  const mature = item.rating != null && item.rating !== 'all';   // a rating nobody knows is read as mature
-  const preview = item.preview != null && pictureOk(item.preview);   // a preview that is not a picture: none is drawn
+  if (state !== 'listed') why.push('state');   
+  const mature = item.rating != null && item.rating !== 'all';   
+  const preview = item.preview != null && pictureOk(item.preview);   
   const uniq = [...new Set(why)];
   return { ok: !uniq.length, why: uniq, kind, mature, preview };
 }
 
-// parse(text) → item: a file's text as an item. A file bigger than the largest cap plus the label's is refused before it is read.
+
 function parse(text){
   text = String(text || '');
   if (text.length > MAX_CAP + LABEL_CAP && utf8(text).length > MAX_CAP + LABEL_CAP) throw failure('too-big');
@@ -484,22 +533,22 @@ function parse(text){
   if (!plain(j)) throw failure('shape');
   return j;
 }
-// isItem(json): the importer's sign of an item file (format starts modu-item/)
+
 const isItem = j => plain(j) && typeof j.format === 'string' && /^modu-item\//.test(j.format);
 
-// ---------- a look out, as an item ----------
+
 const slug = s => String(s || '').toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
-// the look a package draws: every choice this Modu knows, an unknown value as its default
+
 function lookFields(pkg){
   const look = plain(pkg && pkg.look) ? pkg.look : {}, out = {};
   for (const [k, ok] of Object.entries(LOOK_CHOICES)) out[k] = ok.includes(look[k]) ? look[k] : ok[0];
   out.wall = pkg && typeof pkg.wall === 'string' && pictureOk(pkg.wall) ? pkg.wall : WALL_CHOICES.includes(look.wall) ? look.wall : '';
   return out;
 }
-// fromLook(snapshot, { title, author, terms, maker, name, modu }) → Promise<item>: a saved look (look 0.4's snapshot) as a
-// 美化包. The id is x.<maker>.look.<name>; a maker or name that has no a-z or digits becomes `me` and the snapshot's id.
-// Its min_modu is this Modu's leading numbers only: a build's page may say more than its version, which is no version by
-// check's own rule, so the whole label would make every Modu refuse the file.
+
+
+
+
 const leadingVersion = v => (/^v?(\d+(?:\.\d+){0,3})/i.exec(String(v || '')) || [])[1] || '';
 async function fromLook(snap, o = {}){
   if (!plain(snap) || !plain(snap.look)) throw failure('shape');
@@ -522,49 +571,65 @@ async function fromLook(snap, o = {}){
   item.fingerprint = await fingerprint(pkg); item.size = utf8(canonical(pkg)).length;
   return item;
 }
-// the item as the file she sends: <id>-<version>.modu.json, the text
+
 function file(item){ return { name: `${item.id}-${item.version}.modu.json`, text: JSON.stringify(item, null, 1) }; }
 
-// ---------- install, remove, switch: a look ----------
-// The look API is ModuLook's public face, passed in or the page's own; the page's 美化 state (the look in use)
-// is passed in too (`current`), and the page applies the fields it gets back (`apply`), as with useLookSnapshot.
+
+
+
 const recordId = id => String(id).replace(/\./g, '_');
-// the page passes ModuLook (lookApi); the core reaches for no page global
+
 const lookApi = o => (o && o.lookApi) || null;
 const sameLook = (a, b) => ['skin', 'night', 'bubble', 'font', 'sticker', 'wall'].every(k => String((a && a[k]) ?? '') === String((b && b[k]) ?? ''));
 async function get(id){ return M.myRecords.get(TYPE, recordId(id)); }
 async function installed(){ return M.myRecords.list(TYPE); }
-// the wallpaper a pack goes on with: shrunk to phone size on the way in (o.fit, the page's own shrinking) when it is big,
-// BEFORE anything is saved, so the saved look, the look she wears and 安装前's comparison all hold the same picture
+
+
 const FIT_OVER = 900000;
 async function fields(item, o){
   const f = lookFields(item.package);
   if (typeof f.wall === 'string' && f.wall.length > FIT_OVER && typeof o.fit === 'function'){ try { const w = await o.fit(f.wall); if (w && pictureOk(w)) f.wall = w; } catch {} }
-  return f;
+  return partFields(item, f, o.current);
 }
-// put the pack on: its CSS (marked as a pack's, so the cleaner's stricter pack rules apply), saved with its look as one of
-// her saved looks, then that saved look used (useLookSnapshot)
-// look 0.6: the pack's font and icons go with it as data (packId: its record; assets: what to wear now, before the record
-// is written). A ModuLook of 0.5 passes over both and wears the pack without them.
-// packId is passed only for a pack that carries a font or icons ('' for one that has none, so an update that drops them
-// takes them off, and a pack without them writes no packId and costs no read of her store)
-// o.stored: setOn without `modu` (its caller gave no version, so check cannot judge min_modu): no copy is handed over, so
-// its font and icons go on only once ModuLook's read of her store has confirmed them (until then her CSS is worn without them)
+
+
+
+
+const PART_FIELDS = Object.freeze({ style: ['skin', 'night', 'wall'], font: ['font'], icons: [], bubbles: ['bubble'] });
+function partFields(item, f, current){
+  const ps = partsOf(item); if (!ps) return f;
+  const out = {}, cur = plain(current) ? current : {};
+  for (const k of Object.keys(cur)) if (!PROTO_KEYS.includes(k)) out[k] = cur[k];
+  for (const p of ps) for (const k of PART_FIELDS[p]) out[k] = f[k];
+  const look = plain(item.package.look) ? item.package.look : {};
+  if (ps.includes('style')) out.style = '';
+  if (ps.includes('icons')) out.icons = '';
+  if (ps.includes('bubbles')) out.frame = typeof look.frame === 'string' ? look.frame : '';
+  return out;
+}
+
+
+
+
+
+
+
+
 function wear(L, item, f, o, a = itemAssets(item, o)){
   const opts = { pack: true, packId: a ? recordId(item.id) : '', packFp: a ? item.fingerprint : '' };
   if (!o.stored) opts.assets = a;
   L.setUserCSS(packCSS(item.package.css), opts);
   const snap = L.saveLookSnapshot(o.packName || item.title.zh, f); if (!snap) return null;
   const got = L.useLookSnapshot(snap.id);
-  try { if (typeof o.apply === 'function') o.apply(got); } catch(e){ throw Object.assign(e instanceof Error ? e : new Error(String(e)), { snap }); }   // the saved look it made goes with an undo
+  try { if (typeof o.apply === 'function') o.apply(got); } catch(e){ throw Object.assign(e instanceof Error ? e : new Error(String(e)), { snap }); }   
   return snap;
 }
-// how many saved looks an install adds (安装前, unless kept from the same pack, and the pack's own), and which of hers
-// would be pushed out of 我的外观 (it keeps MAX_LOOKS): the oldest
+
+
 async function room(item, o = {}){
   const L = lookApi(o); if (!L) throw failure('no-look');
   const old = await M.myRecords.get(TYPE, recordId(item.id));
-  const keepBefore = !!(old && old.on && old.before && L.getLookSnapshot(old.before));
+  const keepBefore = !!(typeof o.before === 'string' && o.before && L.getLookSnapshot(o.before)) || !!(old && old.on && old.before && L.getLookSnapshot(old.before));
   const frees = old && old.look && L.getLookSnapshot(old.look) ? 1 : 0;
   const list = L.looks(), max = L.MAX_LOOKS || 20, over = list.length - frees + (keepBefore ? 1 : 2) - max;
   return { adds: keepBefore ? 1 : 2, drop: over > 0 ? list.filter(s => !(old && s.id === old.look)).slice(-over).map(s => ({ id: s.id, name: s.name })) : [] };
@@ -580,32 +645,38 @@ function back(L, rec, o){
   if (typeof o.apply === 'function') o.apply(f);
   return true;
 }
-// install(item, { current, apply, lookApi, from, granted, beforeName, packName, modu, fit, dropOldest }) → Promise<record>.
-// `current` (the look she wears now, the page's 美化 state) and `lookApi` (ModuLook) are required. Refused (error.code):
-// 'refused' (error.why) when check() says no; 'room' (error.drop: the saved looks it would push out) when 我的外观 is
-// full and she has not said yes (dropOldest); 'full' when the browser's storage takes no more; 'store' when the record
-// cannot be written. On 'full' and 'store' her look is put back as it was: nothing is left half on.
+
+
+
+
+
+
+
+const lightParts = item => { const ps = partsOf(item); return !!ps && !ps.includes('style'); };
 async function install(item, o = {}){
   const c = check(item, o);
   if (!c.ok) throw failure('refused', c.why);
+  if (lightParts(item)) throw failure('parts');
   const L = lookApi(o); if (!L) throw failure('no-look');
   if (!plain(o.current)) throw failure('current');
   const r0 = await room(item, o);
   if (r0.drop.length && o.dropOldest !== true) throw Object.assign(failure('room'), { drop: r0.drop });
-  // look 0.6: the font is loaded by the page's own engine (its sanitiser) and each icon decoded, before anything is
-  // saved; one that will not load refuses the install (`font`, `icon`) and her look is untouched. A ModuLook without
-  // tryFont / tryIcon (0.5) is not asked: it wears the pack without them.
+  
+  
+  
   const a = itemAssets(item, o);
   if (a && a.font && typeof L.tryFont === 'function'){ try { await L.tryFont(a.font.data); } catch { throw failure('refused', ['font']); } }
   if (a && typeof L.tryIcon === 'function'){ for (const v of Object.values(a.icons)){ try { await L.tryIcon(v); } catch { throw failure('refused', ['icon']); } } }
   const f = await fields(item, o);
   const rid = recordId(item.id), old = await M.myRecords.get(TYPE, rid);
-  // look 0.6: whatever happens from here (the record written, a refusal, a throw from her page's apply or from undo), what
-  // the pack carries is read from her store again once it is over: the install's own copy never outlives it
+  
+  
   const stored = () => { if (typeof L.packStored === 'function') L.packStored(rid); };
   try {
-    // 安装前: the look she has now. Installing over a pack of the same id that is on keeps the first 安装前.
-    let before = old && old.on && old.before && L.getLookSnapshot(old.before) ? old.before : '';
+    
+    
+    
+    let before = typeof o.before === 'string' && o.before && L.getLookSnapshot(o.before) ? o.before : old && old.on && old.before && L.getLookSnapshot(old.before) ? old.before : '';
     let made = '', snap = null;
     if (!before){ const s = L.saveLookSnapshot(o.beforeName || '安装前', o.current); if (!s) throw failure('full'); before = made = s.id; }
     if (old && old.look) L.removeLookSnapshot(old.look);
@@ -620,8 +691,27 @@ async function install(item, o = {}){
     return r.record;
   } finally { stored(); }
 }
-// remove(id, { current, apply, forget }) → Promise<{ removed, restored }>: if the pack is still the look in use, 安装前
-// comes back; if she has changed things since, her look stays and only the record goes. forget: its saved look goes too (撤销).
+
+
+
+
+
+
+async function add(item, o = {}){
+  const c = check(item, o);
+  if (!c.ok) throw failure('refused', c.why);
+  const rid = recordId(item.id), old = await M.myRecords.get(TYPE, rid), L = lookApi(o);
+  if (old && old.on !== false) throw failure('on');
+  const from = plain(o.from) ? { source: String(o.from.source || 'file'), way: String(o.from.way || 'file') } : { source: 'file', way: 'file' };
+  let r;
+  try { r = await M.myRecords.commit(TYPE, { id: rid, item: clone(item), from, on: false, granted: [], before: old && old.before ? old.before : '', look: '', contacts: [] }, { writer: 'plaza', app: 'plaza' }); }
+  catch(e){ throw Object.assign(failure('store'), { cause: e }); }
+  if (!r || !r.ok) throw failure('store');
+  if (L && old && old.look) L.removeLookSnapshot(old.look);
+  return r.record;
+}
+
+
 async function remove(id, o = {}){
   const L = lookApi(o), rec = await get(id);
   if (!rec) return { removed: false, restored: false };
@@ -630,28 +720,37 @@ async function remove(id, o = {}){
   if (L && restored && rec.before) L.removeLookSnapshot(rec.before);
   if (L && o.forget && rec.look) L.removeLookSnapshot(rec.look);
   await M.myRecords.remove(TYPE, recordId(id));
-  // look 0.6: its font and icons come off now, also when she kept her look (a saved look that names it wears without them)
+  
   if (L && typeof L.forgetPack === 'function') L.forgetPack(recordId(id));
   return { removed: true, restored };
 }
-// setOn(id, on, { current, apply, modu? }) → Promise<record>: off returns to 安装前 (when the pack is in use); on puts it on again
+
 async function setOn(id, on, o = {}){
   const L = lookApi(o), rec = await get(id);
   if (!rec) return null;
   if (!!on === (rec.on !== false)) return rec;
-  // look 0.6: whatever happens (the record written, a throw from her page's apply), what the pack carries is read from her
-  // store again once it is over
+  if (on && rec.item && lightParts(rec.item)) throw failure('parts');
+  
+  
   try {
     if (!on){ if (L && inUse(L, rec, o.current)) back(L, rec, o); }
     else if (L){
-      const s = L.saveLookSnapshot(o.beforeName || '安装前', o.current || {}); if (!s) throw failure('full');
-      if (rec.before && rec.before !== s.id) L.removeLookSnapshot(rec.before);
-      rec.before = s.id;
+      
+      if (typeof o.before === 'string' && o.before && L.getLookSnapshot(o.before)) rec.before = o.before;
+      else {
+        const s = L.saveLookSnapshot(o.beforeName || '安装前', o.current || {}); if (!s) throw failure('full');
+        if (rec.before && rec.before !== s.id) L.removeLookSnapshot(rec.before);
+        rec.before = s.id;
+      }
+      
+      
+      const parts = !!partsOf(rec.item);
+      if (parts && rec.look){ L.removeLookSnapshot(rec.look); rec.look = ''; }
       const snap = rec.look && L.getLookSnapshot(rec.look);
       if (snap){ const f = L.useLookSnapshot(snap.id); if (typeof o.apply === 'function') o.apply(f); }
-      // the record comes from her store, and itemAssets asks the whole check (its fingerprint, and with o.modu this Modu's
-      // min_modu), so what setOn hands over is already confirmed: worn at once. A caller that gives no `modu` takes the
-      // safe path (o.stored): nothing handed over, worn once ModuLook's read of her store has confirmed it
+      
+      
+      
       else { const n = wear(L, rec.item, await fields(rec.item, o), Object.assign({}, o, { stored: !o.modu })); if (n) rec.look = n.id; }
     }
     const r = await M.myRecords.commit(TYPE, Object.assign({}, rec, { on: !!on, rev: undefined }), { writer: 'plaza', app: 'plaza' });
@@ -659,12 +758,16 @@ async function setOn(id, on, o = {}){
   } finally { if (L && typeof L.packStored === 'function') L.packStored(recordId(id)); }
 }
 
-// the one member ModuCore.plaza, added only when the core has none (a core of her own may bring its own, or none)
+
 const plaza = Object.freeze({
   version: VERSION, FORMAT, TYPE, CAP: Object.freeze(Object.assign({}, CAP)), LABEL_CAP,
   check, canonical, fingerprint, parse, isItem, fromLook, file, lookFields, recordId,
+  
+  partsOf, PART_NAMES,
   install, remove, setOn, installed, get, room,
-  // look 0.6: what a pack's files wear, the icon ids, the caps, what the pack rule cuts from its css
+  
+  add, adds: '0.1',
+  
   assets, itemAssets, wornCSS, ICON_IDS, FILE_CAPS, SPEAKS: Object.freeze(Object.fromEntries(Object.entries(SPEAKS).map(([k, v]) => [k, Object.freeze(v.slice())]))),
 });
 if (M && !('plaza' in M)) M.plaza = plaza;

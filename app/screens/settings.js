@@ -1,7 +1,7 @@
-// ---------- 设置 ----------
-// a preset that came with his card is the card's settings: one read-only line with its size, no block names
-// (they can name what is meant to stay hidden). Only a preset she added herself (搬家, later) lists its blocks with
-// switches. Modu's own default preset is not listed.
+
+
+
+
 function renderPresetBox(){
   const P = M.presetLayer ? M.presetLayer() : null, blocks = P && P.source !== 'default' && P.preset ? P.preset.blocks : [];
   $('presetBox').hidden = !blocks.length; const box = $('presetList'); box.innerHTML = '';
@@ -15,8 +15,8 @@ function renderPresetBox(){
     box.appendChild(d);
   }
 }
-// the card's own regex, params (with how many hidden settings, never their names) and contacts, one read-only
-// line each; Modu's defaults are not listed
+
+
 function renderCardBox(){
   const box = $('cardList'), lines = []; box.innerHTML = '';
   const rx = M.regex ? new Set(['prompt', 'display'].map(s => M.regex.layer(s)).filter(l => l.source !== 'default').flatMap(l => l.scripts)).size : 0;
@@ -33,11 +33,11 @@ function renderSettings(){
   setAvatars();
   for (const b of document.querySelectorAll('[data-provider]')) b.classList.toggle('on', b.dataset.provider === settings.provider);
   $('customRows').hidden = settings.provider !== 'custom';
-  // an address of a known service saved in another form (an old https://openrouter.ai/api) is saved as the service's own
+  
   const known = settings.provider === 'custom' && M.modelServices.find(x => x.id === M.serviceOf(settings.endpoint));
   if (known && settings.endpoint !== known.endpoint && (!settings.service || settings.service === known.id)){ settings.endpoint = known.endpoint; persist(); }
-  const svc = svcOf(settings);   // the service by name, where to get its key; 地址 only for 自己填
-  // no model yet (a fresh profile on a real hostname): 还没选, and no empty 地址 box until she picks 自己填
+  const svc = svcOf(settings);   
+  
   const none = noModelYet(settings);
   $('vService').textContent = (none ? T('model.svc.none') : svcName(svc)) + ' ›'; $('vServiceHow').textContent = T(none ? 'model.how.none' : 'model.how.' + svc); $('endpointRow').hidden = none || svc !== 'own';
   $('sEndpoint').value = settings.provider === 'custom' ? settings.endpoint : '';
@@ -46,22 +46,24 @@ function renderSettings(){
   $('rememberSw').classList.toggle('on', !!settings.remember);
   $('sBridge').value = settings.bridge || ''; $('sWindow').value = settings.window || 40;
   $('vPron').textContent = label(PRON(), M.pronouns().raw || 'he/him') + ' ›';
-  renderPresetBox(); renderCardBox(); renderAppOptsBox();   // 应用: each app's own options (app-options.js)
-  // his card folder and its regex may still be loading just after he moved in: draw the two boxes again once they are read
+  renderPresetBox(); renderCardBox(); renderAppOptsBox();   
+  if (typeof renderSensesBlock === 'function') renderSensesBlock();   
+  if (typeof renderPhotoBlock === 'function') renderPhotoBlock();   
+  
   Promise.resolve(M.cardsRead).then(() => { if (!$('s-settings').hidden){ renderPresetBox(); renderCardBox(); } });
   const c = M.current();
   $('vFolder').textContent = DEMO ? T('settings.chatlog.demo') : !S.writable ? T('settings.chatlog.none') : c && c.where === 'phone' ? T('settings.chatlog.phone') : T('settings.chatlog.folder', { folder: S.folderName });
   $('vMemCount').textContent = T('settings.memory.count', { n: S.memory.length });
   $('vVersion').textContent = T('settings.version', { v: VERSION });
   applyDev();
-  // 本机's token row: only with 本机 chosen, and only when 本机 itself shows (the developer switch)
+  
   $('localRows').hidden = !DEV || settings.provider !== 'local'; $('sToken').value = settings.token || '';
   $('lockSw').classList.toggle('on', Lk.on()); $('lockChange').hidden = !Lk.on();
-  // nobody here: 设置 still opens (model, 锁屏, 导入备份, 关于); his rows and 导出备份 wait for him
+  
   $('himBlock').hidden = !S.name; $('exportBtn').hidden = !S.name;
   if (!S.name){ $('presetBox').hidden = true; $('cardBox').hidden = true; }
 }
-// 锁屏密码: on / off, and a new code typed twice. Stored hashed (lock.js), never as she typed it.
+
 $('lockBtn').onclick = () => { Lk.setOn(!Lk.on()); if (Lk.on()) Lk.markUnlocked(); renderSettings(); toast(T(Lk.on() ? 'settings.lock.turned.on' : 'settings.lock.turned.off')); };
 $('lockChange').onclick = () => sheet(`<h3>${esc(T('settings.lock.change'))}</h3><p>${esc(T('settings.lock.new'))}</p>
   <input type="password" id="lkNew1" inputmode="numeric" maxlength="6" autocomplete="new-password" data-tp="settings.lock.code1">

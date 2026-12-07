@@ -1,28 +1,44 @@
-// ---------- 聊天设置 ----------
-// His picture, hers, her name, her pronoun and the chat background, in one sheet: from 聊天 ⋯ or a tap on his picture or
-// name at the top of the chat. His picture goes in his folder (as 美化 does it); hers, her name and her
-// pronoun are her profile in her own store (her profile record, her-store.js), so they stay hers whoever is open; the chat
-// background is a look of this phone (look.chatBg, like the wallpaper), shrunk to phone size. Nothing leaves the device.
+
+
+
+
+
 const herProfile = () => M.herProfile ? M.herProfile() : { name:'', avatar:'', pronouns:'' };
 const HER_PRON = () => [['she/her', T('settings.pronoun.she')], ['he/him', T('settings.pronoun.he')], ['they/them', T('settings.pronoun.they')]];
 const CHAT_BG = () => [['', T('chat.set.bg.default')], ['photo', T('chat.set.bg.photo')]];
+
+
+const archiveApp = () => { const a = window.ModuApps && ModuApps.get('archive'); return a && a.status === 'ready' ? a : null; };
+function openArchive(part){
+  const a = archiveApp(); if (!a) return;
+  closeSheet(); if (a.api && a.api.focus) a.api.focus(part);
+  go('app:archive', { contact: M.currentId });
+}
 function chatSettings(){
-  const me = herProfile(), av = (url, id) => `<span class="av sm" ${id}${url ? ` style="background-image:url('${esc(url)}')"` : ''}></span>`;
+  const me = herProfile(), arc = !!archiveApp(), av =(url, id) => `<span class="av sm" ${id}${url ? ` style="background-image:url('${esc(url)}')"` : ''}></span>`;
   sheet(`<h3>${esc(T('chat.set.title'))}</h3><div class="opts chatset">
     <button id="csHis"><span></span><span class="val">${av(S.avatarURL, 'data-av')} ›</span></button>
+    <button id="csArchive"${arc ? '' : ' hidden'}><span></span><span class="val">›</span></button>
     <button id="csMine"><span>${esc(T('chat.set.mine'))}</span><span class="val">${av(me.avatar, 'data-herav')} ›</span></button>
     <button id="csName"><span>${esc(T('chat.set.name'))}</span><span class="val"><span class="cs-honor" id="csNameHonor" hidden></span><span id="csNameV"></span> ›</span></button>
+    <button id="csAbout"${arc ? '' : ' hidden'}><span>${esc(T('chat.set.about'))}</span><span class="val"><span id="csAboutV"></span> ›</span></button>
     <button id="csHonor"${'honors' in M ? '' : ' hidden'}><span>${esc(T('honor.title'))}</span><span class="val"><span id="csHonorV"></span> ›</span></button>
     <button id="csPron"><span>${esc(T('chat.set.pron'))}</span><span class="val">${esc(label(HER_PRON(), me.pronouns || 'she/her'))} ›</span></button>
     <button id="csBg"><span>${esc(T('chat.set.bg'))}</span><span class="val">${esc(look.chatBg ? T('chat.set.bg.custom') : T('chat.set.bg.default'))} ›</span></button>
     </div><button class="btn2" data-close>${esc(T('ok'))}</button>`, el => {
     el.querySelector('#csHis span').textContent = T('chat.set.his', { name: S.name });
     el.querySelector('#csNameV').textContent = me.name || T('chat.set.name.none');
+    el.querySelector('#csArchive span').textContent = T('chat.set.archive', { name: S.name });
+    el.querySelector('#csArchive').onclick = () => openArchive('who');
+    el.querySelector('#csAbout').onclick = () => openArchive('me');
+    
+    const arcApi = archiveApp() && archiveApp().api;
+    if (arcApi && arcApi.noteFor) Promise.resolve(arcApi.noteFor(M.currentId)).then(n => { const v = el.querySelector('#csAboutV'); if (v) v.textContent = T(n ? 'chat.set.about.some' : 'chat.set.about.none'); }, () => {});
     el.querySelector('#csHis').onclick = () => { closeSheet(); $('avatarFile').click(); };
     el.querySelector('#csMine').onclick = () => { closeSheet(); $('herAvatarFile').click(); };
     el.querySelector('#csName').onclick = () => herNameSheet();
     el.querySelector('#csHonor').onclick = () => honorSheet();
-    honorRows(el);   // 我的称号 (screens/honor.js): how many she has, and the one beside her name
+    honorRows(el);   
     el.querySelector('#csPron').onclick = () => choose(T('chat.set.pron'), HER_PRON(), me.pronouns || 'she/her', v => saveHer({ pronouns: v }, 'chat.set.saved'));
     el.querySelector('#csBg').onclick = () => choose(T('chat.set.bg'), CHAT_BG(), look.chatBg ? 'photo' : '', v => {
       if (v === 'photo') $('chatBgFile').click(); else { look.chatBg = ''; saveLook(); chatSettings(); }
@@ -41,8 +57,8 @@ function herNameSheet(){
     el.querySelector('#herNameOk').onclick = ok; inp.onkeydown = e => { if (e.key === 'Enter' && !e.isComposing) ok(); };
   });
 }
-// a picture she picked, made small enough for this phone's storage: a square one (cut toward the top, where a face is) or
-// one no longer than max on its long side
+
+
 function shrinkPicture(f, max, square){
   return new Promise((res, rej) => {
     const img = new Image(); img.onload = () => {

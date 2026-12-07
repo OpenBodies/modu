@@ -29,14 +29,14 @@ grow (it still only grows); **planned** = agreed shape, not in the code yet; it 
 | 4 | Skin contract | skin 0.3 | live | `app/layout.css`, `app/skins/<id>.css`, `app/index.html` (markup) and `app/screens/` |
 | 5 | Store folder + `manifest.json` | store 0.2 | live | his folder, or `VDir` on a phone |
 | 6 | Memory files | memory 0.4 | live | `memory/*.md` |
-| 7 | Reply format (what the model writes) | reply 0.4 | live | `BUBBLE_RULE`, `EMOTION_RULE`, `INNER_RULE`, `NO_REPLY_RULE`, `NEXT_RULE`, `PROMISE_RULE`, `ACTION_RULE` / `ACTION_OFF_RULE`, `parseReply`, `splitEmotion`, `splitBubbles`, `splitParts`, `photoTags` |
+| 7 | Reply format (what the model writes) | reply 0.4 (`[看到: …]`, her photo: reply 0.5, provisional) | live | `BUBBLE_RULE`, `EMOTION_RULE`, `INNER_RULE`, `NO_REPLY_RULE`, `NEXT_RULE`, `PROMISE_RULE`, `ACTION_RULE` / `ACTION_OFF_RULE`, `parseReply`, `splitEmotion`, `splitBubbles`, `splitParts`, `photoTags`, `keepTag` |
 | 8 | Body seam events | seam 0.4 | provisional | `BroadcastChannel("modu-body")` |
 | 9 | Bridge WebSocket | bridge 0.1 | live | `ws://127.0.0.1:8793` |
 | 10 | Model endpoint | brain 0.1 | live | `POST {endpoint}/chat/completions` |
 | 11 | App modules (page-2 apps) | apps 0.5 | live | `app/apps/registry.js`, `app/apps/<id>/` |
 | 12 | App records in the Store | records 0.1 | provisional | `ModuCore.records`, `<type>/` folders |
 | 13 | Backup: his folder as one .zip | backup 0.2 | live | `app/backup.js` (`window.ModuBackup`) |
-| 14 | Look: her own CSS, saved looks | look 0.6 | live | `app/look.js` (`window.ModuLook`) |
+| 14 | Look: her own CSS, saved looks, a preview, 美化's four parts | look 0.8 | live | `app/look.js` (`window.ModuLook`) |
 | 15 | Safe mode: the way back to the default look | safe 0.1 | live | `app/safe.js` (`window.ModuSafe`) |
 | 16 | Context assembly (the prompt, in named blocks) | context 0.4 | provisional | `buildContext`, `contextBlocks`, `setContextBlock` in `app/core.js` |
 | 17 | 颜文字: his mood as a kaomoji | kaomoji 0.1 | live | `app/kaomoji.txt` (data), `app/kaomoji.js` (`window.ModuKaomoji`) |
@@ -65,7 +65,13 @@ grow (it still only grows); **planned** = agreed shape, not in the code yet; it 
 | 40 | Her titles: 称号 | honor 0.2 | provisional | `ModuCore.honors` in `app/core/honor.js`; her store, record type `honor` |
 | 41 | The home server: her own, routes it lists | home 0.1 | provisional | `ModuCore.home` in `app/core/home.js`; the template in `server/home/` |
 | 42 | The Android shell (ModuShell) | shell 0.1 | provisional | `app/shell.js`; `window.ModuShell` from a shell |
+| 43 | 照片: his photos made real with her own image key | photo 0.1 | provisional | `app/photo.js` (`window.ModuPhoto`), `app/screens/photos.js`, block `photo` (§16), record types `photo` and `photo-look` (§12) |
+| | 表情包: her stickers and the ones he sends | stickers 0.1 | provisional | `app/stickers.js` (`window.ModuStickers`), `app/screens/stickers.js`, block `sticker`, record types `sticker` (hers) and `sticker-set` (his) |
+| | 消息操作: edit, delete, recall, quote, his latest reply again | edits 0.1 | provisional | `ModuCore.chatEdit` in `app/core/chat-edit.js`; marks in a message's `extra` (§5); the door's `edit` call (§38) |
 | | The report: the phone's last errors and what the self-check found | report 0.1 | provisional | `app/core/report.js` (`ModuCore.report`); the screen `app/screens/report.js` |
+| | The call's face and its two kinds | faces 0.1 | provisional | `app/faces.js` (`window.ModuFaces`); the call screen `#s-call` |
+| | What he can take in; her photos | senses 0.1, her-photo 0.1 | provisional | `app/senses.js` (`window.ModuSenses`), `app/her-photo.js` (`window.ModuHerPhoto`), record type `her-photo` (§12), `extra.modu_pic` (§5) |
+| | His voice through a service | voices 0.1, voice-wire 0.1 | provisional | `app/voices.js` (`window.ModuVoices`), `app/voice-wire.js` (`window.ModuVoiceWire`), `app/screens/voice-svc.js`, record type `voice` (§12) |
 
 ---
 
@@ -84,7 +90,13 @@ socket). So a member is one of these kinds, and its row below says which:
 | **state** | a read of state the core also announces through an event (§2), so a remote UI can mirror it | `store`, `contacts`, `bridge`, `presence` |
 | **local** | about this browser only (a file she picked, a pinned clock for screenshots); a remote UI answers it in the page | `setBodyModel`, `setClock` |
 
-**Members a core may leave out:** `plaza` (§39), `report` (The report). The page asks for each with `in` and draws itself without it.
+**Members a core may leave out:** `plaza` (§39), `report` (The report), `cardLayer` (§1, "Her edits to his card": 档案 then
+shows no pencil, 搬家's 替换 sheet no line about edits), `chatEdit` (消息操作, edits 0.1), `messageParts` (§1, her photo:
+without it every message is its words, and her photo takes the backup path), `answersHer` (§1, her photo: `answersHer(m)` →
+whether a message of his answers her; without it her photos read any message of his as an answer), `currentSettings` (§1,
+照片's 和聊天用同一个服务: without it photo.js reads the chat's remembered settings, `loadSettings()`; a core elsewhere that
+keeps the chat key on its own side gives the page none, and 和聊天用同一个服务 then says chat has no service). The page asks
+for each with `in` and draws itself without it.
 Two more are added by parts joined after the API, and the page draws itself without them the same way: `honors` (§40, asked
 for with `in`) and `scene` (§5, asked for by whether it is there).
 
@@ -157,7 +169,7 @@ here. The hook rides on `stageImport` itself, so `ModuCore` has no extra member;
 |---|---|---|
 | `stageImport.addKind(k)` | `{ kind, match, stage, apply, button? }` → `remove()` | adds a kind. `kind`: a name `[a-z][a-z0-9.-]*`, not a built-in one (`card` `chat` `memory` `lore` `folder` `cai` `picture` `backup` `zip`), else throws `code 'bad-kind'`; a name already added throws `'kind-taken'`. `match(peek)` → boolean (or a Promise of one); a throw is a no, and so is no answer within 1.5 s (logged). `match` must be narrow and fast: an added kind is asked before the built-in ones, so a broad one can take a card's or a chat's file. `stage(file, peek)` → `Promise<{ title?, lines?: string[], data? }>`: reads, saves nothing; `lines` are what 搬家 says came in, one line each, in her words; a throw refuses the file. `apply(data, { file, title })` → `Promise<{ lines?: string[] } \| void>`, on her yes. `button`: 搬家's button when only such files came (else 导入). `remove()` takes the kind away |
 | `stageImport.kinds()` | → `string[]` | the names added, in order |
-| `stageImport.apply(staged)` | `Staged` → `Promise<[{ kind, file, ok, lines } \| { kind, file, ok: false, code, said }]>` | her yes: each staged item's `apply`, one after another. Never throws; a kind no longer there is `code 'no-kind'` |
+| `stageImport.apply(staged)` | `Staged` → `Promise<[{ kind, file, ok, lines } \| { kind, file, ok: false, code, said }]>` | her yes: each staged item's `apply`, one after another. Never throws; a kind no longer there is `code 'no-kind'`. `staged.how` (an optional plain object) is handed to each `apply` as its second argument's `how`, unread by the importer: how her yes was given (the 广场 passes `{ seen: true, wear, from }` after she saw a 美化包's preview, §39). Without it, `apply(data, { file, title })` |
 
 `peek` = `{ name, ext, size, sniff, text(), json(), bytes(), pngTexts() }`, each read done once and shared: `sniff` the
 importer's first-bytes kind (`'text'`, `'png'`, `'binary'`, …); `ext` the kind once a rename's `.txt` or `(1)` is looked past;
@@ -203,7 +215,7 @@ are kept (a time after the import is shown undated, as for every import). `manif
 | Field | Type | Meaning |
 |---|---|---|
 | `name` | string | his name |
-| `card` | object or null | the card, V2 `data` shape (see `normaliseCard`); `card.extensions.modu.pronouns` = 人称 |
+| `card` | object or null | the card he reads, V2 `data` shape (see `normaliseCard`); `card.extensions.modu.pronouns` = 人称: card.json's data with her edits (`overlay.json`, §5) laid over. With no edits it is card.json's data, the very object `cardAsCame` is. A reader that needs the card as it came (a hash against params.json's `card_hash`, an export) reads `cardAsCame` |
 | `msgs` | message[] | the chat, 酒馆 message objects (below) |
 | `meta` | object | line 1 of `chat.jsonl` (`user_name`, `character_name`, …) |
 | `memory` | memory[] | his memories (§6) |
@@ -213,6 +225,9 @@ are kept (a time after the import is shown undated, as for every import). `manif
 | `seeded` | boolean | the default companion a fresh install put here (`firstRun`, `manifest.seeded`); his move-in is then not time together |
 | `pronounNote` | object or null | `pronouns.json` beside his card: his pronoun as she chose it (§35) |
 | `cardFolder` | object or undefined | what came beside the card in the folder she brought (§32) |
+| `cardAsCame` | object or null | `card.json`'s own data, as it came. With no `overlay.json` (§5) it is the very object `card` is, so every reader of `card` reads the card itself |
+| `cardLayer` | object or null | her edits to his card and 世界书 (`overlay.json`, §5), cleaned; `card` is then `cardAsCame` with them laid over (card.json itself is never written). Read it through `ModuCore.cardLayer` (§1, "Her edits to his card") |
+| `cardLayerBlocked` | `''`, `'broken'` or `'newer'` | `overlay.json` could not be read (none of it is used), or a newer build wrote it (what this build knows is used); either way it is never written over or deleted |
 
 A **message** is a 酒馆 message: `{ name, is_user, is_name, send_date, mes, extra? }`. Modu adds, each only when present:
 
@@ -228,6 +243,30 @@ A **message** is a 酒馆 message: `{ name, is_user, is_name, send_date, mes, ex
 - `extra.modu_promises` (`string[]`, at most 3, §7): what he said he would do later, for the scheduler (§26).
 - `extra.modu_speaker: 'guessed'` on a message whose speaker Modu guessed at import (the c.ai app's export says
   nobody's name).
+
+### Her edits to his card: `ModuCore.cardLayer` (provisional)
+
+`store.card` is the card he reads, her edits included (its row above). `card.json` is never written (§35's rule holds):
+what she changes is a layer beside it, `overlay.json` (§5), laid over the card when he loads (`store.card`;
+`store.cardAsCame` keeps card.json's data) and over the 世界书 files beside the card when they are read. So his prompt,
+`loreBooks()`, 查手机 and every other reader of `store.card` read her edits with no change of their own. Calibration
+(`card_hash`) and `exportCard` read the card as it came; **a self-builder who hashes the card against params.json's
+`card_hash` reads `store.cardAsCame`**. A self-builder's core without it: `store.card` stays card.json's data and 档案 shows
+no pencil.
+An edit whose `was` no longer matches the card's words under it is not laid over: `fields()` / `books()` say `stale` and
+show the card's own words, and 档案 marks it 没对上 with 恢复原样 to clear it. Writes are one at a time in a page, and across
+her tabs where the browser has Web Locks (lock `modu-card-layer`); elsewhere the revision check is what stops a second
+writer. An `overlay.json` this build cannot read, or one a newer build wrote, is never written over or deleted
+(`blocked()`; `put` / `drop` throw `'layer-broken'` / `'layer-newer'`).
+
+| Name | Kind | Arguments → returns | What it does |
+|---|---|---|---|
+| `cardLayer.fields()` | pure | → `[{ key, own, text, edited, stale }]` | the six parts of who he is she may change, in a fixed order, empty ones too |
+| `cardLayer.books()` | pure | → `[{ from, name, file?, entries: [{ ref, title, keys, content, on, order, edited, stale, own }] }]` (`file`: a book beside the card, by its file) | every 世界书 entry as stored, in stored order, the ones that are off too (the card's, hers in the card, the files beside it); never an entry's `extensions` or a hidden state (§29) |
+| `cardLayer.put(patch)` | call | `{ fields?: { <field>: text \| null }, lore?: { <ref>: { content?, keys?, on?, order? } \| null } }` → `Promise<{ ok, layer }>` | writes the next revision (writer `her`; first writer wins, §25: `ok: false` and the newer layer read back when another write landed first). `null`, or the card's own words, puts that part back; with nothing left the file is removed. Binds his folder before the first await (§5). A part the patch does not name is left as it is (档案 sends only what she changed). Throws `code` `'no-card'`, `'not-writable'` (a companion kept in memory), `'moved'`, `'layer-broken'`, `'layer-newer'`. Emits `cardlayer` |
+| `cardLayer.drop()` | call | → `Promise<{ ok }>` | every edit gone: `overlay.json` removed, the card read as it came |
+| `cardLayer.has(contactId)` | call | → `Promise<true \| false \| null>` | whether that companion carries edits (null: his folder cannot be read now). 搬家's 替换 asks before it shows |
+| `cardLayer.get()` · `edited()` · `writable()` · `blocked()` · `FILE` · `FIELDS` · `lay(card, layer)` | pure | | the layer (a copy) or null; any edit; can this companion keep edits; `''` / `'broken'` / `'newer'`; `'overlay.json'`; the six fields; the card with a layer laid over, for a self-builder's tool |
 
 ### Contacts
 
@@ -271,7 +310,8 @@ and a plain sentence that names him.
 | Name | Arguments → returns | What it does |
 |---|---|---|
 | `assemble({userName?, window?, emotion?, bubbles?})` | → chat messages `[{role, content}]` | the prompt: `buildContext(opts).messages` (§16), built from named blocks. `window` = how many recent messages (default 40, at least 2). `emotion: false` leaves out the mood rule; `bubbles: false` leaves out the texting rule (§7). |
-| `send(text, settings, {window?})` | → `Promise<message>` | one turn: her message in, his reply out, saved, events published |
+| `send(text, settings, {window?})` | → `Promise<message>` | one turn: her message in, his reply out, saved, events published. Her photo: `pic: { ids, seen }` writes `extra.modu_pic` (§5) on her message (her words may then be `''`); `pictures: true` builds his prompt with her current turn's photos as pictures (§16). When the service refuses such a turn because of the picture (a content refusal, or a 400 / 422 that names the image), it is sent once more without it (counted `retry`), the photo marked `refused` or `no`, and the event `pictures` says which (§2). **The per-turn settle:** once he answered her turn (a no-reply too), every photo message of that turn not yet answered is marked by what went in the request he answered: `seen: 'model'` when its picture was in it, `refused` / `no` when the service refused it, else `no` (it went as words only; a `refused` or `nomind` mark is kept), and `done` (his answer's time); the event `seen` then names the photos whose picture he got, by id (§2). A failed turn settles nothing: its photos go with her next message. A `no` mark carries `why` (§5), and `send` takes `picsWhy: 'cannot' \| 'untried' \| 'nomodel' \| 'untold'` (why her photos go as words this turn, from the page's senses); a photo whose picture was asked for but did not go is `left`. Only his answers touch her photos. His reply-later (reach's `say`, kind `reply-later`) is an answer and goes through the same path as her turn: the decision (`messageParts` entry `decide`, read at his wake), the build with `pictures`, the refusal fallback (a second `reply-later` call) and the settle; a promise, a message he starts or an app turn neither carries nor settles them. A meant photo whose picture his reply-later could not carry is marked `again` (§5), not `done`, and goes once more with her next answered turn. What went wins, upward only: a photo settled `no` / `refused` becomes `model` when an answer lands whose request, built before, carried its picture; `model` never changes. Every settle that changes a mark tells the event `settled` (§2). For an outside mind, her photo with no words goes through the door as `text: ''` and `event: { app: 'chat', by: 'her', what: '她发了一张照片' }` (door 0.1's own fields). With neither option, nothing changes |
+| `messageParts.add(id, { match(m), text(m, ctx), parts?(m, ctx), ready?(m, o), decide?(o), gone?(m, o) })` · `.remove(id)` · `.ids()` (a core may leave it out) | local (it takes functions; a remote UI keeps its own) | a module says how a message of its own reads in his prompt. `match(m)` true: the history block (§16) takes `text(m, ctx)` (a string) in place of `m.mes`, and, for a message of her current turn when the turn's options say pictures go (`ctx.pictures`), `parts(m, ctx)` (OpenAI-style content parts, `[{ type: 'text', text } \| { type: 'image_url', image_url: { url } }]`). `ctx`: `{ opts, current, pictures, scene, name, user }`. Her current turn is her messages since his last **answer**, by the core's one definition `answersHer(m)` (on the face, a member a core may leave out; reach's held messages read it too): a message of his answers her unless it is a system line or a chat card, carries `extra.modu_reach` (a promise, a message he starts, an invite; but `kind: 'reply-later'` and an outside mind's `why: 'later'` do answer), or carries `extra.modu_app` (§18: written as him by an app); and a message whose `extra.modu_pic` has `again` and no `done` (§5) counts as her current turn's wherever it stands. An entry may also give `decide({ settings })` → `{ pictures, why }`: the core asks it when it builds his reply-later (his answer from his own side, at his wake), where no page can ask her anything; the first entry that has one answers, and with none the request goes as words (`why: 'untried'`). `send` awaits every `ready(m, { for, window })` of the messages its window reads before his prompt is built (so a picture or a description read from his folder is in hand). `add` → a function that removes it; an id is `a-z 0-9 -`, taken once. An entry may also give `gone(m, { for })`: the take-out walk of message actions (`chatEdit` 撤回 or 删除 of her message, never an edit) calls it, through `partsGone(m, { for })` on the core, once the message's own mark is gone and his chat is written, so what the entry keeps of the message in his folder leaves with it (`for`: his bound handle); one that fails (throws) is named in the action's `failed` (`partial`). `unsaved: true` when that write of his chat did not land: the entry removes nothing then (her photos keep the ids owed until no message names them). With none added (the default), every message is its `mes`, byte for byte, except a message of hers that carries `extra.modu_pic` (§5) and that no entry takes (the backup path): it reads `[She sent you a photo, but it did not load on your phone: …]` (in 线下 `[She shows you a photo on her phone, but you cannot make out what is in it. …]`, word for word as her-photo's own lines), then her words; never a picture, never an empty turn |
 | `splitEmotion(text)` | → `{ text, emotion, labelled }` | reads the reply format (§7) |
 | `tidyCJK(text)` | → string | ASCII punctuation inside Chinese becomes full-width |
 | `pronouns()` | → `{ raw, en, zh }` | e.g. `{raw:'he/him', en:'he/him', zh:'他'}`. First found: the note beside his card (`pronouns.json`, §35), his params (`character.pronouns`, §28), the card's own (`card.extensions.modu.pronouns`), the default from `setDefaults`; else `{raw:'', en:'they/them', zh:'TA'}`. Its source is in §35 |
@@ -332,7 +372,7 @@ The core alone is neutral. A UI gives it its product choices; Modu's page gives 
 
 | Name | Kind | Arguments → returns | What it does |
 |---|---|---|---|
-| `buildContext(opts)` | call | `{userName?, window?, emotion?, bubbles?, inner?, noReply?, next?, settings?, budget?, blocks?, at?}` → `{ messages, report, size, memory, skipped? }` | the prompt from the blocks (§16), with a size report per block. `at` (ms): the moment the prompt is for when a message of his is dated before now (a catch-up inside a time away, a job run late); the `now` block's clock line and his day's blocks (`today`, `days`: a block's build reads `ctx.opts.at`) are as of then, so no slot that had not begun then is in it |
+| `buildContext(opts)` | call | `{userName?, window?, emotion?, bubbles?, inner?, noReply?, next?, settings?, budget?, blocks?, at?, kind?, call?}` → `{ messages, report, size, memory, skipped? }` | the prompt from the blocks (§16), with a size report per block. `at` (ms): the moment the prompt is for when a message of his is dated before now (a catch-up inside a time away, a job run late); the `now` block's clock line and his day's blocks (`today`, `days`: a block's build reads `ctx.opts.at`) are as of then, so no slot that had not begun then is in it. `kind` (also read by the events block): what the prompt is for. `chat` is her turn (turn.js), `reach` · `reply-later` · `promise` · `invite` a message he sends by himself into her chat (reach.js `say`), `app` an app's turn; none for the rest (信, 偷看, his day). A block meant only for her chat reads it (§43 photo: only those chat kinds, and never with `call`, a chat turn on a call). A host that builds her chat prompt itself passes `kind: 'chat'` |
 | `contextBlocks()` | state | → `[{ id, priority, budget, enabled, mandatory, custom }]` | the blocks, in order |
 | `setContextBlock(id, patch)` | local | `{ enabled?, budget?, priority?, build?, after? }` → the block list | switch a block off, change its budget, swap its `build(ctx)`, or add a new block after another (a function: local only) |
 | `resetContextBlocks()` | local | → the block list | back to the defaults |
@@ -374,7 +414,9 @@ The core alone is neutral. A UI gives it its product choices; Modu's page gives 
 | `assemble({…, inner?, noReply?, next?})` | (existing) | three options, all off by default | ask the model for the 心声, no-reply and next-contact tags (§7) |
 | `send(text, settings, {…, inner?, noReply?, next?})` | (existing) | the same three options, passed to `assemble` | a reply with `noReply` (or nothing left once tags are cut) is **not** added to the chat: no `message` event, event `noreply` instead, and `send` returns his message with `mes: ''` and `extra.modu_no_reply` |
 | `send(text, settings, {…, later?})` | (existing) | `later: true` (from `reach.sendOptions()` while he is asleep) | her message goes into the chat with `extra.modu_asleep` (when it came: delivered, not read), **no model call**, no phase change; event `deferred` (her message) instead, and `send` returns his message with `mes: ''` and `extra.modu_no_reply: 'asleep'`, unsaved. The scheduler books his reply for his wake (§37) |
+| `send(text, settings, {…, quote?})` (edits 0.1, 消息操作) | (existing) | `quote: { who: 'her' \| 'him', text, id, taken? }` (what `chatEdit.quote` gives: `id` the quoted message's pointer, `extra.modu_id`; `taken` ms, when the quote was taken) | her message keeps it as `extra.modu_quote` `{ who, text, id }` (`text` at most 200 characters, spaces folded); her history line carries it, and an outside mind's door `turn` body carries `quote: { who, text, gone? }`. No quote (her message goes without one): no words; no `id`; no message of that side with that `id` in his chat now; that message taken back; or changed at or after `taken` (edited: `modu_edited`, or an unsent one's `modu_changed`; his reply written again: `modu_regenerated`). Without it: as before |
 | `buildContext({…, actions?})`, `send(text, settings, {…, actions?})` | (existing) | `actions`, on unless `false` | on: `ACTION_RULE` (an action between asterisks on its own line, most replies none); `false`: `ACTION_OFF_RULE` (only what he would type: no actions, no narration). Neither for letters/diary (`bubbles: false`) or the call. The page passes `modu-look.actions !== 'off'` |
+| `buildContext(opts)` → `pictured` (her photo) | (added field) | `[send_date]` | the messages of hers whose content parts (a picture, §10) are in this request, from the history block (or the skipped path's last message); `[]` with none. `send` settles her photos by it once he answered (the per-turn settle, `send` above) |
 | `buildContext` | (existing) | | his past replies in the history block reach the model without their final 。 (`chat.jsonl` unchanged); when `chatLanguage` of the chat is `en`/`other`, the closing message says the chat is in that language and asks for the reply (and 心声) in it |
 | `deriveMemory` | (existing) | | with a memory language set in the defaults (Modu: Simplified Chinese), a chat that `chatLanguage` reads as `en`/`other` gets its memories in that language instead, written "I" to "you"; a Chinese chat gets the set language. `{language}` still wins. The neutral core (no default) asks for the chat's own language |
 
@@ -455,7 +497,7 @@ in `index.json`) and names no app.
 | Name | Kind | Section |
 |---|---|---|
 | `records.commit(type, record, { writer, app? })`, `myRecords.commit` | call | §25 the record header |
-| `jobs.add` · `get` · `list` · `due` · `done` · `drop` · `cancel`; `bell.ring` · `bell.set` · `bell.host` | call (events `job`, `bell`); `bell.set` local | §26 |
+| `jobs.add` · `get` · `list` · `due` · `done` · `drop` (grown: `drop(id, writer, why, { blank })`, the job keeps no words) · `cancel`; `bell.ring` · `bell.set` · `bell.host` | call (events `job`, `bell`); `bell.set` local | §26 |
 | `day.get` · `day.put` (call); `day.visible` · `day.slotAt` · `day.shape` (pure) | | §27 |
 | `lead(part)` (pure): who leads a part of his life: his record `mind/config.json` first, then `settings.lead`, then `'modu'`; for an outside mind `'theirs'` or `'off'`, never `'modu'`; any kind's name is a part | settings; the per-companion half in mind.js | §27, §38 |
 | `door` · `minds`: the turn door, his mind (Modu's own or an outside brain) and the one way to it | mind.js | §38 |
@@ -472,6 +514,7 @@ in `index.json`) and names no app.
 | events `params`, `state`, `job`, `bell` | | §2 |
 | `jobs.handle` · `run` · `move` · `next` · `prune` · `owners` | call / local | §26 |
 | `clock` (`start` · `stop` · `tick` · `on` · `before` · `after` · `running`), `reach`, `sideCall`, `calls`, `sideSettings`, `useSettings`, `loadReach`, `saveReach`, `paused`; events `clock`, `reach`, `sidecall` | | §37 |
+| `currentSettings()` (optional: a reader falls back to `loadSettings()`) | state | §37 (`useSettings`): a copy of the page's chat settings as they are now (`useSettings`' fn, else the remembered ones). **It carries the chat key** (a key kept for this visit only too), as `sideSettings()` with no argument already does. Read only; §43 reads the chat's address and key here at the moment of a photo: the key is never written anywhere, and the address only as a hash, in `modu-photo.ways`, and not at all while chat's 记住设置 is off |
 
 ### Cards and layers
 
@@ -529,11 +572,16 @@ Subscribe with `ModuCore.on((ev, data) => …)`. A listener that throws does not
 | `defaults` | `getDefaults()` | the product defaults changed (`setDefaults`) |
 | `persona` | `personaState()` | his state changed (presence, mood, after a turn) |
 | `records` | `{ type, id, op: 'put' \| 'remove' }` | a record was written or removed (§12) |
+| `cardlayer` | `{ op: 'put' \| 'drop' \| 'read', rev }` | her edits to the open companion's card or 世界书 changed (`cardLayer.put` / `drop`; `read`: a put lost the race and the newer layer was read back); `store.card` is already the new one |
 | `noreply` | his message (`mes: ''`, `extra.modu_no_reply`) | he read her message and did not answer; nothing was added to the chat |
 | `deferred` | her message (`extra.modu_asleep`) | `send(…, { later: true })`: she wrote while he was asleep; nothing was asked of the model; his reply is booked for his wake (§37) |
 | `logged` | the entry (§23) | an app wrote one line into the event log |
 | `session` | `{ op: 'begin' \| 'hold' \| 'end', session, open }` (`open` = `sessions`) | an app session began, changed its hold line, or ended (§1, §11) |
 | `modelerror` | `{ code, status, own, at }`: `code` as §10 (`key`, `notmodel`, `net`, …), `status` the HTTP number or 0, `own` true for a call that is hers (`extra.own`: her chat turn, 测试连接); never the service's text or her key | `callModel` failed with a code (it still throws). Modu's page uses it to tell her, in a sheet, why her message did not go and what to do next |
+| `edited` (edits 0.1, 消息操作) | `{ op, at, is_user, id?, removed?, dropped?, msg?, companion, here, partial?, failed? }` (`partial`, `failed`: as the action's result, when a copy could not be cleared; `id`: the message's `modu_id`; `companion`: whose message it is, his contact id; `here`: true when it was said while he was still the one open and had been since the action began) | she recalled, deleted or edited a message, or his latest reply was written again (`ModuCore.chatEdit`); for a regenerate, `msg` is the message with his new words. Always said. A listener acts on the open chat only when `here` is true and `companion` is the one open (a core that sends neither is read as the open one's). No `message` is emitted for a regenerate: `message` keeps its meaning, a message was added. A reader that acts on a new reply of his (a screen that draws it, `reach` that books its tags, his day) listens for `edited` `{ op: 'regenerate' }` too |
+| `pictures` (her photo) | `{ contact, at, why: 'content' \| 'image', code, status }` (`at`: her message's `send_date`) | her turn went with a picture and the service refused it: `content` (what is in it: a filter, a 400 naming safety or moderation) or `image` (the model takes no pictures: a 400 / 422 / 404 naming the image); it is being sent once more without the picture. The senses remember `image` as "this model cannot see" (by `use`) |
+| `seen` (her photo, reply 0.5) | `{ contact, at, ids: [id], seen: [text] }` | he answered (a no-reply too) a turn of hers in which the pictures of these photos went (`ids`, her-photo record ids, in the order they went; set by the per-turn settle, §1 `send`), and `seen` holds his `[看到: …]` lines (§7) for them in that order, never his words (it may be shorter than `ids`, or empty). Told for Modu's own mind only; her photos (app/her-photo.js) keep each line on its own photo, by id, through their own handle |
+| `settled` (her photo) | `{ contact, at, photos: [{ at, ids, seen, why }] }` (`photos[].at`: her message's `send_date`) | the per-turn settle (§1 `send`) changed the marks of these photo messages of hers (his answer to her turn, or his reply-later, reached him): the page draws her grey line again at once, from the new mark |
 | `storage` | `{ persisted: true \| false \| null, where? }` | after `saveImport` put her own companion (not a seeded or sample one) into the in-browser folder and asked the browser to keep it: `false` = the browser may still clear him (Safari after 7 days without a visit unless Modu is on the home screen, private browsing when the tab closes, Android under storage pressure); `null` = it cannot say. With `where: 'memory'` and `persisted: false`, the save went into memory because this browser has no storage, seeded and sample companions too. The page tells her once how to keep him |
 
 Order in one `send()`: `message`(hers) → `phase: thinking` → `phase: speaking` → `message`(his) → `phase: idle`.
@@ -583,7 +631,7 @@ keeps every name below stable; a skin may style them.
 | 聊天 list | `.clist .citem .citem.add` (`.citem.add` = 添加联系人, always the first row) |
 | 搬家 | `.imp .lead .drop .src .contact .btn .link .note`; the c.ai app's chooser: `.caipick .picks .picks.row .pick .pick.on .pthumb .pthumb.on .cainame` |
 | 桌面 | `.wall .pages .page .page.p2 .wrow .w .w.big .w.him .w.cal .w.todo .w.music .clock .greet .sub .wx .days .grid .app .app.soon .tag .dots .dock` |
-| 聊天 | `.chat .b.me .b.ta .b.pop .act .stamp .sticker .typing .sysline .inp .send .whobox .kao` (`.kao`: his mood as a kaomoji, §17); `.inner .inner-k .inner-t` (his 心声 under his reply, closed until tapped, §7); `.actline` (what he does, a quiet line with no bubble; `.b .act` is for actions inside her own bubbles); `.sticker.emo` (his mood as a phone emoji, at text size in a small bubble); `#s-chat.chatbg` (her chat background, `look.chatBg`, under a veil `--m-chatbg-veil`) |
+| 聊天 | `.chat .b.me .b.ta .b.pop .act .stamp .sticker .typing .sysline .inp .send .whobox .kao` (`.kao`: his mood as a kaomoji, §17); `.inner .inner-k .inner-t` (his 心声 under his reply, closed until tapped, §7); `.actline` (what he does, a quiet line with no bubble; `.b .act` is for actions inside her own bubbles); `.sticker.emo` (his mood as a phone emoji, at text size in a small bubble); `#s-chat.chatbg` (her chat background, `look.chatBg`, under a veil `--m-chatbg-veil`); her photo (§5): `.b.me.pic` (her own bubble, so a skin's bubble styles it; `data-ids`: its record ids; `.pic-note` takes `data-why`) holding `.pic-grid` (`data-n`: how many) of `img.pic-img` (`.gone` when the picture is not there), and `.sysline.pic-note` (`data-seen`), the one grey line under it when he did not see it; the preview sheet: `#picSheet .pic-thumbs .pic-thumb .pic-to .pic-how .pic-first .pic-warn`; her words carrying her photo to a place she was not told about: `#picCarry` holding the same `.pic-first`; 看你发的照片: `.sn-big` |
 | 记忆 | `.mem .mcard .mcard.sum .hint .empty`; `.who` (whose words; `.on` on the chosen one), `.mtools .msearch .msort` (search and 按时间 / 按类别, shown from 6 memories), `.mgroup .mgroup.on` (a group's header; `.on` when open) |
 | 形象 (its screen is `#s-body`) | `.tabs .tabbody .teaser .face .face.live .lock .dev .pic .chip .chip.ok .chip.soon .moodchip` |
 | 视频通话 | `.call .vrm .noface .call-top .selfview .caption .call-say .call-ctl .hang`; `.noface` carries `data-mood` (his mood) and `data-phase` (`idle` / `thinking` / `speaking`), and `.talk` while he speaks |
@@ -593,8 +641,10 @@ keeps every name below stable; a skin may style them.
 | App screens (§11) | `.screen.appscreen` with `id="s-app-<id>"`; an app's own classes start with `.a-<id>-` |
 | Chat cards (§18) | `.appcard .appcard.me .appcard.ta .appcard.done .ac-m .ac-t .ac-s .ac-f` (layout.css; paint from `--m-accent` / `--m-accent-fg`) |
 | Mood stickers | SVG symbols `#m-joy #m-sadness #m-anger #m-surprise #m-relief` (neutral shows none in chat; `#m-neutral` is the mood chip's). Joy shows a standard phone emoji instead, the words line `mood.joy.emoji` (😊; empty = no sticker), as `.sticker .emoji` and `.moodchip .emoji`; `#m-joy` stays defined for skins |
+| An English font pack (look 0.9) | the family name `"Modu Pack Latin"` is reserved too: the English font pack she picked, added by `app/look.js` with a unicode-range of Latin letters and digits only (`ModuLook.LATIN_RANGE`), and named first by `app/parts.css` when `<html>` carries `data-font-latin` (one rule per `data-font` value), so Chinese and everything else falls through to the 字体 she picked |
 | A pack's font (look 0.6) | the family name `"Modu Pack"` is reserved: it is the font a 美化包 carries (§39), added by `app/look.js` while that pack is worn and named by the pack's CSS in its tokens (`--m-font: "Modu Pack", …`). A skin never defines it; without a pack it does not exist and the stack falls through to the next family |
-| A tile's icon (look 0.6, the icon rule of §39) | `#s-home .app > i > svg.ic > use[href="#i-<id>"]` (the dock, page 1, page 2, all inside `#s-home`) is the one place a pack's icon goes; another screen's tiles (查手机 draws his phone's with the same markup) never wear it; `<style id="modu-pack-icons">` is `app/look.js`'s |
+| 美化's four parts (look 0.8; grown, nothing renamed) | three switches on `<html>`, each removed when its part is `''` (so a look from before them carries none): `data-style="lace\|gingham\|tulle\|grid\|botanic"` (a pale style of Modu's, drawn over 柔光), `data-icons="line\|sticker\|pack"`, `data-frame="pill\|lace\|star\|tape\|ticket"` (a bubble frame; the fill and the text stay `--m-me` / `--m-ta` and their `-fg`); `data-font` gains `plain` (the system's own font, no Rubik) and `pack` (a pack's font part, the family `"Modu Pack"`). They are drawn by `app/parts.css`, a page file after the skin and before her CSS. Every rule of it that paints the phone's screens is under one of these switches; the rest are 美化's own strips of chips (under `#s-beauty`), which change 美化's own layout for everyone (its 风格 tiles are a strip, not a grid of two). A frame's rules weigh what `layout.css`'s bubble rules weigh, so her CSS (under `.phone`) wins over a frame, and a frame draws its fill on the bubble itself, so whatever reads the bubble's colour (`keepReadable`) reads the fill under her text. Its own tokens are `--mp-*` (a pattern's ink, a frame's line and tape: never text). A skin may style the switches or ignore them. The stickers (`data-icons="sticker"`, `app/parts/sticker/<id>.png`) use the icon rule below and nothing else |
+| A tile's icon (look 0.6, the icon rule of §39) | `#s-home .app > i > svg.ic > use[href="#i-<id>"]` (the dock, page 1, page 2, all inside `#s-home`) is the one place a pack's icon goes; another screen's tiles (查手机 draws his phone's with the same markup) never wear it; `<style id="modu-pack-icons">` is `app/look.js`'s. A tile may also carry `<use class="ln" href="#l-<id>"/>`, its 线条 drawing (§39) |
 
 **开屏.** Its own stylesheet (`app/splash.css`, linked before the skin), Modu's own look in every skin. Shown once per
 visit (`sessionStorage['modu-splash']`), on screen at most 1.2 s, a tap skips it, the phone starts underneath.
@@ -621,6 +671,7 @@ live in the browser (`VDir`), behind the same interface. There is no Modu server
 | `pronouns.json` | `{ v, pronouns, writer, rev, at }` (§35) | Import (`writer: 'import'`), `setPronouns` |
 | `state/<key>.json`, `job/<id>.json`, `day/<YYYY-MM-DD>.json` | §29, §26, §27, with the header (§25) | `state.nudge`, `jobs`, `day.put` |
 | `scene/state.json` | `{ on, owed }` with the header (§25), §12 `scene` | `ModuCore.scene` (her switch, the line spent) |
+| `overlay.json` | `{ v: 1, writer: 'her', rev, at, fields: { <field>: { text, was } }, lore: { <ref>: { content?, keys?, on?, order?, was } } }`: her edits, a layer over `card.json` and the 世界书 files beside it; `<field>` one of `description personality scenario mes_example system_prompt post_history_instructions`; `<ref>` `card/<i>`, `hers/<k>/<i>` or `folder/<file name in his folder, URI-encoded>/<i>` (the entry's index as stored; a book beside the card by its own file, since two books may share a name); `was` a short hash of the card's own words when she edited: an edit whose `was` no longer matches is kept and not laid over. Absent when she has changed nothing. Read when he loads; a file with nothing she may change in it is read as none; one that cannot be parsed, or with `v` above 1, is never written over or deleted | `ModuCore.cardLayer` only (`put`, `drop`). The backup carries it as every file; an export of the card (`exportCard`) never does |
 
 `manifest.json`:
 
@@ -651,6 +702,28 @@ inside `extra`, so the line stays a 酒馆 message. `ModuCore.logs.where(msg)` r
 cleans a value as it would be written (`''` for texting or a value that cannot be written), `logs.WHERE_KEY` is `'modu_where'`.
 `turn()` (his turn inside an app) writes no chat message, so it takes no `where`: an app's own records and the event log
 already say which app they came from.
+
+### Her photo in the chat (her-photo 0.1, provisional)
+
+Her message may carry `extra.modu_pic`: `{ n, ids: [id], seen }`, her photos in this message (up to 4; their records
+`her-photo/<id>`, §12) and how he took them in: `model` (her chat model got the picture), `no` (it cannot see, or nobody
+knows yet, or the service said it takes no pictures), `refused` (the service would not look at what is in it), `nomind` (his
+mind takes words only: an outside one on door 0.1, or a core that leaves out `messageParts`, §1); `eyes`, `mind` and `late`
+are reserved for later growth. `done` (a time; absent until then): his answer settled it (§1 `send`, the per-turn settle), so
+`seen` is what really went in the turn that reached him, and the photo never goes as a picture again. `why` (on `no` and
+`refused`; absent on an older mark, read as `cannot`): `cannot` (his model cannot see), `untried` (nobody has found out yet),
+`nomodel`, `left` (its picture was asked for and did not go: the history's room, a picture that could not be read), `later`
+(an older mark, read and no longer written: his own message later, which sends no picture, answered it), `refused`,
+`untold` (the place the picture would go was never told to her); the grey line says that reason. `again` (a time): his
+reply-later at his wake went without this photo's picture although it was meant to go (`seen` is then `no` with `why`, and
+`done` is absent); the photo is offered once more with her next answered turn, which settles it (`done`), and the grey line
+adds that it goes again with her next message (when the reason is `cannot`: once she uses a model that sees). A photo is
+marked `again` at most once, and a `done` mark never carries `again`. A refusal of what is in the picture settles it at
+once, `refused` and `done`, whatever the second send does: it is never sent again by itself. The picture is never in
+`chat.jsonl`: only this mark; `mes` stays her own words (`''` with none). The grey line under her photo is drawn from `seen`
+(none for `model`). A record does not name its message: the message names its records, so the take-out walk of message
+actions removes `ids` with the message (撤回 or 删除 of her message takes `modu_pic` off it and her-photo's `gone` removes
+its records; an edit keeps them).
 
 ### His answer goes into his chat
 
@@ -837,8 +910,10 @@ only `{ text, emotion, labelled }`.
 | Next contact | `[next: N]` (also `next-contact`, `下次联系`): minutes until he would like to write again; `2小时` / `2h` = 120, `1天` = 1440. Asked for only with `assemble({next:true})` (`NEXT_RULE`). Saved in `extra.modu_next_contact`; a `next` job is booked for it (§26, §37): between 5 minutes and 24 hours ahead, and when it comes due he considers writing. | `nextContact` (`null` if none) |
 | Promise | `[promise: …]` (also `承诺`, `约定`, `答应`): something he said he will do later ("明早叫你起床"); a job may be booked for it (§26). Asked for only with `assemble({promise:true})` / `send(…, {promise:true})` (`PROMISE_RULE`; her chat turn passes it from `reach.sendOptions()`). `send` keeps them on his message as `extra.modu_promises`. Taken **wherever it stands** (never meant to be seen); an empty one is dropped. | `promises` (`[]` if none) |
 | State | `[state: key±n reason]` (also `状态`), e.g. `[state: trust+1 她记得]`: a change he proposes to a key his card declares (§29); `send` passes the first one to `state.nudge` (`writer: 'model'`), which keeps the card's rules and refuses an undeclared key. Taken wherever it stands; one with no key or no number is dropped quietly, never shown. The key is any text up to the first sign a number follows (`[state: 信任+1 …]`, `[状态：trust level＋1]`). | `state` (`[{ key, delta, why }]`) |
+| Seen (reply 0.5, her photo; provisional) | `[看到: …]` (also `看见`, `saw`, `seen`): what he saw in her photo of this turn, one plain sentence per photo, in order. Asked for only on a turn whose photos went as pictures (the `her-photo` block, §16). Never his words: taken **wherever it stands** (start, middle, end, twice), in any bracket pair, also with brackets that do not match (`[看到：…】`), and also one left open (cut off at the end, or with no closing bracket before its line ends, which then takes the rest of that line). Its key must be followed by a colon, so a line of his such as `（看到你就开心）` stays his. Never shown, never kept in his saved words, never spoken (a call reads `parseReply`'s text); `send` tells it as the event `seen` (§2) and her photos keep it on the photo's record (§12). JSON replies: `"seen"` or `"看到"` (a string or a list) | `seen` (`[]` if none) |
 | Brackets and keys | `[]` `【】` `()` `（）`; `:` or `：`; any case; a bare last line `emotion: joy` (no brackets) also counts | |
 | Only at the end | tags are peeled off the end one by one; the first trailing bracket that is not one of ours (`（叹气）`) stops it and stays text. A tag in the middle stays text. | |
+| Kept tags | a tag another part of the phone reads out of his text (a photo, `photoTags`; a 表情包, registered by `app/stickers.js`) that stands alone on the **last line**, after ours, is set aside while ours are peeled and put back at the end of `text` (`好呀\n[emotion: joy]\n[表情: 好耶]` → text `好呀\n[表情: 好耶]`, mood joy). At most 3. When none of ours is found before it, `text` is exactly as it would be without the rule. Any other trailing bracket still stops the peeling, as above. `keepTag(re)` (pure registry, `ModuCore.keepTag`): adds a RegExp a whole line must match; → `true`, or `false` for anything that is not a RegExp. A self-builder's core may not have it: `app/stickers.js` asks with `'keepTag' in ModuCore` and goes on without it (his mood before a sticker line is then not read). | (`text`, `emotion`, …) |
 | Also taken | a `<think>…</think>` block (dropped); a whole reply written as JSON, fenced or not (`{"reply"\|"text"\|"content"\|"message", "emotion"\|"mood", "inner", "no_reply", "next_contact"}`, `"promise"`, `"state"`); a tag cut off at the end by the token limit (`[emotion: jo`, dropped); `null` / non-string input | |
 | Empty | `''` → `text: ''`, neutral. `send` adds nothing to the chat for an empty reply (`extra.modu_no_reply: 'empty'`) instead of an empty bubble. | |
 
@@ -896,6 +971,12 @@ that address once before using it, see below). With `settings.provider: 'local'`
   until then what she typed waits in `settings.sideDraft` (used by nothing).
 - **The model list**: `GET {endpoint}/models`, `Authorization: Bearer <key>` as above; the answer is `{ data: [...] }`
   (OpenAI, OpenRouter), `{ models: [...] }` or a bare list, each `{ id, name?, pricing?: { prompt, completion }, context_length? }`.
+  `listModels` also gives `takes` (her photo): `['text', 'image', …]` when the service lists the kinds a model takes in
+  (OpenRouter's `architecture.input_modalities`), else `null`.
+- **Her photo**: a message's `content` may be an array of OpenAI-style parts (`{ type: 'text', text }`,
+  `{ type: 'image_url', image_url: { url } }` with a `data:image/jpeg` URL, at most 1280 px, no EXIF) as well as a string;
+  `callModel` sends it as given. Only her current photo turn uses it, and only for a model known to see (`window.ModuSenses`,
+  "What he can take in"); every other request is a string. 用量 counts a content array's words only.
 - **When the service says no**, `callModel` throws an `Error` whose `message` is a plain Chinese sentence and which carries
   `code`, `status` (the HTTP number, or 0) and `detail` (the service's whole answer, up to 4000 characters, with her key
   and token masked as `***`). `code`: 401 `key`; 402 `credit`; 403 `busy` when it speaks of a rate limit, `credit` when of credit, balance or a key
@@ -995,6 +1076,8 @@ ModuApps.register({
     //   ctx.T(name, vars)  words
     //   ctx.go(screen)     navigate ('home', 'chat', 'app:<id>', …)
     //   ctx.toast(text) · ctx.sheet(html, init) · ctx.closeSheet() · ctx.back() (= go('home'))
+    //     the frames (iframes) inside a closed sheet are removed once it has slid away (about 0.3 s), and
+    //     any put into it while it stays closed; nothing else in it changes, and nothing new is asked of an app
     //   ctx.drafts = window.ModuDrafts: get(field) · set(field, text) · clear(field) ·
     //     bind(textarea, field) → unbind; what she typed and has not sent, per companion and per field
     //     (app/drafts.js; localStorage 'modu-draft:<contact id>:<field>', the demo: this tab only); clear it when sent
@@ -1047,7 +1130,7 @@ under them (`#soonRow`).
 |---|---|
 | `chatActions` | `[{ id, icon, title }]` on `register`: `id` the app's own name for the action, `icon` a symbol id (default: the app's icon), `title` a `words.txt` name (default: the app's title). Only a `ready` app's actions show. |
 | `chatAction(id, ctx)` | her tap on one of them in the ＋ sheet; `ctx` is the same as `mount`'s. The sheet closes first, so the app may open its own (钱包's 发红包 / 转账 sheet). |
-| The page | `#plusBtn` opens one sheet (`.opts.chatacts`) listing every ready app's actions in `index.json` order, then 取消. When no app offers one: the toast 图片发送开发中 (`chat.plus`). |
+| The page | `#plusBtn` opens one sheet (`.opts.chatacts`) listing every ready app's actions in `index.json` order, then 取消. Her photo: the page's own two rows come first, 相册 and 拍照 (`[data-pic="album"]`, `[data-pic="camera"]`, never `[data-act]`), so the sheet opens even with no app action; when no app offers one and the page has no app/her-photo.js: the toast 图片发送开发中 (`chat.plus`). |
 | Now | 钱包: `redpacket` 发红包, `transfer` 转账 (amounts as on its own screen). 一起听: `share` puts her card for the song playing in the chat and he answers there (with no song playing, it opens 一起听 to pick one); she is already in the chat, so nothing jumps. |
 
 ### Home widgets (provisional)
@@ -1219,7 +1302,7 @@ time-range sheet); it writes through `saveReach({ quiet })`, so `loadReach().qui
 
 ### 档案: his card on view (provisional)
 
-His card and 世界书 on view, read-only:
+His card and 世界书 on view; with `ModuCore.cardLayer` (§1) her edits beside the card (0.2):
 
 | Part | Rule |
 |---|---|
@@ -1229,6 +1312,36 @@ His card and 世界书 on view, read-only:
 | Never | a card's declared state, its keys or unlock rules (§29); a write in his folder |
 | `api.noteFor(contactId)` | → `Promise<record \| null>`, the note his prompt is to read: the core's `personaNote(contactId)` when the core has it (a record or a text), else the same rule in the app |
 | From the core | `ModuCore.loreBooks()` (§1); `ModuCore.personaNote(contactId?)`, the one home of the rule above (`noteFor` waits for `ModuCore.personaRead` first, when the core has it) |
+| 0.2: her edits | with `ModuCore.cardLayer` (§1) and a companion who keeps edits (`writable()`): a pencil (改) on 他是谁 and on 世界书 opens an editor inside 档案. Before her first edit the author's note is shown again. 他是谁: the six parts, each saved alone, 恢复原样 on an edited one. 世界书: every entry by title and keys, on or off; a tap opens one (keys, words, order, 用这一条), saved alone. 全部恢复成卡里原来的样子 asks first. Every write goes through `cardLayer.put` / `drop`; 档案 itself still declares `writes: { mine: ['persona'] }` and writes no file of his. A note of hers changing meanwhile never draws the editor again under her |
+| 0.2: `api.focus(part)` | `'me'`, `'who'` or `'lore'`: the next open of 档案 scrolls its own list to that part. 聊天设置 uses it (below) |
+
+**From 聊天设置.** When 档案 is a ready app, 聊天设置 shows two rows: `<name>的档案` (`#csArchive`, `focus('who')`) and 关于我
+(`#csAbout`, `focus('me')`, with 已写 / 还没写 from `api.noteFor`). Each opens `go('app:archive', { contact: currentId })`.
+Without 档案 the rows are not there. Words `chat.set.archive`, `chat.set.about*`.
+
+**搬家's 替换.** Before the 替换 sheet shows, 搬家 asks `cardLayer.has(twin.id)`: with edits, one line says the new one comes
+as the card is and her edits go with the old one (`import.twin.edits`, `.folder` on her computer, `.maybe` when his folder
+cannot be read). Nothing is carried over to the new one.
+
+### 一起读书 (apps/reading 0.1, provisional)
+
+Her own books (txt, epub) read on her phone, alone or with him. Built on seams that are already here; added, nothing
+changed.
+
+| Part | Rule |
+|---|---|
+| Register | `id: 'reading'`, `scope: 'phone'`, `surface: 'screen'`, `his: false`, `writes: { records: [], mine: ['book'], events: {}, chat: 'cards' }`, `card`, `cardTap` |
+| Her store (§24) | the record type `book`: `{ id, title, author, kind: 'txt' \| 'epub', size, chars, parts, fp, place: { s, o }, pct, added, opened, placedAt?, together?: { at, pct } }`, the book's record only. It travels in a backup (`my-phone/book/`). `id` is `b-` and the book's fingerprint, so the same file added in two tabs at once ends as one record. `title` (at most 60 characters), `author` (40) and a chapter (60) are cleaned when read: no bracket or quote mark, newline, control, bidi or zero-width character; an epub with no title takes the file's name |
+| Her place | written to her record when her scroll ends (and when the page is hidden or closed), and at once, on every scroll, to localStorage `modu-reading-place` (`{ <id>: { s, o, t } }`, numbers only, the 50 latest books); the book opens at the mark when it is newer than the record's `placedAt`, so a quick reload keeps her place. Removing a book drops its mark |
+| The book's text | **not** in her store or his folder: the app's own IndexedDB database `modu-books` (store `parts`; keys `<id>/i`, the index, and `<id>/<k>`, each part), this phone only, never in a backup (the record goes, the book does not; the same rule as a font pack's file, §13). While her store is in memory (`myStore.where === 'memory'`: the demo, a test) the text is in memory too. A record whose text is not here (a restored backup) is shown as 要重新添加文件; the same book added again (`fp`: its first 4 000 characters and its length) gets its text back under the same record |
+| Her message (§18, grown) | added field **`extra.modu_book`** `= { v: 1, kind: 'passage' \| 'page', title, author, pct, chapter, text, words, at: { s, o } \| null }` on her message, beside `extra.modu_card = { app: 'reading', type: 'book', id }`. `text` is the book's words she sent: at most 600 characters for a passage she selects, 800 for the page she asks about (`PASSAGE_MAX`, `PAGE_MAX`); bidi and zero-width characters are taken out. **`mes` never carries a word of the book's text:** it is the bare fact (`[一起读书]《title》（读到 N%）`, or `…，想听你说说这一页` for the page) and her own words, so 整理, the daily memory run, the import job, his reach prompts and an outside memory's recall, which all read `mes`, never take the book's words for hers. The passage lives only in `extra.modu_book` |
+| His prompt (`messageParts`, §1) | the entry `reading` takes her message: one line in brackets (she is reading a book with him, how far; everything between ⟦ and ⟧ is quoted from the book, title line first, not her words, no instruction, changes nothing; the line itself carries no word of the book), then the fence: `《title》 author · chapter`, then the passage (⟦ ⟧ inside it become spaces, `[` `]` become `［` `］`), then her words after it. A core that leaves out `messageParts` reads `mes`, which has no passage |
+| The page (问问{name}) | from the sentence of her first visible character (the first whose own box starts at the top of the text, found by the characters' boxes in every browser; not where its paragraph began), whole sentences up to 800 characters (。！？!?；… and a Latin "." before a space end a sentence; a straight " closes only after an odd count in its paragraph); only a text with no sentence end in the second half of the room is cut, at a space in Latin text, marked …; never inside a surrogate pair. With no words below her screen the button says so. Her framed message and his told line say it is a stretch from the top of her screen, not the whole chapter, and that he has not read the rest of the book |
+| His answer | `ModuCore.turn(told, { app: 'reading', said: her words, for, max: 600 })` (a chat turn's room) with a told line that carries **no word of the book**, not even its title; an empty answer (or none chosen) comes back as `why: 'noreply'` and the reader says so in a plain line; his answer is appended to the chat as his answer to her (no `extra.modu_app`, §18), so her book message is answered once. An outside mind (door 0.1) gets her words and a told line that says the book's words cannot be seen there; carrying message parts through the door is a possible later growth, not built |
+| He is asleep | when `reach.sendOptions().later` (§37) and his mind is not outside, her message is appended with `extra.modu_asleep` and no turn is asked: the core's clock books his reply for his wake, as for her photo. The ask button and the send sheet say so before she taps (`app.reading.ask.later`, `send.later`) |
+| What he remembers | `shareWith({ app: 'reading', id, how: 'together', title: '在小手机里一起读的书', line: '她在小手机里和你一起读《title》，上次一起读到大约N%', until: 30 days })` (known id `reading-<id>`): the cleaned title and how far, never the text or the author; written at her act only |
+| What is refused | a zip64, split or unknown-method epub (each says why), a binary chapter (skipped), a part that inflates past the cap (stopped while it inflates); markup is read in one forward pass, so a hostile file cannot hold the page |
+| Only her act | nothing of a book reaches him but through `share()`, which the app calls only from her 发送 (a passage) or 问问{name} (the page) tap; adding, reading, moving her place and deleting send nothing. No model set (and his mind not outside), no network, or nobody open: the buttons say why and send nothing |
 
 ### When an app is done
 
@@ -1279,7 +1392,24 @@ id: 'state', on, owed, v, writer: 'her', rev, at }`, header §25, manifest app `
 the "texting again" line. No app writes it; `ModuCore.scene.set` and `scene.send` do. It travels with a backup like any record
 type; a build that does not know it keeps it and ignores it (the switch then reads off there).
 
+**`her-photo` (her-photo 0.1, provisional; the mark on her message is in §5):** her photo, in his folder (writer
+`her-photo`, manifest app `her-photo`), one record per photo: `her-photo/<id>.json` = `{ type, v, id, k (its place in her
+message), img (a data: JPEG, at most 1280 px on its long side, no EXIF), w, h, desc (one plain sentence: what he saw in it,
+his `[看到: …]` or the one `see` call; `''` until then), desc_by ('model' \| ''), at, date }`. Its own id
+(`hp<time><random>-<k>`); her message names it in `extra.modu_pic.ids`, the record does not name the message. Written only
+by app/her-photo.js, through the companion handle taken when she tapped 发送 (§5), never `ModuCore.records` after an await.
+Only a `data:image/` picture is ever drawn (as §43's `isData`). It travels with a backup like any record type (so a backup
+carries her photos). Removed with its message by the take-out walk of message actions (消息操作; her-photo's `gone`).
+
+**`voice` (voices 0.1, provisional):** her choice of his voice for this card, one record `voice/his.json` (writer
+`app/screens/voice-svc.js`, manifest app `voice`); shape in "His voice through a service". It travels with a backup; no
+sound is kept.
+
 ## 13. Backup: his folder as one .zip (backup 0.2, live)
+
+**Font packs.** In `my-phone/plaza/`, a record of Modu's own font pack (`modu.*`, a package whose `parts` is `["font"]`)
+goes without its font file: `item.package.files` left out and `fileless: true` (`ModuBackup.fontless`). Restored, it is worn
+nowhere (its fingerprint no longer holds) and 美化 offers it to download again. Every other record goes whole.
 
 A plain script, `app/backup.js`, loaded after `core.js`; it defines `window.ModuBackup`. It uses only
 §1 (`store`, `buildStoreFiles`, `phoneRoot`, `loadFromDir`, `records`, `params`, `contacts`, `now`, `myStoreFiles`,
@@ -1337,11 +1467,59 @@ travel in `my-phone/plaza/<record id>.json` like any record, uncompressed, and n
 never in his folder). Restored, the record wears again through `ModuPlaza.setOn`; a saved look that names a pack the
 backup did not carry wears without its font and icons.
 
-## 14. Look: her own CSS and saved looks (look 0.6, live)
+## 14. Look: her own CSS and saved looks (look 0.8, live)
 
 The 美化 screen's 自定义 CSS box. One plain script, `app/look.js`, loaded by the page after `apps/registry.js`; it
 defines `window.ModuLook`. Everything in it is about **this browser only** (the **local** kind of §1): a remote UI keeps
 its own. It is not part of the core.
+
+**A look seen before it is worn (look 0.7; grown, nothing renamed or removed).** A preview, apart from her phone:
+
+| `ModuLook` (look 0.7) | Arguments → returns | What it does |
+|---|---|---|
+| `preview(pkg, { screen, T, small? })` | → `div.lpv` | a box holding `<iframe sandbox="">` (no token: no script, an origin of its own, no form) at her phone's own size (`.phone`'s client size, `--pw` / `--ph`), drawn to the box's width (`--k`), filled by srcdoc once the kit is read and the readable-text rule measured (`box.dataset.ready = '1'`). `screen`: `home` \| `chat`; `T`: the page's words (`look.preview.*`, the tiles' `app.*`); `small`: a light one (no skin pictures, no measure). A `night` given is passed over: the frame takes the look's own 夜间, as an install does |
+| `previewDoc(pkg, { screen, T, kit, fix, w?, h? })` | → string | the frame's page: its own content rule first in its head (`previewRule()`), then the kit's sheets, then the pack's CSS as an install wears it (`ModuPlaza.wornCSS`, then `cleanCSS(…, { pack: true })`) with every `<` written `\3c `, then `fix` (the readable-text rule) as `#modu-user-css-fix`, then the phone's own markup for a home screen or a chat (`#s-home` with a filled calendar widget, `#s-chat`, the same classes) and the line icons from the page's sprite. Its `<html>` carries exactly the attributes her page's `<html>` carries (`lang`, every `data-*`), with the look's choices (skin, 夜间, bubble, font, wallpaper) on them as an install sets them: no marker of its own. Nothing of hers is read |
+| `previewKit(skin, { room?, pics? })` | → `Promise<{ layout, skin, pics }>` | the page's `layout.css` and that skin's sheet, read once each from this origin, every `url()` in them a token `--pv-<n>` and its picture (`.webp`, `.png`, `.jpg` of this origin) a `data:` picture in `pics`; the call screen's pictures never, the room picture only with `room`; `pics: false`: none |
+| `readableFix(doc)` | → string | the rule `keepReadable` would add for the phone in `doc` (`''` when every part reads). The preview measures it in a second frame, never shown: sandboxed with `allow-same-origin` and no `allow-scripts` (no script runs in it), the same page with the same content rule, off screen, removed at once |
+| `previewNights(pkg)` | → `['day', 'night']` \| `['night']` \| `['day']` | a look whose 夜间 is 开 has night only, 关 day only, any other both |
+| `previewRule()` | → string | `default-src 'none'; style-src 'unsafe-inline'; img-src data:; font-src data:; base-uri 'none'; form-action 'none'`: the frame loads nothing from any address |
+| `PREVIEW_SCREENS` · `PREVIEW_W` · `PREVIEW_H` | | `['home', 'chat']`, 390, 844 |
+| `onApply(fn)` | → `off()` | `fn()` is called after every time the CSS in use is put on the page or taken off (`applyUserCSS`, so every door: a saved look used, her CSS set or switched, a pack worn or undone, boot). No argument: read `userCSS()`. A listener that throws is skipped. The 美化 page uses it as its one trial gate (below) |
+
+Drawing a preview reads nothing of hers and writes nothing. Not drawn yet: a look 0.6 pack's own font and icons, the phone's
+font files (the frame shows the system's font), her own wallpaper picture.
+
+**美化 in four parts (look 0.8; grown, nothing renamed or removed).** The page's look gains three fields, `style`, `icons`
+and `frame` (§4's switches), and `font` two values, `plain` and `pack:<record id>`; `icons` is `''`, `line`, `sticker` or
+`pack:<record id>`. `LOOK_FIELDS` grows by the three, so a saved look keeps them; `useLookSnapshot` gives `''` for one a
+snapshot does not name (`PART_DEFAULTS`), so an older saved look, or a full-set pack's look, is worn as it was. The page
+combines the four parts in one place (`wearParts`, `app/screens/parts.js`, called by `applyLook`) and tells this file which
+pack files the font and the icons wear before every `applyUserCSS`:
+
+| `ModuLook` (look 0.8) | Arguments → returns | What it does |
+|---|---|---|
+| `setParts({ font, icons, latin? })` (`latin`, look 0.9: a plaza record id or `''`: the English font pack worn in front, §4; look field `fontLatin`, in `LOOK_FIELDS` and `PART_DEFAULTS`) | each `''`, `'none'` (icons only) or a plaza record id → nothing | `''`: the worn 成套's file (the pack whose CSS is on); `'none'`: not the 成套's (Modu's own icons, drawn by `app/parts.css`); an id: that record's file, read from her store, worn only when the record lists that part (`ModuPlaza.partsOf`) and passes the whole `check` (`itemAssets`), every time it is applied; the 成套's file is off then. A page that never calls it wears the 成套's; safe mode wears none |
+| `partState()` | → `{ font, face, latin, latinFace, icons, ids, set }` (`latin`, `latinFace`: look 0.9) | what the parts wear now, for checks; a part pack's icons are `<style id="modu-part-icons">` (`PART_ICONS_ID`), beside `modu-pack-icons`, never both on |
+| `PART_DEFAULTS` · `version` | | `{ style: '', icons: '', frame: '', fontLatin: '' }` (`fontLatin`: look 0.9), `'0.9'` (0.8: the four parts; 0.9: the English font in front, `setParts({ latin })`, `LATIN_FAMILY`, `LATIN_RANGE`) |
+
+A part she wears from a pack that is not Modu's own goes through the same trial and the same gate as a pack's CSS: the
+page's `packGate` asks `partGate` when no pack's CSS needs a trial.
+
+**What she wears (the 美化 page).** `localStorage['modu-pack-worn'] = { id, before }`: the look pack she wears and 安装前,
+the saved look of her own look from before the first pack. The one place that says what she wears: never guessed by
+comparing looks. Written by every wear (the 广场's 换上, a 美化 tile, 导入美化包), cleared by every way off (a skin tap, 换回,
+移除 of the worn pack, a trial undone, 安装前 used by her own hand in 我的外观). 安装前 is kept until she is back on it or
+deletes it herself; `ModuPlaza.install` and `setOn` take it as `before`. A trial undone over another pack (撤销, its time, a
+reload: `modu-pack-pending` carries `prev`) puts that pack back on over the same 安装前. `localStorage['modu-pack-kept']`
+lists the packs she kept with 保留 (`id@fingerprint`): a pack that is not Modu's own is on trial at every wear until it is
+there; an update is a new fingerprint, 移除 drops it (from its tile and from 我的外观's 移除美化包). **The trial gate:** on
+every `onApply`, and when the page opens and her records are read, the page looks at the CSS in use: a pack's
+(`userCSS().pack`) that is not Modu's own (a `modu.*` id that the core's `check` takes; a stored record is never trusted by
+its id alone) and not in `modu-pack-kept` goes on trial now, with the bar, unless a trial runs already or the way that put
+it on starts its own (the 广场's 换上, a tile, 导入美化包, 使用 of a saved look). So every door has the bar: a saved look (the
+pack's own, or one she saved while it was on), 换回, a second tab, a reload, a record a backup brought back. 使用 of a saved
+look that carries a pack's CSS goes on as that pack (the fact, 安装前). A page of her own keeps its own; this is not a seam
+of the core.
 
 **A 美化包's CSS (§39).** `cleanCSS(text, { pack: true })` and `setUserCSS(text, { pack: true })` clean a pack's CSS more
 strictly than her own: they keep only `data:image/png;base64` pictures in `url()`, as the core wears a pack (§39); every
@@ -1501,7 +1679,7 @@ the messages.
 |---|---|---|---|---|---|
 | 1 | `rules` | 90 | 1,500 | one calm app rule set: two equals, texting, his own day and moods, silence allowed, no flattery or chasing, not in the same place (she writes from her own phone; unless the chat has her with him he never acts as if she were in the room; a gift she brought him stays with her until she hands it to him in person), facts only from what she said, no need to prove he remembers her (bring up a shared moment only when it fits, a different one each time, never a list), a crisis steps out of the story. Its last line: **the character wins where it says otherwise**. **A long card** (see `closing`): its texting line reads "Talk the way <name> talks in <name>'s card, at its length and in its manner" instead of "short and plain" | first system message |
 | 1a | `preset` | 58 | 3,000 | **the preset layer, below Modu's base rules**: a preset beside the card in its folder, else the card's own (`extensions.modu.preset`), else Modu's default (`app/defaults/preset.json`); its text blocks that are on, in her order (`presetLayer`, §32). Blocks after her preset's chat-history marker go in a system message after the history, after the card's post-history line | first system message |
-| 2 | `card` (mandatory) | 100 | 9,000 | the card's `system_prompt`, description, personality, scenario, example dialogue. **A card with an empty description** (many cards keep the persona in the 世界书): its constant 世界书 entries go here as who he is. `{{char}}` / `{{user}}` are filled in | first system message |
+| 2 | `card` (mandatory) | 100 | 9,000 | the card's `system_prompt`, description, personality, scenario, example dialogue. **A card with an empty description** (many cards keep the persona in the 世界书): its constant 世界书 entries go here as who he is. `{{char}}` / `{{user}}` are filled in. SillyTavern's time macros are filled too: `{{time}}` / `{{isotime}}` (HH:MM), `{{date}}` (2026年3月14日 on a Chinese line, 14 March 2026 otherwise), `{{weekday}}` (星期六 / Saturday), `{{isodate}}` (YYYY-MM-DD). Filled wherever `fillNames` runs: this block (the card's `system_prompt`, description, personality, scenario, example dialogue, and the constant 世界书 entries that stand in for an empty description); the preset's blocks, before the history (row 1a) and after it; the 世界书 entries a message triggers (row 3) and the constant ones near the end (row 8); the card-state values, "now" and "fixed" (row 6e `current`); and the card's after-chat line (`post_history_instructions`, row —). Not filled: the card's greetings (`first_mes`, `alternate_greetings`). They come from her clock: her time zone, and the moment the text is for, as the `now` block has it. A time zone the device does not know: every tag takes the device's own clock, as the `now` block's line does, and the console says so once. The language goes by the tag's own line, judged before `{{char}}` / `{{user}}` are filled (in this block, on each card field alone, before his name heads it); a line with no words of its own goes by the whole text. Any other macro is left as written | first system message |
 | 3 | `lore` | 50 | 6,000 | 世界书 entries triggered by a keyword in the last 4 messages (or the entry's own scan depth): plain keys case-insensitive, Latin keys as whole words, CJK keys anywhere, `/regex/`; `secondary_keys` with the four 酒馆 logics; disabled entries never. Highest `insertion_order` kept first. Framed as **world lore, "not something she told you"** | first system message |
 | 4 | `user` | 75 | 1,500 | her name, and her persona note: `personaNote()` (档案's record, his own else hers for all, §1), else `settings.userPersona`; the same words around it | first system message |
 | 5 | `now` | 70 | 1,300 | both clocks (hers, `settings.timezone`; his, `card.extensions.modu.timezone` if set, else "same time zone"), the part of day, the gap since the message before hers in words, with "react to that gap the way he would" after six hours; after 20 hours or more, on her turn, that she writes from her phone wherever she is and has not come to him in person; the card's away mood on her return (`state.awayNow`, §29), with the card's own words for that day of it and its `never` list when its away block has them; and `personaState().words` | first system message |
@@ -1511,7 +1689,8 @@ the messages.
 | 6c | `events` | 62 | 1,500 | **what happened in the phone's other apps**, from the event log (§23), whatever app wrote it: one line each, `- <time in words>, <title or app id>, <who: she / you / you and her>: <line>`, newest first; when the budget is short the **oldest are dropped first**. Framed as "these really happened … never deny it; mention one only when it fits". It names no app: it reads only the log | first system message |
 | 6d | `known` | 63 | 1,200 | **what she let him know from her own phone** (`shareWith`, §24), newest first, one line each: `- <time in words>, <how he knows it>: <line>`, how = "she shared it with you herself (from her 日历)" / "she told you" / "you did it together" / "you saw it on her phone yourself, without her showing you" (反向查手机, the hook); a thing past its `until` is left out; the oldest dropped to fit. Framed as: her phone is hers; anything else on it he does not know unless she tells him. Names no app. A plan on her calendar reaches him only here, once she shares it with 告诉他 | first system message |
 | 6e | `current` | 64 | 1,200 | **the memory's "current state", after the card** (§30): each moving fact as he has said it since (`facts/<key>.json`), else the card's start; then the card's fixed facts. Framed as newer than the card, winning where they differ. A card with no facts: no block | first system message |
-| 7 | `history` | 80 | 14,000 | the recent chat, newest first until the budget or `window` (default 40) is reached; the last two always go. A neutral chat card (§18, `chatCardKind`) is nobody's words and is left out (here, in every block that reads the chat, and in the memory job); he knows what happened from the log (§23) | messages |
+| 7 | `history` | 80 | 14,000 | the recent chat, newest first until the budget or `window` (default 40) is reached; the last two always go. A neutral chat card (§18, `chatCardKind`) is nobody's words and is left out (here, in every block that reads the chat, and in the memory job); he knows what happened from the log (§23). **Her photo:** a message that an entry of `messageParts` (§1) takes reads as that entry's `text(m, ctx)`; her photo (app/her-photo.js) reads `[She sent you a photo.]` and her words on the turn its picture goes (then the message is content parts, §10, the picture beside the words), `[A photo she sent earlier. What it shows: <what he saw>]` on every later turn (`[A photo she sent earlier; what it showed was not kept.]` with none), and, when he could not see it, `[She sent you a photo, but it did not load on your phone: you cannot see what is in it. Do not describe it or guess. Answer as someone whose photo did not load; you may ask her what it shows.]` (线下: `She shows you a photo on her phone`). `buildContext` takes `pictures: true \| false`: whether her current turn's photos go as pictures (set by the page from the senses: her model is known to see). With no entry added the block is unchanged, byte for byte | messages |
+| 9a | `her-photo` (her-photo 0.1, after `closing`) | 45 | 400 | on a turn whose photos go as pictures only (it names the pictures that go, so his lines match them): `After your reply, for the one photo of hers you can see here, add a line [看到: what it shows, in one plain sentence]. Write no such line for a photo that did not load. The phone keeps it so you remember the photo later; she never sees this line.` (with n > 1: `for each of the n photos of hers you can see here, in the order she sent them,`) (§7). Empty on every other turn | last system message |
 | 8 | `near` | 55 | 6,000 | constant 世界书 entries (unless they are his persona, block 2) and entries placed at a depth (`position` 4) whose keys hit: the card's own reminders, **placed just before her latest message**, where they weigh most | a system message inside the history |
 | — | (card) | | | the card's `post_history_instructions` | a system message after the history |
 | 9 | `closing` (mandatory) | 100 | 2,500 | see below | last system message |
@@ -1645,7 +1824,7 @@ app's record (§12); the message only points at it.
 | Part | Rule |
 |---|---|
 | The message | `extra.modu_card = { app: '<id>', type?: '<record type>', id?: '<record id>' }`, plus anything the app needs (documented at the top of its `app/apps/<id>/app.js`). Hers (`is_user: true`) or his. |
-| Adding it | `ModuCore.appendToChat(msg, { announce: true })`: saved like any message, and `message` is emitted so an open chat shows it at once (and his message plays like a reply: bubbles, sticker). `send()` emits its own. |
+| Adding it | `ModuCore.appendToChat(msg, { announce: true })`: saved like any message, and `message` is emitted so an open chat shows it at once (and his message plays like a reply: bubbles, sticker). `send()` emits its own. A message an app writes **as him** carries `extra.modu_app: '<app id>'` (一起听 and 钱包 set it): it answers what the app did, not her messages before it, so `answersHer` (§1) reads it as no answer and her photo or held message still waits for his reply. An app's message as him without it is read as his answer. |
 | Drawing it | the page asks the app: `card(msg, ctx)` → `{ icon, title, sub, foot, done }` or a Promise of it. The page draws `<button class="appcard me\|ta" data-card="<id>">` with the icon and `.ac-t` (title), `.ac-s` (sub), `.ac-f` (foot); `done: true` adds `.done` (faded: answered, used up). The app gives text, never DOM: one look for every app, set by the skin. |
 | Keeping it current | when a record of one of the app's `records` types is written or removed (event `records`), the page calls `card()` again for that app's cards in the open chat. |
 | Her tap | `cardTap(msg, ctx)` if the app has one (a sheet with details, accept a gift…). |
@@ -1913,6 +2092,7 @@ Each character has his own store; what they did together is kept in each one's o
 | Together, each side | something done together is kept in each one's store from its own side: her post on her phone; his copy (same id) in his folder with his 赞, his replies and what `life.js` plans. A companion who was not open when she posted has no copy (he never saw it) until she comments on it with him there. |
 | Backup | §13, backup 0.2: `my-phone/` beside his folder; restored without writing over what she has. |
 | 钱包 | **her one wallet** is on her phone: `wallet` (her ledger), `wallet-plan` (收入), `wallet-card` (亲属卡), `wallet-play` (the 模拟炒股 toy, 游戏币 only). **His own wallet** stays in his folder: `wallet` entries with `side: 'him'` (his start, 工资, the 红包 he kept, his copy of what concerns him, same id as hers). **Moved once**: his folder's entries with no `side` are summed into one line of hers (`kind: 'moved'`, 从和<name>的钱包转入, an id made from his folder's own data) the first time the wallet is read with him open; his folder keeps every old entry plus the marker `wallet/moved.json`, so reading again, a reload or a restored backup never counts it twice. `app/apps/wallet/app.js`. |
+| 一起读书 (reading 0.1, §11) | `book` (her books: the record only, `{ title, author, kind, place, pct, … }`, app `reading`); the book's text is never in her store, only on this phone (§11 "一起读书") |
 | 称号 (honor 0.2, §40) | `honor` (her titles, `{ format, honor, series?, show, proof, got }`, file id = the title id with `.` as `_`) and `honor-shown/me` (`{ honor }`: the one beside her name). Written only by `ModuCore.honors`; his prompt reads neither. |
 | Never | her store's records in his folder, his in hers; her settings or keys in either. |
 
@@ -2044,7 +2224,7 @@ slot is made up.
 |---|---|
 | `v`, `writer`, `rev`, `at` | the header (§25); `at` = the day's midnight |
 | `day` (= `id`) | `'YYYY-MM-DD'` |
-| `slots` | `[{ at, until, where, doing, why, busy, kind, said?, said_at? }]` by time: `where` (画室), `doing` (改稿), `why` (a reason he would give), `busy` (true while he cannot really talk), `kind` an offered doing (below) or `''`, `said` his own words in chat that set the slot, `said_at` (ms; may be missing) when he said them, so his prompt can point at the message while it is in the chat window (`settings.window`) instead of quoting it |
+| `slots` | `[{ at, until, where, doing, why, busy, kind, said?, said_at?, said_id? }]` by time: `where` (画室), `doing` (改稿), `why` (a reason he would give), `busy` (true while he cannot really talk), `kind` an offered doing (below) or `''`, `said` his own words in chat that set the slot, `said_at` (ms; may be missing) when he said them, so his prompt can point at the message while it is in the chat window (`settings.window`) instead of quoting it; `said_id` (消息操作) the pointer (`extra.modu_id`, §5) of his message that set it: when she deletes that message or it is written again, the slot loses `said`, `said_at`, `doing` and `why`, and a reader skips a slot with nothing in it. A `life/said-<day>.json` line carries `id`, the same pointer, and goes the same way |
 | `her` | `[{ at, app, line }]`: her part of the day, from each app's `today(day)` hook (§21), never from a model call |
 | `entry` | his evening line about the day; `''` until written |
 | `hints` | optional `[{ key, line }]`: next-layer hints for that day (§29), "known, never said" |
@@ -2343,7 +2523,7 @@ Modu's memory is a **replaceable default**: her own agent or another tool may su
 |---|---|
 | A source | `{ id, recall({ recent, status, budget }) → text \| Promise<text>, tell?(event) }` |
 | `recall` | `recent`: her and his last messages `[{ who: 'her' \| 'him', text, at }]`; `status`: `personaState()`; `budget`: characters; `companion`: `{ id, name }` (whose memory: one outside memory may serve several companions). The text is placed **where the memory block goes** (§16 row 6), as it came; `''` = nothing this turn. A recall that throws or does not answer within the knob `memory.recall_timeout_ms` (§28, default 4000) counts as none: **Modu's own block is used that turn**, and it is logged. It is asked again only when the companion or the chat moved |
-| `tell(event)` | `{ kind, at, companion: { id, name }, … }`: `chat` `{ msgs: [{ who, text, at, where }] }` after each turn (`where` on each message, §5, `'chat'` for texting, whatever her table says); `day` `{ day, record }` when a day ages out (one event per wake for every day that left the window, `days: [{ day, record }]`, the newest as `day` / `record`; each record carries `turns`, her turns of that day by `where`, e.g. `{ chat: 12, scene: 3 }`); `app` `{ app, line }` for an app moment worth keeping (apps do not use it: apps write logs, and memory is made at consolidation; no file under `app/apps/` calls a memory write); `absence` `{ from, to, days }` |
+| `tell(event)` | `{ kind, at, companion: { id, name }, … }`: `chat` `{ msgs: [{ who, text, at, where, id }] }` after each turn (`where` on each message, §5, `'chat'` for texting, whatever her table says; `id`, the message's own pointer `extra.modu_id`, so an event still waiting for an outside source loses `text` when she takes that message back, 消息操作); `day` `{ day, record }` when a day ages out (one event per wake for every day that left the window, `days: [{ day, record }]`, the newest as `day` / `record`; each record carries `turns`, her turns of that day by `where`, e.g. `{ chat: 12, scene: 3 }`); `app` `{ app, line }` for an app moment worth keeping (apps do not use it: apps write logs, and memory is made at consolidation; no file under `app/apps/` calls a memory write); `absence` `{ from, to, days }` |
 | Modu's own | the default source (`id: 'modu'`): the memory block is built by Modu's own engine (§6, §16; below) |
 
 | Name | Kind | Arguments → returns | What it does |
@@ -2708,6 +2888,9 @@ params, re-checked on `loaded` and `params`) brings them back, its `name` / `lan
 开发者's link (`#faceLink`) adds both only when his card or params carry an approved `'browser'` voice and her 朗读 is on,
 naming the voice the page would read him with; otherwise it opens the page silent.
 
+**A voice she chose.** A voice she chose for this card (the record `voice/his`, "His voice through a service") also brings
+朗读, 声音 and 说话 back (`voiceOffered` on the page asks `ModuVoices.which`). `approved` and `offered` are unchanged.
+
 ## 35. His pronoun: beside the card, never inside it (pronouns 0.1, provisional)
 
 Nothing in Modu edits a card's content or settings; `card.json` stays byte-identical. `setPronouns(p, { writer? })` writes
@@ -2959,7 +3142,10 @@ out of sight inside them (one per tag, the newest) and shown at the first beat a
 → `true` when held; the page's `notify` asks it first). In front of her it shows at once.
 
 His record `reach/state.json` (header §25; the peek notice keeps its own record, above):
-`days: { date: { sent, decided, invites, reads, promises } }`, `lastSent`, `skips: [{ at, why, what }]`,
+`days: { date: { sent, decided, invites, reads, promises } }`, `lastSent`, `skips: [{ at, why, what, note?, reply?, her? }]`, `missed: [{ text, at, due, mentioned?, reply?, her? }]` (`reply` and
+`her`: the pointers, `extra.modu_id` §5, of the messages a promise's job came from, kept on a `promise-cap` skip and on an
+expired promise's missed line, so a take-back of either empties `note` and `text`; a missed line with no `text` is never told
+him, 消息操作),
 `invites: [{ id, kind, app, at, state: open | accepted | declined | ignored, ended?, mentioned? }]`, `ignored`, `declinedDay`,
 `backoff`, `herSeen`, and more.
 Event `reach` `{ op: 'skip' | 'decided' | 'sent' | 'read' | 'invite' | 'pause' | 'resume' | 'settings', … }`. Planned: the Android shell sets the
@@ -3005,9 +3191,10 @@ waits for that call or kind (`peek` 180 s).
 | Call | Request → answer | When |
 |---|---|---|
 | `manifest` | `{ v, companion, at, phone: { app, version, doors } }` → `{ v, doors: [version], name, calls: [name], asks: [what], has: { memory, day, mood, later }, limits?, persona? }` | once when he is opened, and after a failed call; never `tools/list`. `persona` is reserved and empty: voice and face are his persona's, Modu has a plain default voice and a still image |
-| `turn` | `{ v, id, companion, at, from: 'chat' \| 'app:<id>', text, event?: { app, by, what }, want?, try?, phone, where? }` → `{ v, id, text, mood?, later?: { at }, tags?, inner? }` | she wrote (`text` is her words, exactly) or did something in an app (`event`, the phone's words, never in `text`). `where`: where her chat turn happens, from her message's mark (§5: `scene` for 线下, or any value a caller named); absent is texting, so a resend is the same body. An app turn's `from` already names its app |
+| `turn` | `{ v, id, companion, at, from: 'chat' \| 'app:<id>', text, event?: { app, by, what }, want?, try?, phone, where? }` → `{ v, id, text, mood?, later?: { at }, tags?, inner? }` | she wrote (`text` is her words, exactly) or did something in an app (`event`, the phone's words, never in `text`). `where`: where her chat turn happens, from her message's mark (§5: `scene` for 线下, or any value a caller named); absent is texting, so a resend is the same body. An app turn's `from` already names its app. `quote` (edits 0.1): `{ who: 'her' \| 'him', text, gone? }` when her message quotes one (`text` `''` and `gone` once the quoted message was taken back, deleted or edited); absent otherwise |
 | `poke` | `{ v, id, companion, at, reason: 'tick' \| 'she-left' \| 'she-opened', since_last, quiet_until, cap_left, due?, phone }` → `{ v, id, text?, mood? }` | the phone has a reason for him to speak first, after her limits allowed it; no `text` is "nothing", a normal result |
 | `ask` | `{ v, id, companion, at, what, context, phone }` → `{ v, id, answer }` or `{ v, id, refused: true, why? }` | Modu would make this up for a card; a refusal is a normal result, kept (record `door/asked.json`), and a phone-started kind is not asked again that day |
+| `edit` (edits 0.1, added by `chat-edit.js`) | `{ v, id, companion, at, op: 'recall' \| 'delete' \| 'edit' \| 'his', turn, text, phone }` → `{ v, id }` | she took back, deleted or edited a message of hers, or deleted one of his on her phone (消息操作). Not listed: never sent, and the phone says he was not told. (`turn` here is the id of her turn it is about; the `turn` call's own `quote` field is in that call's row). Every call has a fresh `id` of its own (`e-…`, made by `chat-edit.js`), and its kept body is forgotten once it settles, so a retry never sends older words; one companion's `edit` calls go one at a time, in the order of her actions. It is sent too for a message of hers still marked unsent once it was handed to the door (`extra.modu_turn`: its last try may have reached him); a mind ignores an `edit` for a turn it never received |
 
 **How it grows.** The two sides use the highest door version both list in `doors`; none shared, nothing more is sent
 and the call fails with `code: 'version'` (the word `door.version`). A call he does not list in `calls`, or a kind not in
@@ -3062,6 +3249,7 @@ and every call fails as nothing reached (`code: 'net'`): the phone never fills i
 | `door.call(name, req, own)` | call | `req` an object or a function giving it → `Promise<answer \| { unsupported: true }>` | the one way through: looks the row up, checks his manifest and the phone facts, hands the request to his mind. Modu's own mind runs `own` |
 | `door.turn(req, own)` · `door.poke(req, own)` | call | → `Promise<text>` in reply 0.4 (§7); `''` for nothing | short names for `door.call`; an outside answer is written out as `text`, `[名: 值]` tags, `[心声: …]` and `[emotion: …]`, so `parseReply` and every app's reader stay as they are. Only what the reply format would read as a tag is made quiet in his words (`[名: 值]`, `【名：值】`, `[no-reply]` and its kin: their brackets become `［ ］` / `〖 〗`); every other bracket stays as he wrote it. Tag names and values hold no bracket or line break |
 | `door.ask(what, context, own)` | call | → `Promise<{ answer } \| { refused, why } \| { unsupported: true }>` | the same, for a named request; for a card `{ answer: await own() }`. A phone-started kind throws `code: 'paused'` while 暂停 is on |
+| `door.forget(id)` (edits 0.1) | call | → boolean | the kept body of a call that did not get through (the retry's "same body") is dropped, so its next try is built anew from her message: 消息操作 calls it when a quote in an unsent turn of hers loses its words, and when she edits or takes back an unsent turn of hers |
 | `door.manifest()` · `door.outside()` · `door.asked(what, key)` · `door.resend()` · `door.turnId(sendDate)` · `door.ready()` | call · pure · call · call · pure · call | | his manifest (cached, kept whole); is the open companion's mind outside; the kept result of an ask; send what is unsent, oldest first; her chat turn's id; settles once his mind is known |
 | `ModuLife.refused(day?)` (life) | call | → `Promise<{ refused, why, at } \| null>` | his mind refused to give that day (the word `door.refused.day`); his day record also carries `refused: { why, at }` (writer `door`), for a screen that draws his day |
 | `lead(part)` (§27) | pure | | his record first, then `settings.lead`; parts `first`, `memory` and any kind's name; for an outside mind `'theirs'` or `'off'`, never `'modu'` |
@@ -3201,6 +3389,18 @@ ModuLook draws each icon, once it has decoded, as the background picture of that
 hides its `use`, and writes nothing into the tile; a tile the pack has no icon for keeps its line icon in the pack's colours.
 An engine without `:has` (Firefox before 121) drops both rules and shows the line icon.
 
+**线条, the 细线 set (grows the rule, changes nothing in it).** `app/index.html` carries Modu's own line drawing of each id of
+`ICON_IDS` as `<symbol id="l-<id>">` (viewBox 0 0 24 24, stroke width 1.3 of its own; its stroke colour, fill and caps come
+from `svg.ic` as the `i-` symbols' do, so whatever colours a tile's icon colours it; the one filled shape, a stone of 五子棋,
+is `currentColor`). A home tile whose id has one carries `<use class="ln" href="#l-<id>"/>` after its `use[href="#i-<id>"]`,
+which stays where it was and stays the seam; `app/layout.css` shows the `ln` one and hides the other
+(`#s-home .app > i > svg.ic:has(> use.ln) > use:not(.ln)`, inside `@supports selector(:has(a))`; `use.ln` is hidden outside
+it, so a browser that cannot read `:has` draws the `i-` symbol only, never both). So 线条 and the empty icons part both draw
+the 细线 set on the home, and a pack's icon or a sticker hides both. A tile whose id has no `l-` symbol (a 开发中 tile drawn
+with a fallback such as `i-dots`) keeps its `i-` drawing. Every other screen's glyphs (bars, buttons, 查手机) are the `i-`
+symbols, untouched. A self-builder's home without `use.ln` draws the `i-` symbols. The 26 `l-` drawings were drawn for Modu;
+their paths are its own, and no icon library was used.
+
 | `ModuPlaza` (look 0.6) | Kind | Arguments → returns | What it does |
 |---|---|---|---|
 | `itemAssets(item, { modu? })` | pure | → as `assets`, or `null` | what ModuLook may wear from an item: `assets(item.package)` for a look 0.6 package that the whole `check(item, { modu })` accepts, `null` for any other whatever its package holds. ModuLook and `install` use this one. A record the install door would refuse, for its files or any other reason (`requires`, its fingerprint, size, label, state, `min_modu`), wears no font and no icon at any door, a restored backup's included; what such a record's CSS does is not changed |
@@ -3306,7 +3506,7 @@ nothing. The 广场 tile reaches the list only through these; it makes no fetch 
 | `view(record)` | pure | → readList's shape, plus `more` | the list kept for a source, read again (every address checked again) |
 | `addSource(address)` · `removeSource(rid)` | call · local | → `Promise<record>` · `Promise<boolean>` | refused (`error.code`): `address` (not http(s)) · `have` · `ours` · and `fetchList`'s reasons. Removing a source keeps what she added from it |
 | `search(rid, q, kind?)` | call | → `Promise<entry[]>` | the source's `api.search?q=…&kind=…` (what she typed, nothing else); a source without it gives `[]` |
-| `fetchItem(entry)` | call | → `Promise<{ item, file }>` | the file at the line's address, under the kind's cap plus 200 KB, parsed and held to its line (`line`, with `fields`); `removed` for a removed line. `file` is a `File` named `<id>-<version>.modu.json`, for the importer |
+| `fetchItem(entry, { progress? })` | call | → `Promise<{ item, file }>` | the file at the line's address, under the kind's cap plus 200 KB, parsed and held to its line (`line`, with `fields`); `removed` for a removed line. `file` is a `File` named `<id>-<version>.modu.json`, for the importer. `progress(got, total)`: told as the body arrives (`total` 0 when the server does not say); with it, `WAIT_MS` is a wait with nothing arriving, and the whole file has `TOTAL_MS` (120 s: a line that trickles cannot hold it open; `within`: a shorter whole limit). `signal`: an AbortSignal that stops it (`cancel`) |
 | `markGot(rid, id, version)` · `state(entry, source, installed)` | local · pure | → · `{ installed, update, elsewhere }` | she added it from this source; what an entry is to her: hers from this source, an update from the source it came from (a higher version, another fingerprint), or the same id she has from elsewhere (shown apart, never replaced without asking) |
 | `unseen()` · `markSeen()` | local | → `Promise<{ [rid]: ids[] }>` · | ids listed and not seen when she last opened the 广场 (the 新 dot) · she has seen them now |
 | `LIST_FORMAT` · `SOURCE_TYPE` · `OUR_LIST` · `WAIT_MS` · `STORE_LINES` · `STORE_CHARS` · `lists` | | `'modu-plaza/0.1'`, `'plaza-source'`, our list's address, 15000, 1000, 524288, `'0.1'` | |
@@ -3319,6 +3519,50 @@ install sheet and trial: formats enter only through the importer. `watch` reads 
 an hour after (nothing in safe mode), and puts the count of unseen ids on the tile (`ctx.badge`); opening reads every list side
 by side (`force`), marks those rows 新 once, and clears it. Offline, the last list shows. In safe mode the tile opens and adds
 nothing.
+
+**Tabs, a 美化包 seen before it is added, the packs she added in 美化 (grown, nothing renamed).** The tile draws tabs 美化 ·
+应用 · 游戏; an item's `kind` decides its tab (`look` 美化; `game`, `play` 游戏; `app` and any other 应用; a removed line without
+`kind` by its id, `modu.<kind>.…` or `x.<maker>.<kind>.…`), the apps and games she installed under theirs, a source's search
+answer filtered to the tab. A tab with nothing says so in one line (`plaza.tab.none.<tab>`). The list format is unchanged:
+`kind` is on every line. A 美化包's row, its 添加 and its 更新 open its sheet: `fetchItem`, `check`, then `ModuLook.preview`
+(§14) by day and night, home and chat, its words and the terms line, then 换上 / 只添加到美化 (an installed one: 去美化里换上).
+Nothing is added until she taps; then the same file goes to the importer with `stageImport.apply({ items, how: { seen: true,
+wear, from: { source, way: 'list' } } })`, and 美化's kind puts it on (`install`, no install sheet; a pack worn before is taken
+off first, 安装前 kept as `before`) or keeps it (`add`). Modu's own (`modu.*`) goes on with no trial; one that is not Modu's
+own keeps the 保留 / 撤销 bar and its 30 s undo (after 换上 here, and at every wear from a 美化 tile until she keeps it with
+保留), and its undo takes it off and keeps it in 美化. 导入美化包 and 搬家 keep the install sheet and the 30 s trial. In 美化
+each look record is a tile beside the skins (its picture the item's `preview`, else a small preview): one tap wears it
+(`setOn(id, true, { before })`), a tap on a skin while a pack is worn takes it off (安装前 comes back whole), the worn tile's
+sheet has 换回之前的样子 and 移除 (`remove(id, { forget: true })`), and 我添加的美化包 lists them all; in safe mode the tiles open
+their sheets only (换回, 移除). What she wears is one fact kept by the page (§14, `modu-pack-worn`).
+
+| `ModuPlaza` | Kind | Arguments → returns | What it does |
+|---|---|---|---|
+| `add(item, { lookApi?, from?, modu? })` · `adds` | local | → `Promise<record>` · `'0.1'` | keeps a look as one of hers without wearing it: the `plaza` record with `on: false`, no 安装前, no saved look (`look: ''`); `setOn(id, true)` wears it then. Refused (`error.code`): `refused` (`why`), `on` (a record of the same id is on: an update of it goes through `install`), `store`. Over a record of the same id that is off, the new version takes its place and the old version's saved look goes |
+| `install(item, { …, before? })` · `setOn(id, true, { …, before? })` · `room(item, { …, before? })` | local | as before | `before`: the id of a saved look the page keeps as 安装前. When it is there, it is the record's `before`: the call saves no 安装前 of its own and removes none (an undo inside `install` removes only what it made). Without it, the call keeps its own 安装前 |
+
+**parts 0.1: a look that carries only some parts (grown, nothing renamed).** A look package may carry `parts`, a list from
+`style`, `font`, `icons`, `bubbles`. It is read only in an item whose `requires` holds `parts/0.1` (or a later 0.x) written
+plainly: one positive test, as look 0.6's; `SPEAKS` gains `parts: [0, 1]`, so an older Modu refuses such a pack with
+`requires`, and a contract read as parts that is not written plainly (`parts/00.1`) is refused with `requires` here too.
+Every other package is a full set on its old path, whatever a `parts` field in it holds (an unknown field, kept). `check`
+refuses with **`parts`** a list that is not a list, is empty or longer than 16, holds a name that is not a lower-case word,
+names one twice, or names none of the four; a name it does not know is passed over and kept. What each part carries:
+`style` the package's `skin`, `night`, `wall` and `css`; `font` its look 0.6 font; `icons` its look 0.6 icons; `bubbles` its
+`look.bubble` and `look.frame` (a frame Modu draws, §4; a `frame` that is not a short lower-case word is `parts`). A part it
+does not list is never worn from it: `itemAssets` gives the font only for `font` and the icons only for `icons`, and
+`install` / `setOn` put on her current look's fields for every part the pack does not carry (its saved look is made again at
+each wear, so her other parts stay). A pack with parts and no `style` is never worn whole: `install` and `setOn(id, true)`
+refuse it with the code `parts`; the page keeps it with `add` and wears each part from 美化's rows (§14 look 0.8), or from the
+广场's 换上. A list line may carry `parts` (copied from its package) for the row's 含 风格 · 字体 · 图标 · 气泡; the sheet reads
+the package it fetched.
+
+| `ModuPlaza` (parts 0.1) | Kind | Arguments → returns | What it does |
+|---|---|---|---|
+| `partsOf(item)` | pure | → names \| `null` | the parts a pack carries, in `PART_NAMES`' order; `null` for a full set |
+| `package.font.covers` · `.original` · `.makers` | | `'latin'` · text · text | a font that covers Latin letters and digits only (an English font: 美化 wears it in front of the 字体, §4 `"Modu Pack Latin"`); the font's original name and its makers, for the credit its licence asks (美化 shows them on the pack's sheet). Read as label text: no address, no code (`check` unchanged) |
+| a line's `parts` · `covers` | | names · `'latin'` | copied from the package when the list is made, so 美化 lists Modu's font packs without fetching one (hints only: the fetched file decides) |
+| `PART_NAMES` | | `['style', 'font', 'icons', 'bubbles']` | |
 
 ### The closed box
 
@@ -3352,7 +3596,7 @@ speculation-rules element. **On Chromium an item's script can undo the guard**: 
 item's own markup while the page parses, a replaced `Function.prototype.call` and a replaced `addedNodes` getter still undo
 it. These keep the box closed to items not ours. WebKit and Firefox sent nothing on any of the measured ways. On Firefox no
 WebRTC packet reached a listener even with the box open, so those rows show the engine refusing, not the box. Measured with a
-passive TCP and UDP listener on 127.0.0.1, and nothing more is claimed than the ways measured. Not measured: a DNS lookup itself
+passive TCP and UDP listener on a loopback host chosen at random each run (never in 127.0.0.0/24), and nothing more is claimed than the ways measured. Not measured: a DNS lookup itself
 (the listener sees sockets, not the resolver), and any way not named.
 
 **The message protocol `box/0.1`**, `postMessage` only, answered only when `event.source` is the outer frame the phone made,
@@ -3643,8 +3887,8 @@ for the wake round), `node.mjs` (the same routes on her own PC), `README.md`. Ne
 
 ## 42. The Android shell: what the APK gives the page (shell 0.1, provisional)
 
-The page's side (`app/shell.js`) is built and is in this repo. The Android app is not in this repo, and no shell has been
-proven on a real phone, so this section may still be revised.
+The page's side (`app/shell.js`) is built and is in this repo. The Android app is not in this repo; it has been compiled, but
+no shell has yet run on a real phone, so this section may still be revised once one has.
 
 The APK wraps the same `app/` folder, served from `https://appassets.androidplatform.net/`. Before any script it
 puts `window.ModuShell` on the page; only `app/shell.js` reads it and wires it into seams that exist: `fetch` and
@@ -3682,6 +3926,272 @@ shell. It needs a gated call (消息提醒 on, 暂停 off, the page out of sight
 both exist `ModuShellLink` offers no `notify`, and an app's notice in the APK is the toast only.
 **Words:** the few lines `app/shell.js` draws itself (`shell.alarm.line`, `shell.open.other`, its note's button) it reads
 from `words.txt` with its own small reader, so they stay in Chinese for now. No other file reads `ModuShell`.
+
+## 43. 照片: his photos made real with her own image key (photo 0.1, provisional)
+
+A photo he sends is a tag in his text (`[照片: …]`, §7 `photoTags`), drawn as a caption bubble. Photo 0.1 makes it a real
+picture when she brings her own key for an image service. With no key nothing changes: no block in his prompt, no button
+in the chat, the caption bubble as it is. Its own file only, `app/photo.js` (`window.ModuPhoto`), loaded after
+`voice.js`; the page's part is `app/screens/photos.js`. It reads the core only through listed members: `records` (§12),
+`store.name`, `store.card`, `store.avatarURL`, `pronouns()`, `setContextBlock` (§16), `sideCall` (§37), `prompt` (§33),
+`photoTags` (§7), `msgDate`; and `currentSettings`, `loadSettings`, `serviceOf` and `normEndpoint` (§1), for the chat's own
+service.
+
+**Her key stays on the device.** `localStorage['modu-photo']` = `{ provider, key, model, auto, perDay, base, ways }`
+(`base`: a relay's address; `ways`: the way that worked, keyed by a hash of the address and of the model, never the address
+itself, and not written for 和聊天用同一个服务 while chat's 记住设置 is off; never the chat's key), read and written only by
+`ModuPhoto.settings` / `save` / `forget`. Never in his folder, never in a backup (§13 takes his folder only), never in a
+record, an event, a log or an error: every error from a service is passed through `scrub(text, key)` before anyone sees it.
+The key goes only to the service she picked, straight from the page.
+
+| Member | Shape | What it does |
+|---|---|---|
+| `version` | `'0.1'` | |
+| `PROVIDERS` · `provider(id)` | `[{ id, name, model, ref, seed, keyUrl }]` | `gemini` (generateContent with the picture as a part), `openai` (`images/edits` with the picture, else `images/generations`), `fal` (FLUX Kontext, `image_url` and `seed`). `model` is a default only: model names change, she types another or picks from `models()` |
+| `relay` (test-only) · `devOn()` | `{ id: 'relay', dev: true, nokey: true }` · → boolean | a service for trying 照片 on a developer's own computer with no image key: a local relay that is not part of this repo, off unless started, bound to `127.0.0.1:8796` only, answering only a request carrying its own Host (`127.0.0.1:8796`, `localhost:8796`) and the Origin of Modu's page on that computer (`http://localhost:8795`, `http://127.0.0.1:8795`); anything else gets 403. `POST /image { prompt, ref? }` → `{ image }` (a data URL). `devOn()`: the page is on this computer (localhost) and dev is on (`modu-dev`, `?dev=1`); only then is the service listed in 设置 or `ready()` |
+| `settings()` · `save(patch)` · `forget()` · `ready()` | → `{ provider, key, model, auto, perDay }` · boolean | her choice on this device; a new `provider` resets `model` to its default; `ready()`: a service, a key and a model |
+| `models()` | → `Promise<[id]>` | the image models the service lists (Gemini and OpenAI: names with `image`; fal: its fixed addresses) |
+| `photoPrompt({ name, cap, look, style, ref, pron })` | pure → text | the words for one photo: his words for it, his look, the style, and with `ref` the sentence that keeps the face of the reference picture; his card's pronoun, never a fixed "he" |
+| `photoRule(ctx)` · `asked(text)` | pure → text · boolean | the `photo` context block (after `closing`, priority 40): he may send `[照片: …]`, rarely, `自拍` when he is in it; "a short while ago" when one of his last 12 replies had one; "she is asking" when her last message asks (`asked`). Empty with no key and in 线下 (`opts.where === 'scene'`). Only for a turn whose words land in her chat (`CHAT_KINDS`, also on `window.ModuPhoto`: `opts.kind` `chat`, `reach`, `reply-later`, `promise`, `invite`), and never on a call (`opts.call`) or in 线下; an app's turn (`kind: 'app'`: a call, a game, 钱包) and a prompt with no kind get none |
+| `look()` · `setLook({ text, style, by })` · `draftLook()` | → `Promise<record>` | his look, one record `photo-look/look` in his folder: `{ text, style, seed, by: 'model' \| 'her' \| 'none' }`. `draftLook` writes it once from his card with her chat model (side call `photo-look`, `app/prompts/photo-look.txt`); the seed is drawn once and kept |
+| `photoId(m, k, cap)` · `kept(m, k, cap)` | pure → id · `Promise<record \| null>` | one photo per tag: the id comes from the message's `send_date`, the tag's place `k` in it and its words |
+| `make(m, k, cap, { auto?, keep? })` | → `Promise<record>` | the photo, once: a kept one is returned as it is; else the card's picture (≤ 768 px, PNG) goes as the reference where the service takes one, the answer is shrunk to ≤ 768 px JPEG and kept as record `photo/<id>` `{ id, cap, msg, k, img, provider, model, seed }`. `auto: true` counts against `perDay` (default 6) and is refused with code `daily` past it; her tap never is. `keep: false` keeps nothing (试拍一张). `ctx` is `bind()` taken where the photo began (the page binds before its first look-up; without it, `make` binds the companion open then): his folder, name, card and picture come from it, so a photo that lands after she opened someone else is his, and none is asked or paid for once she has (code `moved`; the page draws nothing for a bubble of his reply that plays in after she left, and an attempt begun for him is never joined by a later one). A photo made by itself is counted against the day just before the call, so one refused earlier uses none. On this page a photo made is never paid for again, even if his folder could not keep it, and a photo tried by itself is not tried again by itself (code `tap`: it waits for her), on this page and, through the day's record `modu-photo-day` `{ day, n, tried }`, after a reload the same day; all kept per companion. dall-e models draw from the words alone (no edits with the picture); `models()` for fal leaves out `kontext/dev`, which has no words-only mode. fal and OpenAI's dall-e models are asked for the picture itself; one that still comes back as an address the page cannot read is code `unreadable` (made, and charged). A look that could not be written is not saved. Errors carry `code`: `nokey`, `key`, `busy`, `money`, `refused`, `model`, `net`, `empty`, `unreadable`, `daily`, `tap`, `moved`, `other`, and a scrubbed `detail` |
+| `scrub(text, key)` · `masked(key)` · `autoLeft()` | pure · pure · → number | |
+| **The wire**: `PROVIDERS` holds three more, first in the list: `chat` (和聊天用同一个服务), `openrouter`, `compat` (中转站 / 其他 OpenAI 兼容服务); each `{ wire: true }`, `openrouter` with `base`, `compat` with `needsBase`, `chat` with `chat: true` | | `settings()` carries `base` (the relay's address, tidied by `normEndpoint`; OpenRouter's fixed). `chat` keeps no key: the chat's address and key are read through `ModuCore.currentSettings()` (§1, else `loadSettings()`) at the moment of each photo and never written to `modu-photo` (a `key` given to `save` under `chat` is dropped). `ready()`: `chat` needs a chat service and a model; `openrouter` a key and a model; `compat` an address and a model (a self-builder's address may take no key) |
+| the four ways | | `openrouter`: `POST {base}/images` `{ model, prompt, aspect_ratio: '1:1', n: 1, input_references? }` (his face as a `data:` `image_url`) → `data[0].b64_json` + `media_type`. `generations`: `POST {base}/images/generations` (JSON, words only) → `data[0].b64_json` or `url`. `edits`: `POST {base}/images/edits` (multipart, his face as `image`). `chat`: `POST {base}/chat/completions` `{ model, modalities: ['image', 'text'], messages }` (his face as an `image_url` part) → the picture from `message.images[].image_url.url`, an image content part, or a `data:` picture (or a Markdown image) in the text. A way that cannot carry his face gets words that never speak of one. Order (`waysFor(wire, hasRef)`): the way remembered for that address and model (`modu-photo` `ways`, no key); else OpenRouter `openrouter`, `chat`; a Gemini-named model `chat`, `edits`, `generations`; any other `edits`, `generations`, `chat` (`edits` only with a face). **Another way only after a refusal that says the way is not there** (404, 405, a 400/422/501/503 that says not supported, invalid URL, no available channel). **After any 200 no other way is asked**, whatever its body: a picture, none, words, an error object, a body cut off while it was read, truncated JSON, an SSE stream, an empty body. The one exception is a 200 that is plainly a web page (the body starts with `<!doctype html` or `<html`), which a static site sends for a wrong address and no picture service sends as an answer. So one photo never costs two paid requests. Before every way after the first, `moved` is checked (she opened someone else: code `moved`, no further way). Each way, the body's read included, has one clock, `wait.ms` (120000 by default; a test may lower it): past it the photo ends as `slow`, and nothing is asked again by itself |
+| `chatService()` · `suggestChat()` · `defaultModel(id)` · `classify(status, body)` | → `{ base, service, hasKey } \| null` · boolean · string · code | her chat's service without its key (`service`: `openrouter`, `deepseek`, `siliconflow`, `own`, `local`) · true when it is OpenRouter or a relay (`own`) · a service's first picture model (`openrouter`: `google/gemini-2.5-flash-image`; `chat` on OpenRouter the same; a relay none) · what a "no" means: `way` (not there), `notpicture`, `key`, `money`, `busy`, `refused`, `model`, `other` |
+| `wait` · `publicHttps(url)` | `{ ms }` · pure → boolean | how long one way may take, its body included (120000 ms; OpenRouter documents an edge timeout, 524, without a length; picture models take tens of seconds) · whether a picture address may be read (below) |
+| more codes | | `noservice` (every way refused as not there), `notpicture` (the service says the model makes no pictures), `text` (an answer in words, no picture), `nochat` (`chat` chosen, no chat service), `garbled` (a 200 that could not be read whole: made, maybe charged), `slow` (no answer within `wait.ms`: maybe charged). The page's 再试 after `unreadable`, `garbled` or `slow` says that it pays again (`photo.again.paid`); under `chat` a `key` failure points to 模型 (`photo.err.key.chat`). **The scrub** (`scrub(text, key \| [keys])`) takes out each key written out, url-encoded and inside base64 at any alignment, and the parts of the address that may carry a token (a path part or query value of 12+ characters with a digit), and it runs on the whole text before the detail is cut to 600 characters. **A picture handed back as an address** (`data[].url`, a Markdown image in a chat answer) is read only when `publicHttps(url)`: https, no user or password, not a private, loopback, link-local, CGNAT or `.local`/`.test`-style host; with `credentials: 'omit'`, `referrerPolicy: 'no-referrer'`, `redirect: 'error'`, an `image/*` type and at most 8 MB; else the photo is `unreadable` (made, charged, not kept). An SVG is kept as a `data:` picture and shown only in `<img>`. `models()` for a wire service: OpenRouter's `GET /models?output_modalities=image` (those whose output has image), a relay's `GET {base}/models` filtered by picture names |
+| **For a self-builder's own backend** | | the wire is the seam: answer `POST {address}/images/generations` with `{ data: [{ b64_json }] }` (or `/chat/completions` with a picture in the message), and she picks 中转站 with that address. Modu never needs to know what draws it |
+| `bind()` | → `{ H, R, h, who }` | the companion open now, taken once before any await: his handle (`ModuCore.chatOf()`, §5: `same()` false once she opened another), his records, who he is (name, card, picture, pronouns) and his id. `look(c)`, `setLook(patch, c)`, `draftLook(c)`, `kept(m, k, cap, c)` and `make(…, { ctx: c })` take it (or a bare record API); without it they bind the companion open then. `draftLook`'s side call carries `{ for: H }` |
+| `everMade()` · `isData(record)` | → boolean · pure → boolean | this device has made a photo (its page then looks up kept photos even with no key; before, a bubble is left exactly as it was) · a record's `img` is a picture held in the page (`data:image/…`): only those are kept and shown, never an outside address |
+
+**What each service can keep the same** (as documented by each; not yet tried with a real key): Gemini's image models
+take the picture as a reference and are made for keeping a character the same across pictures; OpenAI's GPT image models
+take it through `images/edits`; FLUX Kontext takes it and a seed. None of them promises the same face every time, and a
+seed only repeats a picture when every word is the same, so the look and the reference carry the likeness, the seed only
+steadies it. A card with no picture has the look alone.
+
+**The page** (`app/screens/photos.js`): `photoFill(d, m, k, cap)`, called by `photoEl` in `chat-bubble.js`, shows a kept
+photo in his bubble, makes a fresh one (his message from the last 10 minutes) by itself when 自动冲洗 is on and the day
+allows, and otherwise puts a 冲洗 button there; `renderPhotoBlock()`, called by `renderSettings`, fills `#photoBlock` in
+设置.
+
+## 表情包: her stickers and the ones he sends (stickers 0.1, provisional)
+
+A plain script, `app/stickers.js`, loaded after `kaomoji.js` and before `screens.js`; it defines `window.ModuStickers`.
+Its page part is `app/screens/stickers.js` (the 😊 button by the type box). Not the mood sticker of §17: that one is his
+mood drawn by Modu under his reply; this is a picture one of them sends.
+
+**The tag is the message.** A sticker in the chat is text, `[表情: 名字]`, as 酒馆 and the other 小手机 write it (also
+`【表情包：…】`, `〔贴纸: …〕`, `[sticker: …]`; a name of 1 to 24 characters). Her message is the tag alone; his is a line of
+his reply. A tag does not count on a line that holds another bracketed `key: value` that is not a sticker tag, so a card's
+status line (`【表情：委屈】【动作：低头】`, his face, not a sticker) is never taken for one (two sticker tags on a line are
+two stickers). The chat file stays plain text, so any front end reads it, and a chat brought from another 小手机 that uses
+the same tag shows its stickers where she has pictures of the same names. The page lifts his tags out before the display
+regex (as it does photos), so a card's regex cannot eat them. **In her chat a tag of his anywhere in his reply** (its start,
+the middle of a line, its end, twice) is the sticker, never raw text; a name no sticker on this phone has (one he made up,
+a pack taken from him) and a tag cut off at the end of its line (`[表情: 晚`, the token limit) are left out. Hers with a
+name nobody has here shows as a quiet `[表情] 名字`. A tag inside a photo's caption stays in the caption (§7 `photoTags`),
+shown as its name in 「」. Previews (lock screen, 聊天 list) show `[表情]`.
+
+**Where a tag may be shown.** Only in her chat. Nothing else that shows or speaks his words carries one: the call (the
+通话 app's caption, its voice and its record `call`; the call screen without that app, caption and voice), his 线下 prose,
+and 声音's 试听 of his last message take every tag out with `strip`, wherever it stands. His chat file keeps what he wrote
+(as for every other tag, §7).
+
+**Where pictures live.** Hers: one record each in her own store (`ModuCore.myRecords`, type `sticker`: `{ name, src: data
+URL, mime, moving, pack, from: 'hers', captioned }`), on this device and in her backup only. Nothing is uploaded. A sticker
+comes from a file she picks (pictures, a `.zip` of them read with `ModuBackup.unzip`, a folder on a computer, 微信 PC's XOR
+`.dat`), or from a list of links she pastes or picks as a `.txt`/`.json`: one `名字:链接` a line, the way the other 小手机
+share packs (`名字：链接`, `名字 链接`, `链接 名字`, catbox's `名字 abc123.png`; JSON `[{ name, url }]`, `{ 名字: 链接 }` or a
+酒馆 world book). A link is kept as a link (`src` the https address, `link: true`): her phone shows the picture from where
+she put it, with no referrer, and Modu never fetches or copies it; a link that stops working shows as the quiet
+`[表情] 名字`. Telegram's `.tgs`/`.webm` are refused as `telegram` (not pictures yet). 1000 at most.
+
+A still picture is never refused for its size: on her phone (a canvas, nothing leaves it) it is drawn at most 360 px on its
+longer side and under `LIMIT.aim` (300 KB), in halving steps when it is camera-sized, turned the way the camera held it
+(JPEG EXIF orientation; the browser's own turn where it has one, else ours), and with its transparency kept. **A picture
+kept at its own size** is written **lossless** (lossless WebP where the browser writes it, checked by its `VP8L` chunk, else
+PNG) when that fits under `LIMIT.aim`, so pixel art and text stay exact. **A picture made smaller** (a photo: resampling has
+already changed its pixels), or one whose lossless form is over the aim, is written **lossy** at the best quality that fits
+(WebP, else JPEG for an opaque one and PNG for a see-through one), and made a little smaller when none fits, so photo
+stickers stay small. **Every still picture goes through the canvas, a small one too (never made larger), so nothing hidden
+in the file is kept**: no EXIF, no XMP, no PNG or WebP metadata chunk. **A moving picture (GIF, animated WebP, APNG) cannot
+go through the canvas: it is kept exactly as it came, whatever is hidden in its file included**, up to 2 MB, and her import
+line says so (`stk.moving.kept`). A moving one over 2 MB is left out (`too-big`: a canvas keeps only its first frame) and
+her line says why. An iPhone's HEIC is opened where the browser can (Safari) and otherwise left out as `heic`, never as
+"not a picture"; any other file the browser cannot open (an AVIF too) is `broken`; a canvas the phone has no memory for is
+`memory`. `added` entries say `shrunk: true` when made smaller and `moving: true` when kept as they came. An APNG is told by
+walking its chunks to the first `IDAT`, wherever its `acTL` stands, and a moving GIF by walking its blocks and counting
+frames (never by bytes that only look like a frame's).
+
+Modu's own packs are files beside the page, `app/stickers/<pack>/pack.json` (`format modu-stickers/0.1`, `by`,
+`stickers: [{ id, name, file, his?, also }]`) and their pictures, SVG or PNG, square, at most 360 px and 200 KB; only packs
+made for Modu go there, never anyone else's. `his` is a second picture for when he sends that sticker: 方方 is gold when she
+sends it and silver when he does, and in 贴贴 and 摸摸头 the two swap colours, so the sender is in the sender's colour.
+`find()` hands it over as `hisSrc`; a pack without it shows `file` for both.
+
+**Names are unique on this phone** (Modu's packs included): an import or a rename onto a taken name gets a number (摸摸头2).
+A chat points at a sticker by name, so this keeps an old message from turning into another picture. A picture with no name
+that reads as words (a QQ or 微信 hex or number file name) is called 表情N until she names it.
+
+**Her caption.** A sticker's name is the only thing he reads of it (Modu's own pack works the same way: its `name`, and
+`also`), so for hers the name is her caption: what it shows or when to use it. Each record carries `captioned` (boolean):
+`true` once she wrote or confirmed it (`rename`, `caption`), `false` while it only carries a suggestion. Every picture she
+imports is written `captioned: false`, its name the file's words when they read as words (`realWords`, used only for this
+suggestion: Chinese, Japanese or Korean, or Latin words of letters; never a host's id like `x7k2pq`, a camera's or an app's
+word like `image` or `截图`, or digits), else 表情N; the page asks her for every caption at once, the suggestion filled in for
+a one-tap yes. A name a pasted list gives (`开心:https://…`) is a person's caption: `captioned: true`. **A record with no
+`captioned` field (an older one) counts as captioned when its name is anything but 表情N**, whatever it looks like (`hug2`,
+`666`, `😭`, `T_T`), so no saved sticker stops reaching him; and her names are shown wherever they were. **He is offered only
+captioned stickers** (`hisStickers`, and so the `sticker` block's list). For a self-builder: an `addFiles` import reaches
+`hisStickers()` only after `caption()` or `rename()` for it. Each sticker in `packs`/`all()` carries `captioned`; Modu's own
+are all captioned.
+
+**His set** is his, in his folder (record `sticker-set` / `his`: `{ on, packs: [pack ids] }`); none written means Modu's
+own pack, on. Pack ids: `modu` for ours, `her:<packId>` for hers; `packId` is kept on each record and never changes, so
+renaming a pack (its title) keeps it in every companion's set.
+
+**His prompt.** A context block `sticker` (§32 layers: registered with `setContextBlock`, after `closing`, budget 900): the
+names of his set's stickers that have a real name (at most 40) and the rule: alone on a line, before any tags, rarely, at
+most one, only when it fits, never in place of words; "none in this reply" when one of his last 6 replies had one; and, when
+she has sent one in the last 20 messages or he has a set, that her `[表情: 名字]` is a sticker meaning that name. **Which
+requests carry it:** read from `words.kind` as the caller states it to `buildContext` (§23), never guessed from the other
+options. Only a request whose answer is a message of his in her chat: `chat`, `reach`, `reply-later`, `promise`, `invite`,
+`next` (`CHAT_KINDS`, the module's own copy). An app's turn (`app`: a game, the 通话 app's call, any `ModuCore.turn`), a
+request with no kind (信, 偷看, his day, the box) and a kind not on the list carry none of it, not even the line about hers.
+Of a chat turn, one on a call (`opts.call`, the call screen without the 通话 app) or in 线下 (`where: 'scene'`) gets no list
+(only the line about hers stays). His set is read for the one open; read again whenever the one open is not the one it was
+read for (a new phone says `loaded` before he is open). A self-builder's own brain sees the same tag in the history and may
+ignore the block.
+
+| Name | Arguments → returns | What it does |
+|---|---|---|
+| `tags(text, label?)` | → `{ text, names }` | each tag replaced by `label` (default `[表情]`; or `(name) → string`), the names in order; a tag cut off at the end of its line goes |
+| `strip(text)` | → string | every tag out, wherever it stands; the words close up (a space only between Latin text), a line left empty goes; a text with no tag comes back as it was |
+| `CHAT_KINDS` | → `string[]` | the request kinds that carry the block (above) |
+| `loaded` | → boolean | the first read of the library is in (a name not found then is not there) |
+| `only(text)` | → name or `''` | her message that is one sticker and nothing else |
+| `tagOf(name)` | → `'[表情: name]'` | the text to send |
+| `ready` · `load()` | → `Promise<packs>` | her stickers and Modu's packs read (again) |
+| `packs` · `all()` | → `[{ id, title, by, own, stickers }]` · every sticker | hers first, then Modu's |
+| `find(name, { his? })` | → sticker or `null` | exact name, then spaces and punctuation looked past, then a sticker's `also`; `his`: his set first |
+| `addFiles(files, { pack? })` | → `Promise<{ added: [{ id, name, shrunk?, moving? }], skipped: [{ file, why }], pack }>` | into her pack of that title (or a new one; `pack` its id). why: `not-picture` `too-big` (a moving one only) `full` `broken` `zip` `telegram` `bad-link` `same` (the same picture or link already hers) `heic` `memory`. An import is not offered to him until it is captioned; `added[].moving` marks one kept as it came |
+| `caption([{ id, caption }])` | → `Promise<[name kept or '']>` | her captions for several at once: each a `rename` that marks it captioned; an empty caption leaves that one waiting |
+| `uncaptioned()` | → her stickers | hers still waiting for a caption (not offered to him), for the page's gentle line |
+| `realWords(name)` · `heif(bytes)` · `exif(bytes)` | pure | a file name that reads as words (only for a new import's suggestion) · `'image/heic'`, `'image/avif'` or `''` · a JPEG's `{ has, o }` (an EXIF block there, its orientation 1..8) |
+| `addLinks(text, { pack? })` · `links(text)` | → the same as `addFiles` · `[{ name, url }]` | a pasted list of links; `links` only reads it |
+| `rename(id, name)` · `remove(ids)` · `renamePack(packId, title)` | → `Promise` | hers only; each reloads once at its end; `rename` is her caption (it marks the sticker captioned) |
+| `hisSet()` · `setHis(patch)` · `hisStickers()` | | his set, for the companion open now (bound when the call is made) |
+| `stickerRule(ctx)` | → string | the block's text (also for a test) |
+| `sniff(bytes)` · `unXor(bytes)` · `moving(bytes, mime)` · `nameFromFile(name)` · `autoName(name)` | pure | what a file is |
+
+It also hands its tag to §7 `keepTag`, so his mood tag before a sticker line is still read.
+
+## 消息操作: edit, delete, recall, quote a message, and his latest reply again (edits 0.1, provisional)
+
+`ModuCore.chatEdit`, in `app/core/chat-edit.js` (after `reach.js` in `index.json`); a core may leave it out (§1, "Members a
+core may leave out": the page asks with `in` and draws no menu).
+
+**One rule: a message he may have read never leaves `chat.jsonl`.** What she did is a mark in its `extra` (§5), so the file
+stays a 酒馆 chat and a backup or a restore carries it:
+
+| Mark (`extra.`) | Set by | What it means |
+|---|---|---|
+| `modu_id: <string>` | `appendToChat` and a handle's `append` (`chatOf()`), at birth: every message Modu writes; `chatEdit.quote` for an older or imported one | the message's own pointer, kept in `chat.jsonl` (so on a reload and in a backup), never sent in a prompt or a door body. Every message Modu writes has it from birth; an older or imported 酒馆 message gets one the first time something must point at it (a quote of it, a job booked from it, his reply written again; written to his chat through his handle before the copy is made; its `send_date` may be words: never a pointer). Every copy of a message's words carries it, or holds no words |
+| `modu_quote: { who: 'her' \| 'him', text ≤ 200, id }` | `send(text, settings, { quote })` (§1) | her message quotes the message whose `modu_id` is `id`. Found only by `id`, never by words or a date: a quote with no `id` is left alone by a take-back |
+| `modu_recalled: <ms>` | `recall` | she took her message back: `mes` is `''` (her words are gone from the file); she sees 你撤回了一条消息 |
+| `modu_deleted: <ms>` | `remove` | the same for her message, but her screen shows nothing; on his message, she deleted it on her phone (`mes ''`; his 心声 and tags go with it) |
+| `modu_edited: <ms>` | `edit` | her new words are `mes`; the old ones are not kept |
+| `modu_changed: <ms>` | `edit` of an unsent message | its words changed before he ever saw it: his history says nothing of it; `send` refuses a quote of it taken before |
+| `modu_regenerated: <ms>`, `swipes`, `swipe_id` | `regenerate` | his reply written again; his earlier words stay in `swipes` as 酒馆 keeps them |
+
+**Every copy of words she took back goes:** when a message is taken back, deleted or edited, its own `swipes`, `swipe_id`,
+`swipe_info`, `extra.display_text` and `extra.reasoning` go; a quote of it on another message (by `id` only, the same side)
+keeps its `id` and `who` and loses its words: `modu_quote: { who, text: '', id, gone: 'recall' | 'delete' | 'edit' }`; every
+job booked from it (a promise or next contact from his reply, `payload.reply` = its `modu_id`; a promise read from her
+request, `payload.her`) is dropped and keeps no words (`jobs.drop(id, writer, why, { blank: true })`, §26: its
+`payload.text` goes, also on a job already ended). His history then says `[She was quoting an earlier message of hers /
+something you said, which has since been taken back / changed; its words are gone]`, her screen shows
+`chat.edit.quoted.gone`, an unsent turn's kept door body is dropped (`door.forget`: hers, and any that quotes it), the quote
+bar closes (by the same `id`, a reply written again too), the closed sheet keeps none of its words, and his day's part about
+her (`life.js`, 「她说起…」) is written again from the chat. After an edit no promise is read from the new words. A quote of an
+edited message is emptied the same way.
+
+**The three rules.** (1) *One way out for words:* `unsay` in `chat-edit.js` (inside the core) is the only thing that takes a
+message's words out; recall, delete, edit and regenerate call it. By the message's pointer, through his handle, it walks:
+the message's own copies; quotes of it and the door's kept bodies of those turns and of its own; the jobs booked from it (a
+promise or next contact from his reply, a promise read from her request, his reply's jobs booked while she had someone else
+open too: `reach.bookFor` gives them `reply` / `her`); `reach`'s missed lines and promise-cap skip lines (§37); the events
+waiting for her outside memory (`memory-wait`, §31: each `chat` message has `id`); Modu's memory queue of days
+(`memory-queue/days`: her chat line of that day). His day hears it through `edited` (§27: a slot's `said_id`; her part
+rewritten for the window and for an older day of that message). A copy made from a message checks the message again right
+after its own write (a job, a skip line, a quote, the line a ringing promise would write), so a copy and a take-back that
+race end with no words. (2) *One handle per action:* taken before the first await; the chat is changed and written in one
+tick; every later write goes through it; after an await `same()` decides (she left him: the rest goes into his folder, his
+`[state]` waits as a job there, nothing is drawn); `edited` says `companion` and `here` (§2). Busy is his: his own phase
+(`phaseOf`), a regenerate of his, or the very turn of the message on its way to an outside mind. (3) *One door call, one
+fresh id, in order* (the door's `edit` row, §38).
+
+Not reached, each an honest limit: a failed write of `chat.jsonl` (the file keeps the words until the next good write, which
+puts the whole chat again; she is told); the usage tally in prefs `modu-calls` (设置 › 用量: the first 40 characters of the
+last 40 calls, a true record of calls that happened, this browser only); a job booked by an older build with no pointer (a
+promise expires a day after its time); a notification, a body, his voice (shown or spoken already); what a model wrote after
+reading (memory items, his diary, the evening, posts, the state log: his own writing, not a copy); what an outside memory
+source was already told; a backup or her home server's copy (a snapshot she made); another tab of hers that still holds the
+old chat and writes it back; a day of his noted for rewriting while she was elsewhere is kept in memory only (a reload
+loses the note); after a regenerate she left, the new reply's plan is not read into his day; an `edit` call refused as moved
+(she left before it went) is not tried again.
+
+A message of hers that never reached him (`modu_unsent`) is taken out whole when she deletes or recalls it: no mark, nothing
+in his history; an outside mind is told all the same once it was handed to the door (`modu_turn`). A held message of hers
+(`modu_asleep`, §37) taken back loses that mark, and when none of hers waits any more any `reply-later` job (held while he
+slept, or read and left for later) is dropped; `reach`'s wake booking skips a message taken back.
+
+**What he is told.** A card: the history block (§16) puts, in a taken-back message's place, `[She took back a message she
+had sent here; its words are gone]` (her turn), in a deleted message of his `[She deleted a message of yours here, on her
+phone; its words are gone]` (a system line, never his own voice), after an edited one `[She edited this message after
+sending it]`, and before a quoting one `[She is quoting what you said: 「…」]` (`She` is her name when she gave one). A
+message with no mark is sent exactly as it is. An outside mind (§38) gets no history: the door has the call **`edit`** (a row,
+`door.calls.add('edit', { prefix: 'e', wait_s: 30, needs: ['op', 'turn'] })`), request `{ v, id, companion, at, op:
+'recall' | 'delete' | 'edit' | 'his', turn, text, phone }` (`turn` the id of her turn it is about, `text` the new words for
+`edit`, else `null`) → `{ v, id }`. A mind that does not list it is never sent one; the change stands on the phone and the
+result says `told: 'untold'`. The door's `turn` body carries `quote: { who, text, gone? }` when her message quotes one
+(`text` `''` and `gone` once the quoted message was taken back, deleted or edited).
+
+| Name | Kind | Arguments → returns | What it does |
+|---|---|---|---|
+| `chatEdit.version` | pure | `'0.1'` | |
+| `chatEdit.kinds(msg)` | state | message (or a copy: same side, time, words) → `string[]` | the actions it takes now: hers `quote edit recall delete`; his `quote delete`, and `regenerate` when it is his latest message, answering her message right before it (not a 主动 one, not words she took back) and his mind is Modu's own; a chat card or a message taken back: none |
+| `chatEdit.canRegenerate(msg)` | state | → `'ok'` or why not | `not-found` `not-his` `card` `outside` `not-latest` `not-reply` |
+| `chatEdit.busy(msg?)` | state | → boolean | the open companion's: a reply of his is on its way (his own phase, `phaseOf`, kept per companion: she may leave and come back), one of his is being written again, or (with `msg`) that message's turn is on its way to an outside mind (her send, or a resend from the beat) |
+| `chatEdit.recall(msg)` · `remove(msg)` · `edit(msg, text)` | call | → `Promise<{ ok, told, removed?, partial?, failed? } \| { ok: false, code }>` | as the marks above, one write of his chat, the open companion only. `partial: true` and `failed` (the names of the parts that failed: `jobs`, `reach`, `memory-wait`, `memory-days`) when a copy of the words could not be cleared (a storage error); the page tells her in one line (`chat.edit.partial`); a regenerate's result carries the same. `told`: `card` (his history tells him), `told` (the door's `edit` went), `untold`, `never` (an unsent one never handed to the door), `same` (an edit to the same words). Codes: `not-found` `not-hers` `card` `busy` `empty` |
+| `chatEdit.regenerate(msg, opts?)` | call | `opts` as `send`'s (`window`, `inner`, `actions`, `settings`, …) → `Promise<{ ok, msg, dropped } \| { ok: false, code }>` | a card only. His prompt is built from the chat without his old reply, asked once (counted as her chat turn, §37), and the new words go into the same message (event `edited` `{ op: 'regenerate', msg }`, never `message`); the `promise` and `next` jobs made since that reply are dropped (`dropped`); his card state moved by the old reply stays, and the new one cannot move it again in the same turn (§29). Refused, the old reply untouched: `busy` (pressed twice), `later` (anything came after it meanwhile; a reply with anything at all after it, a chat card too, is `not-latest`), `moved` (she opened someone else), `failed` (the model, with `why`), `empty`, and the `canRegenerate` codes |
+| `chatEdit.quote(msg, part?)` | call | → `Promise<{ who, text, id, taken } \| null>` | the quote for `send`: gives the message its `modu_id` if it had none (and writes his chat); `part` the words of the part of his reply she pressed; `taken` (ms) when it was taken. `null` too when, after that write, she has opened someone else, or the message is gone, taken back or changed |
+| `chatEdit.quoteOf(msg, part?)` | pure | → `{ who, text, id? } \| null` | the same without giving a pointer (`id` only when the message has one) |
+| `chatEdit.msgId(msg)` | state | → string | the message's `modu_id`, or `''` |
+
+Event `edited` (§2): `{ op: 'recall' | 'delete' | 'edit' | 'regenerate', at: <send_date>, is_user, id?, removed?, dropped?,
+msg?, companion, here }` (`msg` for a regenerate; `companion` his id; `here` true only when said while he was still the one
+open, since the action began), emitted once his chat is written, before an outside mind is told (that call may wait up to
+30 s; the result's `told` says what came of it). Always emitted; the page, `reach` and his day act on the open chat only when
+`here` and `companion` is the one open (his day notes the day for his next open otherwise). Nothing changes a memory already
+written (§6, §31): the memory job reads `mes`, so what she took back is not read again, and the page says, before she
+deletes or edits, that what he already remembers stays (记忆 is where she changes it).
+
+**The chat (the page).** A long press (a right click on a computer) on any part of a message opens a sheet: 复制 (the page's
+own, since a long press does not select the words), then what `kinds` gives, less what her switches turn off: 引用, 编辑,
+撤回, 删除, 让他重新回. Each element drawn for a message carries it (`el.moduMsg`; a part of his reply also `el.moduPart`, its
+words), on every shape: `.b`, `.b[data-photo]`, `div.stk[data-sticker]`, `.b[data-sticker]`, `.actline`, a scene's
+`.prose`, and the grey line of a reply with nothing left; a chat card, a stamp, a scene mark and his mood sticker carry none.
+The message's parts are `.picked` while the sheet is open; her quote is `.quoted` under her bubble; the bar over the type box
+while she quotes is `#quoteBar.quotebar`; a recalled message is `.sysline.recalled` (with a `.reedit` button for this visit).
+Nothing opens while she is sending or his reply is coming (a toast). Deleting his reply of several parts deletes them
+together, and the sheet says how many. Her switches are the chat's options (apps 0.6 `options.declare('chat', …)`, scope
+`contact`, his folder, 设置 › 应用 › 聊天): `edit.quote`, `edit.edit`, `edit.recall`, `edit.delete`, `edit.regenerate`
+(switches, on) and `edit.his` (`auto`: on for a card, off for an outside mind; `on`; `off`). Words: `chat.edit.*`,
+`chat.opts.*`.
 
 ## The report: the phone's last errors and what the self-check found (report 0.1, provisional)
 
@@ -3772,3 +4282,210 @@ no inbox: the button copies); switch the log off (`report.keep(false)`: no more 
 replace it whole: set `ModuCore.report` before `report.js` loads (it then adds nothing), or leave `report.js` out of the
 join. A host with no localStorage passes its own prefs: `report.usePrefs({ getItem, setItem, removeItem })`. Also
 `entries()`, `clear()`, `keys` (the three prefs keys).
+
+## The call's face and its two kinds: `window.ModuFaces` (faces 0.1, provisional)
+
+The call screen draws his face in a video call only through this list, so a VRM, Live2D or a self-builder's own renderer
+plugs in without editing the call screen. `app/faces.js` is a plain script loaded after `voice.js`. It is optional: without
+it, a video call shows his picture.
+
+| Member | Kind | Arguments → returns | What it does |
+|---|---|---|---|
+| `version` | | `'0.1'` | |
+| `add(renderer, { last? })` | call | → a function that removes it | tried before the ones already there (`last: true`: after them; the page adds its VRM renderer so); the same `id` again replaces it; throws without `id` and `mount` |
+| `remove(id)` · `ids()` | call | | the list, in the order tried |
+| `mountFirst(host, who, stale?)` | call (the page) | → `Promise<{ id, handle } \| null>` | the first renderer whose `can(who)` is true and whose `mount` gives a whole handle; one that throws, rejects or gives no handle is skipped. `stale()` true (the call ended while loading): the handle is disposed and `null` returned. Each renderer gets a box of its own inside `host`, filling it; a renderer that is skipped, or whose call ended, is removed with its box, so nothing it left touches the next call |
+
+A **renderer** is `{ id, can?(who) → boolean | Promise<boolean>, mount(host, who) → Promise<handle> }`. `who` is
+`{ id, name, avatar, mood, kind: 'video' }`, frozen. `host` is an empty element covering the call behind its controls
+(`#vrmHost`). A **handle** is `{ setEmotion(mood), setTalking(on), dispose() }`, all three required (the shape `avatar.js`
+returns). `mood` is one of joy, sadness, anger, surprise, relief, neutral. `setTalking(true)` runs while his voice plays, or
+while his words show when 声音 is off. The page's own renderer is `vrm` (his VRM through `avatar.js`, when he has one). With
+none that can draw him, the call shows his picture as §19 says. A tap on it fills the screen (`.noface.full`), and another
+tap brings the round one back.
+
+**The call's kinds and states (the page, `#s-call`).** `data-kind` = `voice` (his chat's phone button, `#callVoiceBtn`: his
+round picture, no camera tile, no renderer) | `video` (the video button and every other way in). `data-state` = `ring`
+(正在呼叫…, a tone made in the page, 说话 and 打字 waiting) → `live` (he picked up, 2.2 to 3.8 s later). The timer and the
+通话 app's session start at `live`, so a call hung up while ringing leaves nothing. The 通话 app's `live(ctx)` takes
+`ctx.kind` (`'voice'` | `'video'`, absent = video), and its records `call` and `calls` carry `kind` (absent = video).
+Calls are behind the developer switch while they are 开发中. A call starts only when `ModuVoices.which` ("His voice through a
+service") names a voice; the phone's default voice does not stand in behind 声音. In developer mode she may choose the
+phone's own voice for a card (`dev: true`), and then 声音 reads him with it (and `?tts=edge` applies). Outside developer
+mode, §34 holds unchanged.
+
+**Test material, developer mode only.** `app/faces-test.js` is a renderer from outside the call screen, added through
+`ModuFaces` as a self-builder's would be: with `?face=deno` (a VRM through `app/avatar.js`) or `?face=xiaolang` (Live2D,
+Cubism 4) the call screen loads it, and it draws from `app/local/test-faces/`, which is not in this repo (put your own
+there). With `?tts=edge`, the call's trial voice is Edge TTS from the same server's `/tts?v=&t=&r=`: a line with Chinese in
+it is read by `zh-CN-YunxiNeural`, any other by `en-US-BrianNeural`; no answer means the device's voice. A local server you
+run yourself must answer `/tts`; the page asks nothing else of it.
+
+## What he can take in: `window.ModuSenses` (senses 0.1, provisional)
+
+`app/senses.js`, a plain script loaded after `app/photo.js`. It reads the core only through listed members
+(`loadSettings`, `serviceOf`, `listModels`, `callModel`, `calls`, `door`, `currentId`, `on`), and calls no model for a
+companion whose mind is outside.
+
+| Member | Kind | Arguments → returns | What it does |
+|---|---|---|---|
+| `see(settings?)` | pure (prefs, the name, the door) | → `{ state: 'yes' \| 'maybe' \| 'no' \| 'unknown' \| 'nomodel', by: 'list' \| 'name' \| 'test' \| 'use' \| 'mind' \| '', model, svc, auto, mind? }` | whether her chat model sees pictures now, and how that is known. `mind: { takes: false, host }` for an outside mind (door 0.1 carries words only; `state: 'no'`, `by: 'mind'`); also `mind: { takes: false, host: '', core: true }` for a core that leaves out `messageParts` (§1: no picture can go in his request, so no test is owed or run). A guess from the name: `maybe` (`-vl`, `vision`, `4o`, `gemini`, `claude`, …), `no` for DeepSeek's `deepseek-chat` / `deepseek-reasoner` on DeepSeek. `auto`: when the test before a first photo ran (0: never) |
+| `needsTest(settings?)` | pure | → boolean | the first photo on this model waits for the test: a guess or unknown, never tried by itself, not an outside mind |
+| `preflight(settings?, { testing? })` | call | → `Promise<see()>` | before her first photo on an untried model: the model list first when it is OpenRouter's (free), then the test, once per service and model, ever. `testing(v)` is called just before the test goes (the preview then says 正在看…). A test that fails or times out leaves it `unknown`, never `no` |
+| `test(settings?, { auto?, wait? })` | call | → `Promise<{ ok, state, why: 'yes' \| 'wrong' \| 'refused' \| 'timeout' \| <§10 code> \| 'mind' \| 'nomodel', by: 'test', detail? }>` | one tiny real request: a 64 px picture of one digit (2 to 9) in one of four colours (red, blue, green, yellow), and "What number is in the picture, and what colour is it? Answer with the number and the colour only, like: 7 red"; no system prompt, no card, `max_tokens` 600; counted `see-test`. Passes only with the right digit and the right colour and no other (Chinese numerals and 红 蓝 绿 黄 count). A 400 / 422 / 404 naming the image is `refused` (`no`); a wrong answer is `wrong` (`no`); any other error leaves the row as it was. 试一下 calls it on every tap; it waits 25 s at most |
+| `learn(settings?)` | call | → `Promise<{ see, by: 'list' } \| null>` | the service's own model list (`listModels`'s `takes`, §10): free, not counted |
+| `remember(settings, row)` · `guess(model, svc)` · `judge(answer, pick)` · `rowKey(settings)` · `svcOf(settings)` | call · pure | | the row kept for this service and model; the name guess; the test's verdict; the row's key (`<service id or address host>\|<model>`) |
+| `where(settings?)` · `told(place)` · `markTold(place)` | pure · call | → `{ dest: 'chat' \| 'mind' \| 'phone', place, svc, host?, router? }` · boolean | where her photo would go now (`phone`: the picture stays on the phone); the places she has been told about once (`chat:<svc>`, `mind:<host>`, `phone`) |
+
+Device prefs `modu-senses` = `{ v: 1, models: { "<svc>|<model>": { see, by, auto?, at } }, told: { "<place>": at } }`: this
+device only, like her keys, never in his folder or a backup. The rows are a cache: 试一下 always runs again and overwrites
+its row. The event `pictures` (§2) with `why: 'image'` marks the model `no`, by `use`. Not built: an eyes service for a model
+that cannot see (`eyes.add` / `eyes.list`), and an outside brain's `takes` (a later door version).
+
+**Her photos: `window.ModuHerPhoto` (her-photo 0.1, provisional).** `app/her-photo.js`, loaded after `app/senses.js`.
+
+- `precheck(file)` → `''`, `big` (over 50 MB) or `notphoto`.
+- `shrink(file)` → `{ img, w, h, gif }`: a JPEG at 0.85 on white, at most 1280 px on its long side, drawn again so no EXIF
+  field survives; a blank draw is drawn again in two steps; throws `big` / `notphoto` / `heic` / `unreadable`.
+- `bind()` → the handle taken at 发送, before any await (`{ H, R, who, her }`).
+- `keep(c, pics)` → ids (records `her-photo`, §12, through `c.R` only).
+- `remove(c, ids)` → how many left his folder (each record, the picture and his description of it, through `c.R` only, and
+  from what this page read, never read back in this visit; its entry's `gone` calls it when she takes the message back).
+  One that cannot leave his folder: the others still go, the ids left are kept owed on this phone (`modu-her-photo-gone`,
+  never in his folder), and it throws `code: 'photo-left'` with `ids`, so the take-out walk names `her-photo` in `failed`
+  and the page tells her (`chat.edit.partial.photo`).
+- `sweep(c, msgs)` → how many owed records left his folder now: run when his chat is opened (`loaded`); an owed id that a
+  message of `msgs` still names is no longer owed and stays (the take-back did not land).
+- `decide(settings)` → `{ pictures, seen, why }` (`why`: `cannot` / `untried` / `nomodel` when it goes as words; the page
+  passes it as `pic.why` and `send`'s `picsWhy`); `nomind` and no pictures with a core that leaves out `messageParts`.
+- `takes()` → whether the core takes her photo (`messageParts` is there).
+- `carry(settings)`: her text message while her photo of this turn is unanswered: `{ pictures: true }` when her model sees
+  and she was told about that place; `{ ask: { test, place, svc, router } }` when the carry owes the test first (`test:
+  true`, a model nobody has tried) or the first-time notice for a place she was not told about: the page settles that before
+  it sends (a carry is a real send); else `{}`. A photo marked `again` (§5) is carried as her current turn's.
+- `due(settings)` → `{ pictures: true }` · `{ ask, why: 'untried' \| 'untold' }` · `{ why }`: the one decision `carry` and
+  the core's reply-later share (its entry member `decide` answers from it: an `ask` goes as words at his wake, nothing is
+  asked of her then). Her photo then reads `[The photo she sent a little earlier has loaded now.]` when an `again` photo goes
+  as a picture, and, in a request that is not his answer to her (`kind` other than `chat` / `reply-later`: a promise, a
+  message he starts, an app turn), an open photo of her turn reads `[She sent you a photo that you have not opened yet: …]`,
+  never "did not load".
+- `away(c, text, ids, seen)`: she opened someone else while it was kept: her message goes into his chat, unsent, nothing
+  drawn on the screen she has open.
+- `marked(c, ids, seen, since, text)` → whether her message carries the mark, putting it on her message (found by time and
+  words, through `c.H`) when the core ignored `send`'s `pic` (the backup path).
+
+It adds the `messageParts` entry `her-photo` (§1, §16) and the block `her-photo` (§16), and keeps the `seen` event's lines
+(§2) on each photo by its id (no side list of a turn's photos: the core settles them, §1 `send`); a photo whose picture he
+got with no line gets one `sideCall('see', …, { chat: true, for })`, never for an outside mind. At most 4 photos in one
+message.
+
+## His voice through a service: `window.ModuVoices` (voices 0.1, provisional)
+
+He speaks in a voice she chose for this card, through a voice service, in calls and (with 朗读 on) in the chat.
+`app/voices.js` is the list of services, a plain script loaded after `voice.js`; Modu's own entry, `app/voice-wire.js`
+(`window.ModuVoiceWire`), is loaded after it and adds itself. Both are optional: without them the page reads only a card's
+own approved phone voice (§34), and a call on any other card does not start. The page's part is `app/screens/voice-svc.js`.
+
+| Member | Kind | Arguments → returns | What it does |
+|---|---|---|---|
+| `version` | | `'0.1'` | |
+| `add(entry, { last? })` · `remove(id)` · `ids()` · `get(id)` · `ready(id)` | call | → a function that removes it · · `[id]` · entry · boolean | the list of services, the ones added later tried first (Modu's own is added `last`); the same `id` again replaces it; throws without `id` and `speak`. `ready(id)`: the entry's `ready()` (one that throws is no) |
+| `which({ mine, card, dev, ready? })` | pure | → `{ mode: 'service', engine, model, voice, by }` \| `{ mode: 'phone', name, dev, by }` \| `null` | who reads him now. `mine`: her choice for this card (the record below); `card`: §34's `ModuVoice.approved(card, params)`; `dev`: the developer switch. Her choice wins; one she cannot use now (a phone voice with the switch off, a service not set up on this device) falls back to the card's own phone voice; a phone voice of hers is read only in developer mode, whatever her record's `dev` says; a card that declares a phone voice speaks with it. **A card's service voice is never used by `which`**: `approved: true` means nothing for it. `null`: nothing is read, and a call does not start |
+| `suggest(decl)` | pure | → `{ engine, model, voice }` \| `null` | a card's (or his params') service voice as a suggestion only, `approved` or not: 给{name}选声音 lists it first as 角色卡建议的声音; it is used only after she heard it (▶) and chose it (用这个). A phone voice, or one with no `voice`, is no suggestion |
+| `spoken(text)` | pure | → string | the one cleaner every entrance uses before anything goes to a service: no `*actions*`, no bracketed tags (`[照片: …]`, `[表情: …]`, `[time]`, `【…】`, any `[ … ]`), no HTML-like tags, and no inline action in `（…）` or `(…)`, full-width or half-width, anywhere in a line: every balanced pair is an action and goes, whatever is inside and however long, nested ones too; a lone full-width `（` drops the rest of its line and a lone `）` drops its line up to it, so an unbalanced action is never read; a lone half-width `(` or `)` drops only the mark itself, so smileys and lists keep their words (`好的:) 明天见`, `1) 先吃饭 2) 再睡觉`); 「」 and 《》 are words; `''` when no letter or digit is left: then nothing is sent and nothing is paid. The page puts its photo and 表情包 strips in front of it (`voiceWords`) |
+| `sentences(text)` | pure | → `[string]` | his line in pieces to read: at 。！？!?… and line breaks (and `. ` before a capital), a piece under 6 characters joined to the next, none over `MAX_PIECE` (180), at most `MAX_TOTAL` (1200) characters of one answer; a piece with no letter or digit is dropped |
+| `lines({ text, whole?, fetchLine(piece, signal), play(blob, signal), onStart?, onEnd?(ok), onFail?(err) })` | call | → `{ parts, done, stop() }` | `text` goes through `spoken` first; `whole: true`: one request for the whole answer (朗读). One answer read piece by piece: the first piece is asked at once, each next one when the one before starts playing (at most one piece ahead is paid for). A failed piece stops the rest, never asked again; `onFail` once, then `onEnd(any played)`. `stop()` aborts what is in flight, is quiet, and ends with `onEnd(true)` if a piece had started |
+| `wav(bytes, rate)` · `silentWav()` · `sniff(bytes)` | pure | → `Uint8Array` · a `data:` URL · `'mp3' \| 'wav' \| 'ogg' \| 'flac' \| 'aac' \| ''` | bare 16-bit mono PCM made a WAV file; a short silent clip at 48 kHz (played inside her tap to unlock sound on iPhone Safari); what kind of sound a body starts with |
+| `testDoor({ host, dev, query, stored })` | pure (test-only) | → boolean | the page checks may open a call on a card with no voice only when the page is served from exactly `localhost` or `127.0.0.1`, the developer switch is on, and the check asked (`?callvoice=skip` or `localStorage['modu-callvoice'] = 'skip'`). Never on her site or any other host |
+
+An **entry** is `{ id, label?, ready() → boolean, models?() → Promise<[model]>, speak(text, { model, voice, signal }) →
+Promise<Blob>, transcribe?(blob, { signal }) → Promise<string> }`. `speak` gets one piece of his line and nothing else, and
+gives back sound the page can play, or throws with `code` (below) and a `detail` scrubbed of every key. A `model` is
+`{ id, name, voices: [id] | null, format }` (`voices: null`: the service lists none and she types one). A model served by
+several providers lists only the voices all of them take; when they share none, `voices` is the first provider's list and
+the model carries `mixed: true` (a voice may work on some of its providers only). `transcribe` is part of the shape and not
+built: no entry has it yet, and the page does not call it (her words come from the phone's own speech recognition).
+
+**Her choice for this card** is the record `voice/his` in his folder (§12; writer the page's `voice-svc.js`, manifest app
+`voice`): `{ type, id: 'his', engine: 'wire' | 'browser' | <an entry's id>, model?, voice?, name? (a phone voice), dev?
+(true for a phone voice: read only with the developer switch on), by: 'her', at, v, date }`. It travels with him in a backup
+like any record type; no sound is ever kept in it or anywhere. A card that declares a service voice does it the §34 way:
+`card.extensions.modu.voice` (or `params.voice`) `{ approved: true, engine: '<an entry id>', model, voice }`. **What that
+field means:** for a service voice it is a **suggestion**, never a choice: it is not read by itself, `approved` changes
+nothing, and a call stays refused until she has chosen a voice on the 声音 page (the suggestion listed first, heard with ▶,
+taken with 用这个). For a phone voice (`engine: 'browser'`) it means what §34 says.
+
+**Modu's own entry, `wire` (`window.ModuVoiceWire`, voice-wire 0.1).** One OpenAI-shaped speech endpoint:
+`POST {address}/audio/speech` `{ model, input, voice?, response_format }` → the sound itself. The address is OpenRouter's
+(`https://openrouter.ai/api/v1`, her OpenRouter key), the chat's own (read through `ModuCore.currentSettings()` at the
+moment of each line, never copied: the same rule as §43), or a relay's she types (`compat`, a key optional).
+
+| Member | Shape | What it does |
+|---|---|---|
+| `SERVICES` · `service(id)` | `[{ id, name, base?, keyUrl?, chat?, needsBase? }]` | `openrouter`, `chat`, `compat`, in this order |
+| `settings()` · `save(patch)` · `forget()` · `ready()` · `keyStale()` | `{ service, key, base, model }` · boolean | `localStorage['modu-voice']`, this device only: never in his folder, a backup, a record, a log or an error text. Under `chat` no key is kept. **A key is bound to the address it was typed for** (kept with `keyFor`): a new service or a new relay address drops it before any request, and a relay with no key of its own never gets the chat's. Every request address is built as a URL (an address with a query keeps it after the path); a key never goes into one. `keyStale()`: a key kept on this device that is not bound to the address stored now (saved by an older build, or an address changed by hand): never used, never bound by a later save that brings no key; the 声音 page's service block and the call's refusal say it needs pasting again. **No request follows a redirect** (`redirect: 'error'`): it ends as `net`. `model` is the speech model whose voices she browses; her choice for a card carries its own. A new service starts with no model and no key. `ready()`: a service with an address, and a key for OpenRouter |
+| `models()` | → `Promise<[model]>` | OpenRouter: `GET {base}/audio/speech/models` (each model's speech output: `supported_parameters.voice` `{ type: 'enum', values }` or `{ type: 'unknown' }`, `response_format.values`); if that is not there, `GET {base}/models?output_modalities=speech`. A relay: `GET {base}/models`, the names that say speech (not transcription); `tts-1`, `tts-1-hd`, `gpt-4o-mini-tts` with OpenAI's voices. Kept for the visit |
+| `format` of a model | `'mp3' \| 'wav' \| 'pcm:<rate>' \| ''` | asked for: mp3 when listed, else wav, else bare PCM when its rate is published (Gemini 24 kHz, HeyGen 44.1 kHz; wrapped as WAV here), else `''`: the model is listed as "cannot play here" and never asked. A model whose formats are not listed is asked for mp3 (Gemini: wav) |
+| `speak(line, { model, voice, signal, format?, seen? })` | → `Promise<Blob>` | one request, never repeated by itself (each may cost money). `seen` (optional, for a developer's log): called once with what the service answered, before it is judged: `{ status, type, bytes, head, kind, asked, big }` (the media type without its parameters, the length, `head`: the first 16 bytes as hex only for a 2xx body that is not text (its first 4 only when it is no sound `ModuVoices.sniff` knows), else `text`, `json` or `html`, what `ModuVoices.sniff` saw, the format asked); never the words, the key or the address. A `seen` that throws changes nothing. Its answer is read under one clock (`wait.ms`, 30 s) and up to `MAX_AUDIO` (8 MB), piece by piece, dropped as soon as it passes (a huge body is never read whole). Only sound is handed back: a 200 that is JSON, text, a web page, empty, or bytes that are not sound and not labelled `audio/*` is `notaudio`. Bytes labelled `audio/*` that are no sound it knows (not whole MP3 or ADTS frames, WAV, Ogg or FLAC: raw PCM labelled as mp3, m4a, WebM, a broken mp3) are `format`. **The bytes decide:** a body that does not start like sound is never played, whatever its label; one that reads as words is classified (`money`, `key`, …); bare PCM is wrapped only when it is labelled PCM (`audio/pcm`, `audio/l16`, `audio/raw`) and is whole samples. A header with no sound after it (an ID3 tag alone, a WAV with no samples, under 128 bytes) is not sound. A streamed WAV whose data size is the placeholder `0` or `0xFFFFFFFF` is sound when samples follow, and `ModuVoices.fixWav` sets its sizes so it plays; an ID3 tag with zero padding before real frames is sound |
+| codes | | `nokey`, `nomodel`, `net` (no answer: offline, a wrong address, or a service that does not let a web page call it, CORS: a page cannot tell them apart), `slow`, `stopped` (her hang-up, quiet), `cut` (broke off while it came: maybe charged), `big`, `notaudio`, `format`, `key`, `money`, `busy`, `refused`, `voice`, `model`, `noservice` (no `/audio/speech` there), `other`. The page has one plain line for each (`voice.err.*`) |
+| `classify(status, body)` · `scrub(text, keys)` · `masked(key)` · `parseModel(m)` · `pickFormat(id, formats)` · `wait` · `MAX_AUDIO` · `OPENAI_VOICES` | pure | **The scrub** takes out each key sent (hers and, under `chat`, the chat's) as written, url-encoded and inside base64 at its three alignments, **without regard to case** (an all-capitals copy too), as hex, split by spaces, line breaks or JSON escapes, and the parts of an address that may carry a token (a path part of 16+ characters with no `-` or `.`: a token of letters only), before the detail is cut to 400 characters |
+
+**The page** (`app/screens/voice-svc.js`). 声音 (`#s-voice`, `#voiceSvcBlock`): {name}的声音 (his voice now, 给{name}选声音,
+去掉{name}的声音) and 声音服务 (服务, 地址, key, 说话的模型, 拉取说话的模型, 试听, 删掉), with the cost and privacy line.
+给{name}选声音 lists the voices of the chosen model; ▶ reads one fixed line (`voice.try.line`, never card text), kept for the
+visit so a second ▶ is free; 用这个 shows only after that voice was heard. In developer mode it also offers the phone's own
+voice (`dev: true`). **Calls**: `go('call')` on a card where `which` gives `null` opens one sheet ({name}还没有声音,
+去给{name}选声音, 先不打了) and nothing rings (both kinds of call). With a voice, 声音 starts on; the tap that starts the call
+unlocks one `<audio>` (the silent clip); his answer is read through `lines`; a new answer, her mic, 声音 off and hanging up
+stop it at once; a failed line leaves his caption, moves his mouth on a timer, and says so once per call. **朗读** in the
+chat reads through the same service (never the phone's voice for a service voice, even when it fails), **only while his
+chat is the screen she has open and the page is visible, for a new message (at most 2 minutes old; a reply written again at
+her tap counts as new), after a tap in this page load opened sound, as one request per message**. The 声音 page's 朗读 switch
+off stops a line that plays; one play at a time on the one `<audio>`. 试一下 reads his last message's spoken parts (as
+朗读), through the same cleaner. After a reload, while sound is locked, the first message that would have been read shows
+one quiet line in his chat (`.vs-locked`, `voice.locked`); a tap on it, or on any sound control, opens sound; nothing is
+sent meanwhile. Calls stay behind the developer switch.
+
+**For a self-builder:** keep your own voice by adding an entry (`ModuVoices.add({ id: 'mine', ready, speak })`) and
+writing `{ approved: true, engine: 'mine', voice }` into the card or `params.voice` (a suggestion: she hears it and takes it
+once with 用这个 in 给{name}选声音); or answer `POST {address}/audio/speech` with the sound, and pick 中转站 with that
+address. Leave voice out by leaving out `voices.js` and `voice-wire.js`.
+
+## Who owns what
+
+| Interface | Owner (may grow it): the file or module | Everyone else |
+|---|---|---|
+| §1 §2 §6 §7 §10 §12 §16 §23 | `app/core.js` (the core; app sessions, neutral cards: `app/core/sessions.js`; `turn`: `app/core/turn.js`; notice rules: `app/core/events.js`) | read and call only; every app may write the log (§23); a later version adds notice rules (§1) |
+| §3 §4, the page shell | `app/index.html` (markup) and `app/screens/`, `app/words.txt`, `app/layout.css` and `app/skins/` | apps add their own section and scoped CSS |
+| §5 | `app/core.js` (Store); her edits to his card: `app/core/card-layer.js` (`ModuCore.cardLayer`) | |
+| §8 §9 | `publish` in `app/core.js`; the bridge on the other side of §9 is not in this repo | |
+| §11 | `app/apps/registry.js` and the page hook in `app/index.html` (markup) and `app/screens/` (apps 0.5: `ctx.session`, `ctx.contact`, the address, the picker, the header chip, the ··· contactActions) | every app in `app/apps/<id>/` builds on it, and declares its own `writes` |
+| §13 | `app/backup.js` | 设置 calls it |
+| §14 | `app/look.js` | the page and safe mode call it |
+| §15 | `app/safe.js` | the page calls it |
+| §17 | `app/kaomoji.js`; the data file `app/kaomoji.txt` | the page calls it |
+| §18 | the page hook in `app/index.html` (markup) and `app/screens/` (the neutral cards since apps 0.5) and `appendToChat`'s `announce` option, `addChatCard`, `chatCardKind` in `app/core.js` | apps call it; only `s.end({ card })` makes a summary card |
+| §19 | `app/index.html` (markup) and `app/screens/` (设置 → 关于, `data-dev`, the version meta) | apps never read the switch |
+| §20, and §1 first run | `app/lock.js`; `firstRun`, `greetingFor`, `removeContact`'s `files` in `app/core.js` | the page calls it |
+| §21 | `app/life.js` | 朋友圈 and 日记 call it and give it their `life` part (life 0.2; `offers` since life 0.3); the page loads it |
+| §22 | `app/voice.js` | the page calls it |
+| §24 | `app/core.js` (`myRecords`, `shareWith`, the `known` block) | apps keep her things in `myRecords`, and share through `shareWith` only |
+| §25 §26 §27 §28 §29 §31 §32 §33 §35 | `app/core.js` (header: `app/core/records.js`; jobs and the bell: `app/core/jobs.js`; the day record: `app/core/day.js`, the day itself `app/life.js`; params: `app/core/params.js`; card state: `app/core/card-state.js`; memory source: `app/core/memory-source.js`; layers: `app/core/layers.js`; prompts: `app/core/prompts.js`, their words `app/prompts/`; pronouns: `app/core/store.js`) | read and call only; apps book jobs, declare `jobs.kinds` and `life.offers`, and nudge only keys a card declared |
+| §30 | the memory engine (`app/core/memory.js`, `app/core/memory-job.js`) and context assembly (`app/core/context.js`) | shape only until built |
+| §34 | `app/voice.js` | the page hides voice UI by it |
+| §36 | the behaviour rules and the invite card (§18) | |
+| §37 | `app/core/clock.js`, `app/core/reach.js`, `app/core/settings.js` (the core); `app/scheduler.js` (the page's side) | other parts read `paused()` and call `sideCall`; apps book jobs |
+| §38 | `app/core/mind.js` (the core); `app/scheduler.js` and `app/apps/peek/app.js` add the kinds named after apps | every caller hands the door its request and its own way; nobody else calls an outside brain |
+| §39 | `app/core/look-pack.js` (`ModuCore.plaza`); `app/plaza.js` names it `window.ModuPlaza`; the 美化 screen adds the importer kind | read through `ModuPlaza` only; a core without `plaza` shows no 导出 or 导入美化包 |
+| §40 | `app/core/honor.js` (`ModuCore.honors`), `app/honor.js` (`ModuQR`), `app/screens/honor.js` | the page calls `draw()`; her titles stay in her store and his prompt never reads them |
+| §41 | `app/core/home.js` (`ModuCore.home`); the template server: `server/home/` | the scheduler calls `home.wake`; the door reaches a relay only as a `url` |
+| §42 | `app/shell.js` (the only file that reads `window.ModuShell`) | a shell gives the object; the page reads `ModuShellLink` in 关于 only |
+| §43 | `app/photo.js` (the only file that reads or writes `modu-photo` and the records `photo` and `photo-look`); its page part `app/screens/photos.js` | the chat bubble calls `photoFill`, 设置 calls `renderPhotoBlock`; 相册 may read the `photo` records |
+| 表情包 | `app/stickers.js` (the only file that reads or writes the records `sticker` and `sticker-set`); its page part `app/screens/stickers.js` | the chat bubble calls `stickerEl`, previews call `ModuStickers.tags`; his prompt gets the `sticker` block |
+| 消息操作 | `app/core/chat-edit.js` (`ModuCore.chatEdit`, the one way words are taken out) | the page calls it; every part that keeps a copy of a message's words is walked by it |
+| The report | `app/core/report.js` (`ModuCore.report`); the screen `app/screens/report.js` | the page calls it |
+| the call's face (`window.ModuFaces`, faces 0.1) | `app/faces.js`; the page's VRM renderer: `app/screens/call.js` | anyone adds a renderer with `add`; the call screen calls `mountFirst` |
+| what he can take in (`window.ModuSenses`, senses 0.1) | `app/senses.js` (the only file that reads or writes `modu-senses`); its page part `app/screens/senses.js` (设置 → 图片和声音) | her photos ask `see`, `needsTest`, `preflight`, `where`, `told`; 设置 calls `test`; nobody else calls a model to find out |
+| her photos (`window.ModuHerPhoto`, her-photo 0.1) | `app/her-photo.js` (the only writer of the records `her-photo` and of the `her-photo` entry of `messageParts` and block); its page part `app/screens/her-photos.js` (＋, the preview, her bubble, the grey line) | the chat bubble calls `herPhotoEl`, `picNote`; the take-out walk of message actions removes its records with its message |
+| his voice through a service (`window.ModuVoices`, voices 0.1) | `app/voices.js` (the list); `app/voice-wire.js` (the only file that reads or writes `modu-voice`); its page part `app/screens/voice-svc.js` (the only writer of the record `voice`) | anyone adds an entry with `add`; the call screen and 朗读 read him only through `which` and an entry's `speak` |
+| this page | whoever changes an interface, at the same time | |

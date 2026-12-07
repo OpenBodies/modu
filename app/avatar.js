@@ -1,19 +1,19 @@
-// Modu 小手机: his VRM avatar inside the video call. The three.js + three-vrm code of ../face/index.html,
-// made mountable: mount(host, url) draws him into `host` (transparent, so the call's wallpaper shows
-// behind) and returns { setEmotion(label), setTalking(on), dispose() }. It rejects if the model or the
-// libraries cannot load; the call then shows his picture instead. No logic about him lives here: the
-// page tells it his mood (from core.js) and when his voice is playing.
+
+
+
+
+
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { VRMLoaderPlugin, VRMUtils } from '@pixiv/three-vrm';
 
-// core.js mood labels → the VRM's standard expressions
+
 const EMO = { joy:'happy', sadness:'sad', anger:'angry', surprise:'surprised', relief:'relaxed', neutral:'neutral' };
 
 export function mount(host, url, opts = {}){
   return new Promise((resolve, reject) => {
     const renderer = new THREE.WebGLRenderer({ antialias:true, alpha:true, preserveDrawingBuffer:true });
-    renderer.setClearColor(0x000000, 0);   // preserve: lets a screenshot read the canvas
+    renderer.setClearColor(0x000000, 0);   
     renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     host.appendChild(renderer.domElement);
@@ -27,8 +27,9 @@ export function mount(host, url, opts = {}){
     function fit(){
       const w = host.clientWidth || 1, h = host.clientHeight || 1;
       renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix();
-      // head and shoulders, the face in the upper third (a call), or the whole bust (a portrait card)
-      const d = opts.portrait ? 1.45 : 2.2;
+      
+      
+      const d = opts.portrait ? 1.45 : 1.35;
       camera.position.set(0, headY + 0.02, d); camera.lookAt(0, headY - (opts.portrait ? 0.08 : 0.08), 0);
     }
     const ro = new ResizeObserver(fit); ro.observe(host);
@@ -44,7 +45,7 @@ export function mount(host, url, opts = {}){
       const v1 = vrm.meta && vrm.meta.metaVersion === '1';
       vrm.scene.rotation.y = v1 ? 0 : Math.PI;
       if (vrm.lookAt) vrm.lookAt.target = lookTarget;
-      // arms down at the sides; VRM 0.x models are turned around (above), so their arms turn the other way
+      
       const k = v1 ? 1 : -1, arm = { leftUpperArm:-1.2, rightUpperArm:1.2, leftLowerArm:0, rightLowerArm:0 };
       for (const [b, rz] of Object.entries(arm)) { const n = vrm.humanoid && vrm.humanoid.getNormalizedBoneNode(b); if (n) n.rotation.z = rz * k; }
       vrm.update(0);

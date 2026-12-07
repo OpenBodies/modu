@@ -1,10 +1,10 @@
-/* Modu 小手机 layout: the app's own frame, positions and sizes. It holds no colours: every paint here
-   is a --m-* token, and a skin (skins/<id>.css) sets those tokens and adds its own look on top.
-   A skin is one complete file over this one; it never imports another skin. Contract: README.md. */
 
-/* A skin sets wallpapers with its own rules (.wp, .call), not inside tokens: browsers disagree on where
-   a url() inside a token resolves from. */
-/* Fallbacks for the newer tokens, so an older skin that does not set them still works. */
+
+
+
+
+
+ 
 :root{
   --m-radius:16px; --m-bubble-radius:16px;
   --m-body:"Noto Sans SC","PingFang SC","Microsoft YaHei",system-ui,sans-serif,"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji";
@@ -15,24 +15,24 @@
   --m-accent:var(--m-me); --m-accent-fg:var(--m-me-fg);
   --m-here:var(--m-accent); --m-asleep:var(--m-muted); --m-busy:var(--m-fg2);
   --m-call-fg:var(--m-fg); --m-danger:var(--m-fg);
-  /* his mood's colour around his picture in a call with no VRM; a skin sets real colours */
+   
   --m-mood-joy:var(--m-accent); --m-mood-sadness:var(--m-asleep); --m-mood-anger:var(--m-danger);
   --m-mood-surprise:var(--m-accent); --m-mood-relief:var(--m-here); --m-mood-neutral:var(--m-soft);
-  /* --m-page, the body of a page over the screen's wallpaper; unset, each page keeps its old
-     flat colour (var(--m-page, <old>) where it is used), so a skin that does not set it looks as before */
+  
+
 }
 
-/* ---- page and phone ---- */
+ 
 html,body{height:100%;margin:0}
-/* a phone app never zooms and never scrolls sideways. A double tap does not zoom (two fingers still
-   can, for whoever needs it bigger); the page itself never scrolls, sideways or down, whatever a screen holds
-   (said on html as well as body: only the screens inside the phone scroll); and iPhone does not blow the text
-   up when the phone is turned. */
+
+
+
+
 html{touch-action:manipulation;-webkit-text-size-adjust:100%;text-size-adjust:100%;overflow:hidden}
 body{background:var(--m-desk);color:var(--m-fg);font-family:var(--m-font);-webkit-font-smoothing:antialiased;display:flex;align-items:center;justify-content:center;overflow:hidden}
 button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;-webkit-tap-highlight-color:transparent}
-/* every text box at 16px or more: iPhone zooms the whole page into a box whose text is smaller.
-   A box with its own size keeps it only at 16px or more. */
+
+
 input,textarea,select{font:inherit;font-size:max(16px,1em);color:inherit}
 .phone{position:relative;width:390px;height:844px;zoom:var(--fit,1);background:var(--m-bg);color:var(--m-fg);border-radius:46px;border:9px solid var(--m-frame);box-shadow:0 24px 60px var(--m-shade);overflow:hidden;font-size:15px;line-height:1.5;isolation:isolate}
 .island{position:absolute;top:11px;left:50%;transform:translateX(-50%);width:104px;height:28px;background:var(--m-frame);border-radius:999px;z-index:30;cursor:pointer}
@@ -45,17 +45,17 @@ input,textarea,select{font:inherit;font-size:max(16px,1em);color:inherit}
   .phone{width:100%;height:100%;border:0;border-radius:0;box-shadow:none}
   .island,.status{display:none}
   .phone{--top:env(safe-area-inset-top,0px)}
-  /* with the phone's keyboard up, the phone is the part of the screen the keyboard leaves
-     (--vvh / --vvt from visualViewport, set by the page); without it they are unset */
+  
+
   .phone{position:fixed;left:0;right:0;top:var(--vvt,0px);height:var(--vvh,auto)}
-  /* with no keyboard up the phone is pinned to all four edges of the screen. Opened from the iPhone
-     home screen, iOS can give 100% (and the window's height) as the screen minus the status bar, so a phone sized
-     by height stops short and the page's flat colour shows as a solid bar under the dock; pinned edges run the wallpaper
-     to the bottom edge, as on a real phone. If iOS still leaves a strip, it is the wallpaper's own colour. */
+  
+
+
+
   .phone{bottom:0}
   body{background:var(--m-wall)}
 }
-/* ?shot=1: the phone's own status bar, for screenshots taken at phone size */
+ 
 @media (max-width:500px){ :root[data-shot] .status{display:flex;padding:4px 26px 0} }
 
 [hidden]{display:none !important}
@@ -64,14 +64,14 @@ input,textarea,select{font:inherit;font-size:max(16px,1em);color:inherit}
 .phone *{scrollbar-width:none}
 .phone ::-webkit-scrollbar{display:none}
 
-/* the wallpaper: one layer behind the lock screen and the home screen */
+ 
 .wp{position:absolute;inset:0;background:var(--m-wall);background-size:cover;background-position:center;z-index:0}
 .wp-img{position:absolute;inset:0;background:center/cover no-repeat;transition:opacity .3s}
 :root[data-wall="room"] .wp-img{background-image:url("walls/room-day.webp")}
 :root[data-wall="room"][data-night="on"] .wp-img{background-image:url("walls/room-night.webp")}
 @media (prefers-color-scheme: dark){ :root[data-wall="room"][data-night="auto"] .wp-img{background-image:url("walls/room-night.webp")} }
 
-/* screens */
+ 
 .screen{position:absolute;inset:0;display:flex;flex-direction:column;background:var(--m-bg);transition:transform .28s ease,opacity .28s ease;z-index:1}
 .screen:not(.on-wall):not(.call){background:var(--m-chat,var(--m-bg))}
 .screen.on-wall{background:transparent}
@@ -81,19 +81,19 @@ input,textarea,select{font:inherit;font-size:max(16px,1em);color:inherit}
 .pad-top{height:46px;flex:0 0 auto}
 @media (max-width:500px){ .pad-top{height:max(10px,env(safe-area-inset-top,0px))} :root[data-shot] .pad-top{height:46px} }
 
-/* icons: thin lines in the skin's ink */
+ 
 .ic{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;vertical-align:middle;flex:0 0 auto}
 
-/* avatar: the whole picture */
-/* a tall card picture (most are 2:3) is cut toward its top, where the face is, not through the middle */
+ 
+ 
 .av{width:42px;height:42px;border-radius:50%;background:var(--m-soft) center 22%/cover no-repeat;flex:0 0 auto}
 .av.sm{width:34px;height:34px}
 .av.xs{width:22px;height:22px}
 
-/* glass: a surface over the wallpaper (frosted in 柔光, a solid block in Modu) */
+ 
 .glass{background:var(--m-glass);color:var(--m-glass-fg);-webkit-backdrop-filter:blur(var(--m-blur)) saturate(1.4);backdrop-filter:blur(var(--m-blur)) saturate(1.4);border:1px solid var(--m-glass-line)}
 
-/* top bar inside an app */
+ 
 .bar{display:flex;align-items:center;gap:10px;padding:8px 16px 11px;border-bottom:1px solid var(--m-line);min-height:30px;flex:0 0 auto;position:relative;z-index:2}
 .bar .back{color:var(--m-fg2);display:flex;margin-left:-6px}
 .bar .title{font-size:17px;font-family:var(--m-display);font-weight:600;color:var(--m-fg)}
@@ -102,7 +102,7 @@ input,textarea,select{font:inherit;font-size:max(16px,1em);color:inherit}
 .bar .sp .on{color:var(--m-fg)}
 .bar .txt{font-size:14px;color:var(--m-fg2)}
 
-/* ---- 锁屏 ---- */
+ 
 .lk{flex:1;display:flex;flex-direction:column;align-items:center;padding:6px 20px 14px;color:var(--m-on-wall);cursor:pointer;touch-action:none;user-select:none}
 .presence{display:inline-flex;align-items:center;gap:8px;padding:5px 14px 5px 5px;border-radius:999px;font-size:13px;margin-top:4px}
 .presence .pname{font-weight:600}
@@ -123,7 +123,7 @@ input,textarea,select{font:inherit;font-size:max(16px,1em);color:inherit}
 .lk-hint{margin-top:18px;font-size:13px;color:var(--m-on-wall2);letter-spacing:.08em;animation:hint 2.6s ease-in-out infinite}
 @keyframes hint{0%,100%{transform:translateY(0);opacity:.75}50%{transform:translateY(-4px);opacity:1}}
 .lk-bar{width:134px;height:5px;border-radius:3px;background:var(--m-on-wall);opacity:.75;margin-top:10px}
-/* 锁屏密码: the keypad that opens over the wallpaper; a wrong code shakes the dots */
+ 
 .lk-code{flex:1;display:flex;flex-direction:column;align-items:center;padding:34px 20px 18px;color:var(--m-on-wall);user-select:none;text-shadow:var(--m-label-shadow,none)}
 .lk-code[hidden]{display:none}
 .lk-ask{font-size:17px;font-weight:500;margin-top:24px;min-height:24px}
@@ -137,14 +137,14 @@ input,textarea,select{font:inherit;font-size:max(16px,1em);color:inherit}
 .lk-keys button.k-del{background:transparent;border-color:transparent;color:var(--m-on-wall);font-size:15px}
 .lk-first{margin-top:auto;font-size:12.5px;color:var(--m-on-wall2);text-align:center}
 .lk-code .link{color:var(--m-on-wall2);margin-top:6px}
-/* 忘记密码 beside 取消 under the keypad; in its sheet, 恢复成 (the first code) fills from the left while it is held */
+ 
 .lk-links{display:flex;justify-content:center;gap:28px}
 .btn.hold{position:relative;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .btn.hold i{position:absolute;inset:0;background:currentColor;opacity:.25;transform:scaleX(0);transform-origin:left center;transition:transform .15s ease-out}
 .btn.hold.filling i{transform:scaleX(1);transition:transform 1.5s linear}
 .btn.hold span{position:relative}
 
-/* ---- 桌面 ---- */
+ 
 .wall{flex:1;min-height:0;padding:4px 0 12px;display:flex;flex-direction:column;gap:10px;overflow:hidden;color:var(--m-on-wall)}
 .wall.photo{background-size:cover}
 .pages{flex:1;min-height:0;display:flex;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;overscroll-behavior-x:contain}
@@ -152,20 +152,20 @@ input,textarea,select{font:inherit;font-size:max(16px,1em);color:inherit}
 .wrow{display:grid;grid-template-columns:1fr 1fr;gap:14px}
 .w{background:var(--m-ta);color:var(--m-ta-fg);border-radius:calc(var(--m-radius) + 6px);padding:13px 14px;min-width:0;text-align:left;box-sizing:border-box;position:relative;overflow:hidden}
 .wrow .w{aspect-ratio:1/1;display:flex;flex-direction:column}
-/* mixed sizes: wide cards, a square beside four icons, a slim strip, like a phone's own home screen */
+ 
 .w.wide{width:100%;display:flex}
 .wmix{display:grid;grid-template-columns:1fr 1fr;gap:14px;align-items:stretch}
 .wmix .w{aspect-ratio:1/1;display:flex;flex-direction:column}
 .grid.g2{grid-template-columns:1fr 1fr;align-content:space-between;gap:10px 6px}
 .w small{font-size:12px}
-/* the clock: big, with a greeting */
+ 
 .w.big{grid-column:1/-1;display:flex;justify-content:space-between;align-items:flex-end;padding:6px 6px 2px}
 .w .greet{font-size:15px;font-weight:500;letter-spacing:.04em}
 .w .clock{font-family:var(--m-clock);font-size:64px;line-height:1.02;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
 .w .sub{font-size:13.5px;margin-top:4px;opacity:.85}
 .w .wx{display:flex;flex-direction:column;align-items:flex-end;gap:4px;font-size:12.5px;padding-bottom:4px}
 .w .wx .ic{width:30px;height:30px}
-/* his widget */
+ 
 .w.him{gap:6px}
 .w.him.wide{gap:14px;align-items:center;padding:14px 16px;min-height:150px}
 .w.him.wide .av{width:62px;height:62px;flex:0 0 auto}
@@ -177,7 +177,7 @@ input,textarea,select{font:inherit;font-size:max(16px,1em);color:inherit}
 .w.him small{display:block;font-size:13px;line-height:1.45;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;opacity:.85}
 .w.him small.t{opacity:.6;-webkit-line-clamp:1;font-size:11px;flex:0 0 auto}
 .w.him .hbody .days{margin-top:3px}
-/* 日历 */
+ 
 .w.cal .wd{font-size:12.5px;font-weight:600;color:var(--m-accent)}
 .w.cal .dd{font-family:var(--m-clock);font-size:40px;line-height:1;margin:2px 0 8px}
 .w.cal .ev{display:flex;gap:7px;align-items:stretch;font-size:12.5px;line-height:1.3;margin-top:5px}
@@ -191,7 +191,7 @@ input,textarea,select{font:inherit;font-size:max(16px,1em);color:inherit}
 .w.cal .wk{display:flex;justify-content:space-between;margin-top:auto;padding-top:6px;font-size:10.5px;font-variant-numeric:tabular-nums}
 .w.cal .wk i{font-style:normal;width:17px;height:17px;line-height:17px;text-align:center;border-radius:50%;opacity:.6}
 .w.cal .wk i.on{opacity:1;background:var(--m-accent);color:var(--m-accent-fg);font-weight:600}
-/* 清单 */
+ 
 .w.todo .wt{display:flex;justify-content:space-between;align-items:baseline;font-size:13px;font-weight:600;margin-bottom:4px}
 .w.todo .wt small{font-weight:400;opacity:.6}
 .w.todo .ti{display:flex;align-items:center;gap:8px;font-size:13px;padding:4px 0;width:100%;text-align:left}
@@ -202,7 +202,7 @@ input,textarea,select{font:inherit;font-size:max(16px,1em);color:inherit}
 .w.todo .ti.done .ck:after{content:"";position:absolute;left:4.5px;top:1.5px;width:4px;height:8px;border:solid var(--m-accent-fg);border-width:0 1.8px 1.8px 0;transform:rotate(45deg)}
 .w.todo.wide{flex-direction:column;min-height:118px;margin-top:10px}
 .w.todo .empty{font-size:12.5px;opacity:.65;padding:6px 0;text-align:left}
-/* 一起听 */
+ 
 .w.music{gap:8px}
 .w.music.wide{flex-direction:row;align-items:center;gap:12px;padding:10px 14px;max-height:96px}
 .w.music.wide .art{width:54px;height:54px}
@@ -228,10 +228,10 @@ input,textarea,select{font:inherit;font-size:max(16px,1em);color:inherit}
 .w.music .ctl button{display:flex}
 .w.music .ctl .ic{width:20px;height:20px}
 .w.music .ctl .play .ic{width:26px;height:26px}
-/* apps */
+ 
 .grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px 6px}
 .page:first-child{justify-content:space-between}
-/* a short window scrolls the page instead of squashing the widgets */
+ 
 .page > *{flex-shrink:0}
 .page.p2 .grid{margin-top:8px;gap:22px 6px}
 .page.p2 .grid.soonrow{margin-top:22px}
@@ -239,6 +239,14 @@ input,textarea,select{font:inherit;font-size:max(16px,1em);color:inherit}
 .app{text-align:center;font-size:12px;position:relative;color:var(--m-on-wall);display:block;text-shadow:var(--m-label-shadow,none)}
 .app i{display:flex;align-items:center;justify-content:center;width:58px;height:58px;margin:0 auto 5px;border-radius:16px;background:var(--m-ta);color:var(--m-ink);font-style:normal}
 .app i .ic{width:27px;height:27px}
+
+
+
+#s-home .app > i > svg.ic > use.ln{display:none}
+@supports selector(:has(a)){
+  #s-home .app > i > svg.ic > use.ln{display:inline}
+  #s-home .app > i > svg.ic:has(> use.ln) > use:not(.ln){display:none}
+}
 .app .badge{position:absolute;top:-5px;left:calc(50% + 17px);min-width:19px;height:19px;padding:0 5px;box-sizing:border-box;border-radius:10px;background:var(--m-danger);color:var(--m-accent-fg);font:600 11px/19px var(--m-font,inherit);text-align:center;text-shadow:none;pointer-events:none}
 .app.soon i{opacity:.8}
 .app .tag{position:absolute;top:-7px;right:2px;background:var(--m-me);color:var(--m-me-fg);font-size:9.5px;padding:0 6px;border-radius:999px;line-height:1.6;text-shadow:none}
@@ -251,13 +259,13 @@ input,textarea,select{font:inherit;font-size:max(16px,1em);color:inherit}
 .dock .app i{margin:0;width:56px;height:56px}
 .dock .ic{width:26px;height:26px}
 
-/* ---- 聊天 ---- */
+ 
 .bar .who{font-size:17px;font-family:var(--m-display);font-weight:600;color:var(--m-fg)}
 .bar .whobox{display:flex;flex-direction:column;line-height:1.2;min-width:0}
 .bar .whobox small{font-size:11.5px;color:var(--m-muted);font-weight:400}
 .chat{flex:1;padding:14px 14px 10px;display:flex;flex-direction:column;gap:6px;overflow-y:auto;background:var(--m-chat,var(--m-soft));overscroll-behavior:contain}
 .chat > *,.mem > *,.list > *,.imp > *{flex-shrink:0}
-/* her own chat background (聊天设置), under a veil of the chat's colour so bubbles and times stay readable */
+ 
 :root{--m-chatbg-veil:rgba(246,243,238,.38)}
 :root[data-night="on"]{--m-chatbg-veil:rgba(30,30,32,.5)}
 @media (prefers-color-scheme: dark){ :root[data-night="auto"]{--m-chatbg-veil:rgba(30,30,32,.5)} }
@@ -280,12 +288,12 @@ input,textarea,select{font:inherit;font-size:max(16px,1em);color:inherit}
 .sticker{align-self:flex-start;width:74px;height:74px;border-radius:18px;background:var(--m-ta);display:flex;align-items:center;justify-content:center;color:var(--m-ink);margin-top:2px}
 .sticker .ic{width:40px;height:40px;stroke-width:1.4}
 .sticker .emoji{font-size:40px;line-height:1}
-/* his mood as a phone emoji is a small bubble of its own with the emoji at text size, as in a message; only a
-   drawn sticker keeps the big tile */
+
+
 .sticker.emo{width:auto;height:auto;padding:9px 13px;border-radius:var(--m-bubble-radius);border-bottom-left-radius:4px}
 .sticker.emo .emoji{font-size:15px;line-height:1.5}
 .moodchip .emoji{font-size:15px;line-height:1}
-/* 颜文字 under his bubbles (美化 → 表情; kaomoji.js) */
+ 
 .kao{align-self:flex-start;max-width:78%;padding:2px 6px;margin-top:2px;font-size:16px;line-height:1.4;color:var(--m-fg2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .inner{align-self:flex-start;max-width:78%;display:flex;align-items:baseline;gap:6px;padding:2px 6px;margin-top:2px;font-size:12.5px;line-height:1.5;color:var(--m-muted);text-align:left;cursor:pointer}
 .inner .inner-k{flex:0 0 auto;font-size:11px;letter-spacing:.1em;padding:0 7px;border-radius:999px;border:1px dashed var(--m-line)}
@@ -294,10 +302,28 @@ input,textarea,select{font:inherit;font-size:max(16px,1em);color:inherit}
 .inner .inner-t:not(:empty)::before{content:"「"}
 .inner .inner-t:not(:empty)::after{content:"」"}
 .sticker + .kao,.kao + .b{margin-top:6px}
+
+
+.b.vb{display:flex;align-items:center;gap:8px;white-space:nowrap;cursor:pointer;width:calc(76px + min(var(--vbs,1),60) * 2.2px);max-width:76%;box-sizing:border-box;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.b.vb .vb-g{flex:0 0 auto;width:15px;height:15px;fill:currentColor}
+.b.vb .vb-stop,.b.vb.vb-on .vb-play{display:none}
+.b.vb.vb-on .vb-stop{display:inline}
+.b.vb .vb-w{flex:0 0 auto;display:inline-flex;align-items:center;gap:2px;height:16px}
+.b.vb .vb-w i{display:block;width:2.5px;border-radius:2px;background:currentColor;opacity:.55}
+.b.vb .vb-w i:nth-child(1){height:6px}.b.vb .vb-w i:nth-child(2){height:12px}.b.vb .vb-w i:nth-child(3){height:9px}.b.vb .vb-w i:nth-child(4){height:14px}
+.b.vb.vb-on .vb-w i{animation:vbwave .9s ease-in-out infinite;opacity:.9}
+.b.vb.vb-on .vb-w i:nth-child(2){animation-delay:.15s}.b.vb.vb-on .vb-w i:nth-child(3){animation-delay:.3s}.b.vb.vb-on .vb-w i:nth-child(4){animation-delay:.45s}
+@keyframes vbwave{0%,100%{transform:scaleY(.45)}50%{transform:scaleY(1)}}
+@media (prefers-reduced-motion: reduce){ .b.vb.vb-on .vb-w i{animation:none} }
+.b.vb .vb-s{margin-left:auto;font-size:13px;opacity:.8;font-variant-numeric:tabular-nums}
+.vb-foot{align-self:flex-start;max-width:86%;display:flex;align-items:baseline;flex-wrap:wrap;gap:2px 8px;padding:1px 4px;margin-top:2px;font-size:12px;line-height:1.5;color:var(--m-muted)}
+.vb-foot .vb-conv{font:inherit;color:inherit;background:none;border:0;padding:2px 4px;cursor:pointer;text-decoration:underline dotted;text-underline-offset:3px}
+.vb-foot .vb-why:empty{display:none}
+.vb-foot + .b.vb-text{margin-top:2px}
 .typing{align-self:flex-start;background:var(--m-ta);color:var(--m-muted);border-radius:var(--m-bubble-radius);padding:9px 14px;letter-spacing:3px;margin-top:6px}
 .typing span{animation:blink 1.2s infinite both}.typing span:nth-child(2){animation-delay:.2s}.typing span:nth-child(3){animation-delay:.4s}
 @keyframes blink{0%,80%,100%{opacity:.25}40%{opacity:1}}
-/* chat cards: a 红包, a transfer, an order, drawn by the page from an app's card() */
+ 
 .appcard{display:flex;flex-wrap:wrap;align-items:center;gap:10px;width:64%;max-width:250px;padding:12px 14px 8px;border-radius:var(--m-radius);background:var(--m-accent);color:var(--m-accent-fg);text-align:left;box-sizing:border-box;box-shadow:0 2px 10px var(--m-shade);margin-top:4px}
 .appcard.me{align-self:flex-end}.appcard.ta{align-self:flex-start}
 .appcard i{display:flex;width:38px;height:38px;border-radius:12px;align-items:center;justify-content:center;background:color-mix(in srgb,var(--m-accent-fg) 18%,transparent);flex:0 0 auto}
@@ -311,19 +337,19 @@ input,textarea,select{font:inherit;font-size:max(16px,1em);color:inherit}
 .appcard.pop{animation:pop .22s ease-out both}
 .sysline{align-self:center;font-size:12.5px;color:var(--m-muted);text-align:center;max-width:86%}
 .sysline.unsent{align-self:flex-end;text-align:right;color:var(--m-danger);margin-top:-4px}
-/* a neutral chat card: a line, not her bubble and not his (an app session's summary; his invite) */
+ 
 .sysline.cardline{padding:3px 12px;border-radius:999px;background:color-mix(in srgb,var(--m-soft) 70%,transparent);font-size:12px;line-height:1.5}
 .sysline.cardline.pop{animation:pop .22s ease-out both}
 .sysline.cardline.tap{cursor:pointer}
 .sysline.cardline.tap::after{content:" ›";color:var(--m-muted)}
-/* a contact-scoped app's header: his face and 和 <name>; a tap switches person */
+ 
 .bar .withchip{margin-left:auto;display:flex;align-items:center;gap:6px;padding:3px 10px 3px 3px;border-radius:999px;background:var(--m-soft);color:var(--m-fg2);font-size:13px;max-width:52%;min-width:0}
 .bar .withchip .wn{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .sheet .contactpick .pk{display:flex;align-items:center;gap:10px}
 .inp{display:flex;gap:12px;align-items:flex-end;padding:9px 14px 18px;background:var(--m-bg);color:var(--m-fg2);flex:0 0 auto}
 .inp input,.inp textarea{flex:1;min-width:0;background:var(--m-soft);border:0;border-radius:999px;height:38px;padding:0 14px;outline:none;color:var(--m-fg)}
-/* the type box grows to about five lines (the page sets its height), then scrolls inside, with a
-   thin, quiet scrollbar only while there is more to see; its buttons sit at its foot */
+
+
 .inp textarea{display:block;box-sizing:border-box;resize:none;font-size:16px;line-height:22px;padding:7px 14px;border-radius:19px;overflow-y:hidden;overscroll-behavior:contain;word-break:break-word;max-height:calc(22px * 5 + 16px)}
 .phone .inp textarea.full{overflow-y:auto;scrollbar-width:thin;scrollbar-color:var(--m-muted) transparent}
 .phone .inp textarea.full::-webkit-scrollbar{display:block;width:4px}
@@ -332,7 +358,7 @@ input,textarea,select{font:inherit;font-size:max(16px,1em);color:inherit}
 .inp .send{background:var(--m-me);color:var(--m-me-fg);border-radius:999px;padding:6px 14px;font-size:14px}
 .inp .send{min-height:0;margin-bottom:4px}
 
-/* ---- 聊天 list ---- */
+ 
 .clist{flex:1;overflow-y:auto;background:var(--m-page,var(--m-bg))}
 .citem{display:flex;gap:12px;align-items:center;width:100%;padding:12px 16px;border-bottom:1px solid var(--m-line);text-align:left;box-sizing:border-box}
 .citem .av{width:48px;height:48px}
@@ -340,13 +366,13 @@ input,textarea,select{font:inherit;font-size:max(16px,1em);color:inherit}
 .citem b{display:block;font-size:16px;font-weight:500;color:var(--m-fg)}
 .citem .cmid small{display:block;font-size:13px;color:var(--m-fg2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .citem .t{font-size:11.5px;color:var(--m-muted);align-self:flex-start;margin-top:4px}
-/* 添加联系人: the first row of the list, a plus where his picture would be */
+ 
 .citem.add .av{display:flex;align-items:center;justify-content:center;background:var(--m-soft);color:var(--m-fg2)}
 .citem.add .av .ic{width:22px;height:22px}
 .citem.add b{color:var(--m-fg2)}
 .imp-back{align-self:flex-start;margin:4px 0 -10px -6px;color:var(--m-fg2)}
 
-/* ---- 搬家 ---- */
+ 
 .imp{flex:1;padding:12px 24px 28px;display:flex;flex-direction:column;gap:14px;background:var(--m-page,var(--m-wall));background-size:cover;background-position:center;overflow:auto}
 .imp h1{font-family:var(--m-display);font-weight:600;font-size:30px;margin:28px 0 0;letter-spacing:.04em;color:var(--m-fg)}
 .imp .lead{font-size:14.5px;color:var(--m-fg2);margin:0 0 4px;line-height:1.65}
@@ -369,7 +395,7 @@ input,textarea,select{font:inherit;font-size:max(16px,1em);color:inherit}
 .contact .av{width:50px;height:50px}
 .contact b{display:block;font-size:17px;font-family:var(--m-display);color:var(--m-fg)}
 .contact small{font-size:13px;color:var(--m-fg2);display:block;white-space:pre-line;line-height:1.5}
-/* 搬家: the c.ai app's export: which chat, who he is, his picture */
+ 
 .caipick{display:flex;flex-direction:column;gap:8px}
 .caipick .gtitle{margin:4px 0 0;padding:0 2px}
 .picks{display:flex;flex-direction:column;gap:8px}
@@ -387,7 +413,7 @@ input,textarea,select{font:inherit;font-size:max(16px,1em);color:inherit}
 .btn[disabled]{opacity:.4;cursor:default}
 .link{display:block;text-align:center;font-size:13.5px;color:var(--m-fg2);padding:4px}
 
-/* ---- 记忆 ---- */
+ 
 .mem{flex:1;padding:12px 14px;display:flex;flex-direction:column;gap:10px;background:var(--m-page,var(--m-soft));overflow-y:auto}
 .mcard{background:var(--m-ta);color:var(--m-ta-fg);border-radius:var(--m-radius);padding:11px 14px;font-size:14.5px;line-height:1.6;text-align:left;width:100%;box-sizing:border-box;display:block}
 .mcard small{display:block;color:var(--m-muted);font-size:11.5px;margin-top:4px}
@@ -396,7 +422,7 @@ input,textarea,select{font:inherit;font-size:max(16px,1em);color:inherit}
 .mcard .row{display:flex;gap:16px;justify-content:flex-end;font-size:13.5px;margin-top:6px}
 .mcard .row .del{margin-right:auto;opacity:.75}
 .mcard .row .pin{opacity:.75}
-/* 记忆: whose words, search and sort, groups that open on a tap */
+ 
 .mcard .who{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
 .who button{font-size:13px;padding:6px 12px;min-height:34px;border-radius:999px;border:1px solid var(--m-line);color:var(--m-fg2);background:transparent}
 .who button.on{background:var(--m-accent);color:var(--m-accent-fg);border-color:transparent}
@@ -412,7 +438,7 @@ input,textarea,select{font:inherit;font-size:max(16px,1em);color:inherit}
 .hint{text-align:center;font-size:12.5px;color:var(--m-muted);padding:8px 0 4px}
 .empty{text-align:center;font-size:14px;color:var(--m-muted);padding:40px 20px;line-height:1.8}
 
-/* ---- 身体: 虚拟形象 + 关联设备 ---- */
+ 
 .tabs{display:flex;gap:6px;margin:12px 16px 0;padding:4px;border-radius:999px;background:var(--m-soft);flex:0 0 auto}
 .tabs button{flex:1;padding:7px 0;border-radius:999px;font-size:14px;color:var(--m-fg2)}
 .tabs button.on{background:var(--m-ta);color:var(--m-fg);font-weight:600}
@@ -430,7 +456,7 @@ input,textarea,select{font:inherit;font-size:max(16px,1em);color:inherit}
 .teaser p{font-size:13.5px;color:var(--m-call-fg);opacity:.8;margin:0 0 12px;line-height:1.6}
 .teaser .btn{width:72%}
 .teaser .moodchip{position:absolute;top:12px;right:12px}
-/* the 开发中 page (for parts not finished yet, e.g. 形象, 视频通话, 游戏, 信箱): one quiet card in the middle of the screen */
+ 
 .soonpage{display:flex;flex-direction:column;align-items:center;text-align:center;margin:auto 16px;transform:translateY(-6%);padding:36px 24px 32px;border-radius:calc(var(--m-radius) + 6px);background:var(--m-ta);color:var(--m-ta-fg);box-shadow:0 1px 3px var(--m-shade)}
 .soonmark{width:84px;height:84px;border-radius:26px;background:var(--m-soft);border:1px solid var(--m-line);display:flex;align-items:center;justify-content:center;color:var(--m-ink)}
 .soonmark .ic{width:38px;height:38px}
@@ -453,7 +479,7 @@ input,textarea,select{font:inherit;font-size:max(16px,1em);color:inherit}
 .moodchip{display:inline-flex;align-items:center;gap:5px;font-size:12px;padding:3px 10px 3px 6px;border-radius:999px}
 .moodchip .ic{width:18px;height:18px}
 
-/* ---- 视频通话 ---- */
+ 
 .call{background:var(--m-call-bg,var(--m-wall));background-size:cover;background-position:center;color:var(--m-call-fg);overflow:hidden}
 .call .vrm{position:absolute;inset:0;z-index:0;-webkit-mask-image:linear-gradient(#000 62%,transparent 88%);mask-image:linear-gradient(#000 62%,transparent 88%)}
 .call .vrm canvas{display:block;width:100% !important;height:100% !important}
@@ -464,8 +490,8 @@ input,textarea,select{font:inherit;font-size:max(16px,1em);color:inherit}
 .call .noface[data-mood="anger"]{--mood:var(--m-mood-anger)}
 .call .noface[data-mood="surprise"]{--mood:var(--m-mood-surprise)}
 .call .noface[data-mood="relief"]{--mood:var(--m-mood-relief)}
-/* his picture, alive: a slow breath, a soft glow in his mood's colour, a quicker pulse while he speaks,
-   a slower, dimmer breath while he thinks */
+
+
 .call .noface .av{width:150px;height:150px;border-radius:50%;animation:breathe 4.6s ease-in-out infinite,glow 4.6s ease-in-out infinite;
   box-shadow:0 0 0 5px color-mix(in srgb,var(--mood) 45%,transparent),0 0 46px 10px color-mix(in srgb,var(--mood) 40%,transparent);transition:box-shadow .9s ease}
 .call .noface[data-phase="thinking"] .av{animation:breathe 2.6s ease-in-out infinite,glow 2.6s ease-in-out infinite;filter:saturate(.85)}
@@ -479,6 +505,8 @@ input,textarea,select{font:inherit;font-size:max(16px,1em);color:inherit}
 .call-top b{font-size:22px;font-family:var(--m-display);font-weight:600}
 .call-top small{font-size:13px;opacity:.8;font-variant-numeric:tabular-nums}
 .call-top .moodchip{margin-top:6px}
+.call-top .call-log{margin-top:6px;font-size:11px;padding:2px 10px;border-radius:999px;border:1px solid currentColor;background:transparent;color:inherit;opacity:.7}
+.call-top .call-log[hidden]{display:none}
 .selfview{position:absolute;right:16px;top:62px;width:82px;height:116px;border-radius:14px;z-index:2;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:4px;font-size:10.5px}
 .selfview .ic{width:22px;height:22px;opacity:.7}
 @media (max-width:500px){ .selfview{top:max(16px,env(safe-area-inset-top,0px))} :root[data-shot] .selfview{top:62px} }
@@ -497,7 +525,7 @@ input,textarea,select{font:inherit;font-size:max(16px,1em);color:inherit}
 .call-ctl .ic{width:26px;height:26px}
 .call .typing{position:relative;z-index:2;align-self:center;margin:auto 0 10px;background:var(--m-glass);color:var(--m-glass-fg)}
 
-/* ---- 美化 / 设置 / 声音: rows like the phone's own settings ---- */
+ 
 .list{flex:1;padding:12px 14px;display:flex;flex-direction:column;gap:12px;background:var(--m-page,var(--m-soft));overflow-y:auto}
 .group{background:var(--m-ta);color:var(--m-ta-fg);border-radius:var(--m-radius);padding:2px 14px}
 .gtitle{font-size:12.5px;color:var(--m-muted);padding:4px 4px 0;margin-bottom:-6px}
@@ -509,8 +537,8 @@ input,textarea,select{font:inherit;font-size:max(16px,1em);color:inherit}
 .opt input,.opt select{border:0;background:transparent;text-align:right;color:var(--m-fg2);outline:none;min-width:0;flex:1}
 .opt input::placeholder{color:var(--m-muted)}
 .opt.sub{font-size:13px;color:var(--m-muted);padding:8px 0}
-/* a row's title, then its description on a line of its own, smaller and muted (设置 → 他找你, 用量); a block that
-   holds several sections (#reachBlock, #presetBox: a div with no class of its own) keeps the list's spacing between them */
+
+
 .list > div:not([class]){display:flex;flex-direction:column;gap:12px}
 .list > div:not([class]) .opt > span > small{display:block;color:var(--m-muted);font-size:12.5px;line-height:1.5;margin-top:2px}
 .choice{display:flex;align-items:center;gap:10px}
@@ -522,8 +550,8 @@ input,textarea,select{font:inherit;font-size:max(16px,1em);color:inherit}
 .switch.on{background:var(--m-me)}.switch.on:after{left:21px}
 .switch.off{opacity:.5}
 .foot{font-size:12.5px;color:var(--m-muted);padding:0 4px;line-height:1.6}
-/* 设置 → 模型 (and 小事用的模型): a row's small line under its title (服务: where to get a key); what
-   测试连接 / 拉取模型 found, kept under the row in plain words, with 复制原文; the model list in its sheet */
+
+
 #customRows .opt > span > small,[data-siderows] .opt > span > small{display:block;color:var(--m-muted);font-size:12.5px;line-height:1.5;margin-top:2px;white-space:normal}
 .opt.why{display:block;font-size:13.5px;line-height:1.55;color:var(--m-fg2);padding:10px 0}
 .opt:has(+ .opt.why[hidden]:last-child),.opt:has(+ .opt[hidden] + .opt[hidden]:last-child){border-bottom:0}
@@ -534,14 +562,23 @@ input,textarea,select{font:inherit;font-size:max(16px,1em);color:inherit}
 .sheet .mlist button > span{min-width:0;word-break:break-all}
 .sheet .mlist button small{display:block;color:var(--m-muted);font-size:12px;margin-top:2px}
 .sheet .mnote{font-size:12.5px;color:var(--m-muted);margin:0 0 10px;line-height:1.5}
-/* the looks, side by side */
+ 
 .looks{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .look{display:flex;flex-direction:column;align-items:center;gap:7px;font-size:13.5px;color:var(--m-fg)}
 .look .shot{width:100%;aspect-ratio:9/16;border-radius:14px;background:var(--m-soft) center top/cover no-repeat;border:2px solid transparent;box-sizing:border-box}
 .look.on .shot{border-color:var(--m-accent)}
 .look.on span:after{content:" ✓";color:var(--m-accent)}
 
-/* ---- sheets, cards, toast ---- */
+
+.lpv{position:relative;width:100%;aspect-ratio:390/844;overflow:hidden;border-radius:12px;background:var(--m-soft)}
+.lpv iframe{position:absolute;left:0;top:0;width:var(--pw,390px);height:var(--ph,844px);border:0;transform-origin:0 0;transform:scale(var(--k,.4));pointer-events:none}
+.look .shot.pk .pkpic{position:absolute;inset:0;background:var(--m-soft) center top/cover no-repeat}
+.look .shot.pk .pkname{display:flex;align-items:center;justify-content:center;font-size:40px;color:var(--m-fg2)}
+.look .shot.pk{overflow:hidden;position:relative}
+.look .shot.pk .lpv{position:absolute;left:0;top:0;border-radius:0}
+.packs-manage .opt .val{white-space:nowrap}
+
+ 
 .scrim{position:absolute;inset:0;background:var(--m-scrim);z-index:40;display:flex;align-items:flex-end;opacity:0;pointer-events:none;transition:opacity .2s}
 .scrim.open{opacity:1;pointer-events:auto}
 .sheet{background:var(--m-bg);color:var(--m-fg);width:100%;border-radius:22px 22px 0 0;padding:20px 22px 30px;box-sizing:border-box;transform:translateY(30px);transition:transform .22s;max-height:86%;overflow-y:auto}
@@ -560,6 +597,8 @@ input,textarea,select{font:inherit;font-size:max(16px,1em);color:inherit}
 .sheet .row2{display:flex;gap:8px}
 .sheet .row2 input[type=date]{flex:0 0 44%}
 .sheet .btn2{display:block;width:100%;text-align:center;padding:12px;color:var(--m-fg2);font-size:15px}
+ 
+.sheet .vs-row{gap:8px}.sheet .vs-row .vs-name{flex:1 1 auto;min-width:0;overflow-wrap:anywhere}.sheet .vs-row .btn2{display:inline-block;width:auto;flex:0 0 auto;padding:6px 10px;white-space:nowrap}
 .sheet .items{margin:0 0 14px;display:flex;flex-direction:column}
 .sheet .items > div{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--m-line);font-size:14.5px}
 .sheet .items > div span{flex:1;min-width:0}
@@ -574,7 +613,7 @@ input,textarea,select{font:inherit;font-size:max(16px,1em);color:inherit}
 .toast{position:absolute;left:50%;bottom:110px;transform:translateX(-50%);background:var(--m-strong,var(--m-fg));color:var(--m-strong-fg,var(--m-bg));font-size:13.5px;padding:8px 16px;border-radius:999px;z-index:50;opacity:0;transition:opacity .2s;pointer-events:none;white-space:nowrap}
 .toast.show{opacity:1}
 
-/* 正在整理… at the top of 记忆 while the core works, with how far along it is */
+ 
 .mcard.mjob{display:flex;flex-direction:column;gap:6px;cursor:default}
 .mcard.mjob b{font-weight:600}
 .mcard.mfail{margin-bottom:10px}.mcard.mfail .opt.why{padding:0;border:0;color:inherit}.mcard.mfail .btn2{padding:6px 0 0;text-align:left;font-size:13px;color:var(--m-muted)}
@@ -584,10 +623,10 @@ input,textarea,select{font:inherit;font-size:max(16px,1em);color:inherit}
 .mcard.mjob.parts .mjob-bar i{animation:none;transition:width .4s ease}
 @keyframes mjob-run{0%{transform:translateX(-100%)}100%{transform:translateX(250%)}}
 
-/* the phone runs to the screen's bottom edge, so whatever sits at the bottom keeps clear of the
-   iPhone's home indicator (safe-area-inset-bottom; 0 on a phone without one, which keeps the plain padding).
-   Under .phone, so a skin's own padding (.clist{padding:…}) does not undo it. With the keyboard up (data-kbd, set
-   by the page) the indicator is under the keyboard, so the chat box and sheets sit right on top of it. */
+
+
+
+
 @media (max-width:500px){
   .phone .inp{padding-bottom:max(18px,env(safe-area-inset-bottom,0px))}
   .phone .wall{padding-bottom:max(12px,env(safe-area-inset-bottom,0px))}
@@ -600,33 +639,33 @@ input,textarea,select{font:inherit;font-size:max(16px,1em);color:inherit}
   :root[data-kbd] .phone .inp{padding-bottom:18px}
   :root[data-kbd] .phone .sheet{padding-bottom:30px}
 }
-/* not made taller than the window on the iPhone home screen: on iOS 26 the window itself can stop short of the
-   bottom edge (iOS paints the strip below it), so a taller phone runs past the window and the chat box is cut off
-   under that strip. The phone is the window: the strip can show, but nothing of the page is hidden by it. */
-/* the strip itself. On iOS 26 a home-screen app with viewport-fit=cover and a black-translucent status bar
-   gets a window shorter than the screen by the status bar's height, as long as the document is no taller than that
-   short window (WebKit bug 301108). With html 100% tall, the document is always exactly as short, and the strip
-   stays. Here the document is made at
-   least the screen tall (100lvh, or the short window plus the status bar, whichever is less: no scroll once iOS gives
-   the whole screen), on the iPhone home screen only (iOS: -webkit-touch-callout; display-mode:standalone). Then iOS
-   gives the window the whole screen, and .phone, pinned to the window's four edges, reaches the bottom with it; with
-   the keyboard up, visualViewport is measured against the whole screen too. The phone itself is never made taller
-   than the window (see above). Others have tried this on iOS 26 simulators; a real iPhone is the test. */
+
+
+
+
+
+
+
+
+
+
+
+
 @supports (-webkit-touch-callout:none){
   @media (display-mode:standalone) and (max-width:500px){ html{min-height:min(100lvh,calc(100% + env(safe-area-inset-top,0px)))} }
 }
 
-/* the frame fits any window (pinned to its four edges, no vh units, no fixed heights), but page 1
-   of the home screen is drawn for a 844 px phone: its widgets are fixed sizes that add up to 598 px, so on a window
-   shorter than about 730 px (an iPhone SE, a 640 px Android, any phone with the browser's bars showing) the page
-   would scroll (scrolling is preferred over squashing). Under 740 px the same widgets take their compact sizes: a smaller
-   clock, a tighter card for him, 50 px icons beside the calendar, a slimmer 一起听, 10 px gaps. Plain height media
-   queries, which every engine has, so UC, Huawei Browser and the iPhone home screen all get it; at 360x640 and
-   375x667 (360x600 too) page 1 fits with the dock; shorter still scrolls. Page 2 keeps its 4-column grid. */
+
+
+
+
+
+
+
 @media (max-width:500px) and (max-height:740px){
   .page{gap:10px}
   .w.big{padding:2px 6px 0}
-  .phone .w .clock{font-size:50px}  /* .phone: over a skin's own clock size (柔光 76px, Modu 46px) */
+  .phone .w .clock{font-size:50px}   
   .w.him.wide{min-height:0;padding:11px 14px;gap:12px}
   .w.him.wide .av{width:52px;height:52px}
   .wmix .app i{width:50px;height:50px;margin-bottom:4px}
@@ -636,14 +675,14 @@ input,textarea,select{font:inherit;font-size:max(16px,1em);color:inherit}
   .w.music.wide .art:after{width:24px;height:24px;box-shadow:inset 0 0 0 7px var(--m-art-ring)}
 }
 
-/* Blocks for work in progress: new rules go only inside their own block below; each heading is renamed for its feature once the work is in. */
+ 
 
-/* ===== the door: an outside mind ===== */
+ 
 
-/* ----- end: the door ----- */
+ 
 
-/* ===== model setup: no model yet, and what went wrong ===== */
-/* the sheet that asks for a model before her first message, and the one that says why a message did not go */
+ 
+ 
 .sheet .fmodel .fm-text{margin-bottom:12px}
 .sheet .fm-step{font-size:13px;font-weight:600;color:var(--m-fg2);margin:12px 0 4px}
 .sheet .fm-svc,.sheet .fm-pick,.sheet .fm-keep{margin:0 0 8px}
@@ -658,18 +697,18 @@ input,textarea,select{font:inherit;font-size:max(16px,1em);color:inherit}
 .sheet .fm-keep button > span:first-child{min-width:0}
 .sheet .fm-keepsay{display:block;font-size:12.5px;line-height:1.45;color:var(--m-muted);margin-top:2px}
 
-/* ----- end: model setup ----- */
+ 
 
-/* ===== import: openings, what came in, a save that stalls ===== */
-/* 搬家: a card's several openings, one line each, so six fit on a small phone at once */
+ 
+ 
 .openpick .picks{gap:6px}
 .openpick .pick{padding:8px 12px;min-height:44px}
 .openpick .pick b{font-size:14px}
 
-/* ----- end: import ----- */
+ 
 
-/* ===== 美化包: export, install, the trial ===== */
-/* the install sheet's label: a picture of the look, its name, who made it */
+ 
+ 
 .sheet .packcard{display:flex;gap:12px;align-items:center;margin:2px 0 12px;min-width:0}
 .sheet .packshot{flex:0 0 auto;width:64px;height:96px;border-radius:12px;border:1px solid var(--m-line);background:var(--m-soft) center/cover no-repeat}
 .sheet .packlabel{display:flex;flex-direction:column;gap:3px;min-width:0;font-size:14px;color:var(--m-fg2)}
@@ -681,17 +720,17 @@ input,textarea,select{font:inherit;font-size:max(16px,1em);color:inherit}
 .sheet .packf{display:block;margin:0 0 4px}
 .sheet .packf span{display:block;font-size:12.5px;color:var(--m-muted);margin:0 0 4px 4px}
 
-/* ----- end: 美化包 ----- */
+ 
 
-/* ===== home on small screens, the lock tap ===== */
-/* page 1's square beside four icons, on any phone width. The square (日历) took its size from the row's height and stayed
-   square; where two rows of icons were taller than the square was wide (narrower than about 390 px, or larger text), it
-   grew sideways and ran under 形象 and 搬家. Now on a phone (up to 500 px; above that the phone is the 390 px frame) the
-   two columns never grow past half, and the square is as wide as its column and as tall as its row (at least square):
-   a taller row makes it taller, never wider. The icons keep the sizes they had (the page's, a skin's, her own CSS); only
-   where an icon would be wider than its column less a 6 px gap is it held to that (max-width, so whatever sets the size
-   still wins below it). The same cap on page 2 and in the dock, so on a very narrow phone the icons give way before the
-   gaps between them do. A label beside the square stays on one line. */
+ 
+
+
+
+
+
+
+
+
 @media (max-width:500px){
   .wmix{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
   .wmix > .w{aspect-ratio:auto;justify-self:stretch;min-height:calc((100vw - 50px) / 2)}
@@ -702,11 +741,11 @@ input,textarea,select{font:inherit;font-size:max(16px,1em);color:inherit}
   .page.p2 .grid .app i{max-width:calc((100vw - 54px) / 4 - 4px);max-height:calc((100vw - 54px) / 4 - 4px)}
   .dock .app i{max-width:calc((100vw - 40px) / 4 - 8px);max-height:calc((100vw - 40px) / 4 - 8px)}
 }
-/* the week strip under the date (on home and in 查手机): always all seven days. On a phone the strip is seven equal
-   cells across the 日历's width (reaching 8 px into its side padding), each day's number in the middle of its cell with
-   its round marker sized from the number (1.65em, never wider than the cell, always as tall as it is wide). Seven cells of a column beside
-   the icons are too narrow for two-digit numbers in larger text (12 to 14 px, as many Android browsers force) below
-   360 px, so there the 日历 takes the whole row and its icons go in a row of four under it, rather than leave out a day. */
+
+
+
+
+
 @media (max-width:500px){
   .w.cal .wk{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));justify-items:center;margin-left:-8px;margin-right:-8px}
   .w.cal .wk i{width:min(1.65em,100%);min-width:0;height:auto;aspect-ratio:1/1;display:flex;align-items:center;justify-content:center;line-height:1;padding:0;box-sizing:border-box;white-space:nowrap}
@@ -716,8 +755,8 @@ input,textarea,select{font:inherit;font-size:max(16px,1em);color:inherit}
   .wmix > .w{min-height:0}
   .wmix .grid.g2{grid-template-columns:repeat(4,minmax(0,1fr))}
   .wmix .app i{max-width:calc((100vw - 36px) / 4 - 8px);max-height:calc((100vw - 36px) / 4 - 8px)}
-  /* the full-row 日历 is a short card, so its row of icons stays above the dots without scrolling: the day and date on
-     the left under the weekday, what is planned and the week strip beside the date */
+  
+
   .wmix > .w.cal{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:14px;align-items:center;padding-top:10px;padding-bottom:10px}
   .wmix > .w.cal .wd{grid-column:1 / -1;grid-row:1}
   .wmix > .w.cal .dd{grid-column:1;grid-row:2 / span 2;margin:0}
@@ -726,10 +765,10 @@ input,textarea,select{font:inherit;font-size:max(16px,1em);color:inherit}
   .wmix > .w.cal .wk{margin-top:0;padding-top:0;margin-left:0}
 }
 
-/* ----- end: home on small screens, the lock tap ----- */
+ 
 
-/* ===== 问题报告 ===== */
-/* 问题报告 (app/screens/report.js) */
+ 
+ 
 #s-report .rp-ask{padding:10px 14px 2px}
 #s-report .rp-asktext{margin:2px 0 6px;font-size:13px;line-height:1.6;color:var(--m-muted)}
 #s-report .rp-two{display:flex;flex-direction:column;min-width:0}
@@ -738,16 +777,16 @@ input,textarea,select{font:inherit;font-size:max(16px,1em);color:inherit}
 #s-report .btn{flex:0 0 auto}
 #s-report .btn[aria-busy="true"]{opacity:.55}
 
-/* ----- end: 问题报告 ----- */
+ 
 
-/* ===== the chat screen: the door's lines ===== */
-/* what his outside mind cannot or will not do, in the phone's words: a grey line, never his bubble (app/screens/chat.js) */
+ 
+ 
 .sysline.door,.sysline.rawempty{padding:3px 12px;border-radius:999px;background:color-mix(in srgb,var(--m-soft) 70%,transparent);font-size:12px;line-height:1.5}
 .sysline.unsent.door{color:var(--m-muted);border-radius:var(--m-radius);max-width:78%}
-/* ----- end: the chat screen ----- */
+ 
 
-/* ===== app options ===== */
-/* 设置 → 应用 and each app's options page (app/screens/app-options.js); 免打扰's own two times (app/scheduler.js) */
+ 
+ 
 #s-settings .ao-app{display:flex;align-items:center;gap:10px;min-width:0}
 #s-settings .ao-app .ic{width:20px;height:20px;flex:0 0 auto}
 #s-appopts .ao-two{display:flex;flex-direction:column;min-width:0;flex:1 1 auto}
@@ -759,10 +798,10 @@ input,textarea,select{font:inherit;font-size:max(16px,1em);color:inherit}
 #sheet .ao-range label{flex:1 1 0;min-width:0;display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--m-muted)}
 #sheet .ao-range input{width:100%;min-width:0;box-sizing:border-box;padding:10px 6px;border-radius:12px;border:1px solid var(--m-line);background:var(--m-ta);color:var(--m-fg);font-size:16px}
 
-/* ----- end: app options ----- */
-/* ===== 我的称号 ===== */
-/* a title's badge (ModuCore.honors.draw): the cube seal on the block. Its colours come only as --honor-* custom properties
-   that the core sets after its #rrggbb check; without them the skin's own colours are used */
+ 
+ 
+
+
 .honor{--hf:var(--honor-fg,var(--m-fg));--hb:var(--honor-bg,var(--m-soft));--he:var(--honor-edge,var(--m-muted));
   position:relative;display:inline-flex;align-items:center;gap:.32em;max-width:100%;min-width:0;flex:0 1 auto;vertical-align:middle;
   padding:.28em .62em .28em .44em;border-radius:5px;background:var(--hb);color:var(--hf);box-shadow:2px 2px 0 var(--he);
@@ -776,7 +815,7 @@ input,textarea,select{font:inherit;font-size:max(16px,1em);color:inherit}
 .honor[data-size="xs"]::after{display:none}
 :root[data-night="on"] .honor{--hf:var(--honor-fg-night,var(--honor-fg,var(--m-fg)));--hb:var(--honor-bg-night,var(--honor-bg,var(--m-soft)));--he:var(--honor-edge-night,var(--honor-edge,var(--m-muted)))}
 @media (prefers-color-scheme: dark){ :root[data-night="auto"] .honor{--hf:var(--honor-fg-night,var(--honor-fg,var(--m-fg)));--hb:var(--honor-bg-night,var(--honor-bg,var(--m-soft)));--he:var(--honor-edge-night,var(--honor-edge,var(--m-muted)))} }
-/* 聊天设置: the one beside her name; 我的称号's list */
+ 
 .sheet .opts.chatset .val > span.cs-honor{display:inline-flex;min-width:0;max-width:56%;margin-right:4px;padding:5px 5px 4px 1px;overflow:visible}
 .chatset .cs-honor .honor{margin:0 2px 0 0}
 .chatset #csName .val{min-width:0;display:inline-flex;align-items:center;justify-content:flex-end}
@@ -791,28 +830,28 @@ input,textarea,select{font:inherit;font-size:max(16px,1em);color:inherit}
 #sheet .honor-row[aria-pressed="true"] .val{color:var(--m-accent,var(--m-fg));font-weight:600}
 #sheet #honorCode{text-transform:uppercase;letter-spacing:.08em;font-family:ui-monospace,Menlo,Consolas,monospace}
 
-/* ----- end: 我的称号 ----- */
+ 
 
-/* ===== 记住 on the model sheet ===== */
+ 
 .sheet .fm-here{display:block;font-size:12.5px;line-height:1.5;color:var(--m-muted);margin:-2px 0 8px}
-/* ----- end: 记住 on the model sheet ----- */
-/* ===== 线下: the switch in the chat ===== */
-/* his scene turn: prose, one paragraph per line he wrote, on the chat's own surface (not a bubble) */
+ 
+ 
+ 
 #log .prose{align-self:stretch;margin:6px 4px 8px;padding:10px 12px;border-radius:12px;background:var(--card,rgba(127,127,127,.08));color:var(--ink,inherit);font-size:15px;line-height:1.7;overflow-wrap:anywhere}
 #log .prose p{margin:0}
 #log .prose p + p{margin-top:.6em}
 #log .prose .act{opacity:.75;font-style:italic}
 #log .b.me.scene{font-style:normal}
 #log .sysline.scenemark{opacity:.7;font-size:12px;letter-spacing:.05em}
-/* the bar over the type box while 线下 is on */
+ 
 .scenebar{display:flex;flex-wrap:wrap;gap:2px 8px;justify-content:center;align-items:baseline;width:100%;box-sizing:border-box;margin:0;padding:6px 16px;border:0;background:var(--card,rgba(127,127,127,.08));color:inherit;font:inherit;font-size:13px;cursor:pointer}
 .scenebar[hidden]{display:none}
 .scenebar:disabled{opacity:.5;cursor:default}
 .scenebar .sb-on{font-weight:600}
 .scenebar .sb-back{opacity:.7}
-/* ----- end: 线下 ----- */
+ 
 
-/* ===== the closed box: 广场 apps and games with code ===== */
+ 
 .appscreen[data-box]{display:flex;flex-direction:column}
 .appscreen[data-box] .bx-wrap{position:relative;flex:1;min-height:0;display:flex;flex-direction:column}
 .appscreen[data-box] .bx-frame{flex:1;width:100%;min-height:0;border:0;display:block;background:var(--m-bg)}
@@ -824,11 +863,145 @@ input,textarea,select{font:inherit;font-size:max(16px,1em);color:inherit}
 #sheet .a-pz-note{color:var(--m-muted);font-size:12.5px;line-height:1.5;margin:4px 0 8px}
 #sheet .a-pz-new{margin-left:6px;font-size:11px;color:var(--m-accent,var(--m-me))}
 #sheet .a-pz-danger{color:var(--m-danger,#c44)}
-/* ----- end: the closed box ----- */
-/* ===== the Android shell ===== */
-/* one line app/shell.js draws over the page: a file opened with Modu that cannot go in, and why */
+ 
+ 
+#sheet .a-pz-pv{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:4px 0 12px;min-height:60px}
+#sheet .a-pz-pv > .a-pz-note{grid-column:1 / -1}
+#sheet .a-pz-cell{margin:0;min-width:0;display:flex;flex-direction:column;gap:4px}
+#sheet .a-pz-cell .lpv{border:1px solid var(--m-line);box-sizing:border-box}
+#sheet .a-pz-cell figcaption{font-size:12px;color:var(--m-muted);text-align:center}
+#sheet p.a-pz-lk-w{margin-bottom:8px}
+#sheet p.a-pz-lk-w:empty{display:none}
+#sheet p.a-pz-terms{font-size:13px;margin-bottom:12px;overflow-wrap:anywhere}
+ 
+#sheet .a-pz-foot{position:sticky;bottom:-30px;margin:0 -22px -30px;padding:10px 22px 30px;background:var(--m-bg);border-top:1px solid var(--m-line);z-index:2}
+#sheet .a-pz-foot .btn2{margin-top:6px}
+ 
+ 
+ 
 .shell-note{position:fixed;left:16px;right:16px;bottom:24px;max-width:420px;margin:0 auto;box-sizing:border-box;z-index:2147483000;background:var(--m-bg,#f6f3ee);color:var(--m-fg,#333);border-radius:18px;padding:14px 16px 6px;box-shadow:0 6px 24px rgba(0,0,0,.18);font-size:14.5px;line-height:1.55}
 .shell-note[hidden]{display:none}
 .shell-note p{margin:0 0 4px;overflow-wrap:anywhere}
 .shell-note .btn2{display:block;width:100%;text-align:center;padding:10px;color:var(--m-fg2,inherit);font-size:15px;background:none;border:0;font-family:inherit}
-/* ----- end: the Android shell ----- */
+ 
+ 
+.b.photo img.ph{display:block;width:min(220px,100%);aspect-ratio:1;object-fit:cover;border-radius:calc(var(--m-bubble-radius) - 4px);margin:-3px -7px 6px;max-width:calc(100% + 14px);cursor:zoom-in;background:var(--m-soft)}
+.b.photo .ph-dev{display:block;margin-top:6px;padding:4px 10px;border:1px solid var(--m-line);border-radius:999px;background:none;color:inherit;font:inherit;font-size:13px;opacity:.85}
+.b.photo .ph-wait{display:block;margin-top:6px;font-size:13px;opacity:.65}
+.sheet img.ph-big{display:block;width:100%;border-radius:14px;margin:0 0 10px}
+.sheet textarea.ph-ta{width:100%;box-sizing:border-box;border:1px solid var(--m-line);background:var(--m-ta);color:var(--m-fg);border-radius:12px;padding:10px 12px;margin-bottom:8px;outline:none;font-size:16px;line-height:1.45;resize:vertical}
+ 
+
+ 
+ 
+.call .noface .pic{display:none}
+ 
+.call .noface .av{position:relative}
+.call[data-state="ring"] .noface .av::before{content:"";position:absolute;inset:0;border-radius:50%;animation:ringpulse 1.3s ease-out infinite}
+.call[data-state="ring"] .moodchip,.call[data-state="ring"] .selfview{visibility:hidden}
+.call[data-state="ring"] #callMic,.call[data-state="ring"] #callKeys{opacity:.35;pointer-events:none}
+@keyframes ringpulse{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--mood) 70%,transparent)}100%{box-shadow:0 0 0 38px transparent}}
+ 
+.call[data-kind="voice"] .vrm,.call[data-kind="voice"] .selfview{display:none}
+.call[data-kind="voice"] .noface{justify-content:flex-start;padding-top:24vh}
+.call[data-kind="voice"] .noface .av,.call[data-state="ring"] .noface .av{width:170px;height:170px}
+
+
+
+.call[data-kind="video"][data-state="live"] .noface{cursor:pointer}
+.call[data-kind="video"][data-state="live"] .noface.full .av{display:none}
+.call[data-kind="video"][data-state="live"] .noface.full .pic{display:block;position:absolute;inset:0;background-size:cover;background-position:center 30%;
+  background-color:var(--m-call-bg-solid,var(--m-bg));transform-origin:50% 40%;animation:picbreathe 5.2s ease-in-out infinite}
+.call[data-kind="video"][data-state="live"] .noface.full::after{content:"";position:absolute;inset:0;pointer-events:none;
+  background:linear-gradient(var(--m-call-bg-solid,var(--m-bg)) 0,transparent 22%,transparent 58%,var(--m-call-bg-solid,var(--m-bg)) 96%)}
+.call[data-kind="video"][data-state="live"] .noface.full[data-phase="thinking"] .pic{animation-duration:3s;filter:saturate(.9)}
+.call[data-kind="video"][data-state="live"] .noface.full.talk .pic{animation:pictalk .34s ease-in-out infinite alternate}
+.call[data-kind="video"][data-state="live"] .noface.full small{position:relative;z-index:1;margin-top:auto;margin-bottom:40%}
+@keyframes picbreathe{50%{transform:scale(1.018)}}
+@keyframes pictalk{from{transform:scale(1.01)}to{transform:scale(1.024);filter:brightness(1.04)}}
+@media (prefers-reduced-motion:reduce){.call .noface .pic,.call[data-state="ring"] .noface .av::before{animation:none !important}}
+ 
+
+ 
+ 
+#sheet #stkLinkText,#sheet #stkLinkPack{display:block;width:100%;box-sizing:border-box;margin:6px 0;padding:10px 12px;border-radius:12px;border:1px solid var(--m-line);background:var(--m-ta);color:var(--m-fg);font-size:16px;line-height:1.45}
+#sheet #stkLinkText{resize:vertical;min-height:120px;font-family:ui-monospace,Consolas,monospace;white-space:pre;overflow-x:auto}
+ 
+#log .stk{max-width:132px;max-height:132px;margin-top:4px;line-height:0}
+#log .stk.me{align-self:flex-end}
+#log .stk.ta{align-self:flex-start}
+#log .stk img{display:block;max-width:132px;max-height:132px;width:auto;height:auto;border-radius:10px;pointer-events:none;-webkit-user-select:none;user-select:none}
+#log .stk + .b,#log .b + .stk{margin-top:6px}
+#sheet .stk-tabs{display:flex;gap:6px;overflow-x:auto;margin:0 0 10px;padding-bottom:2px;scrollbar-width:none}
+#sheet .stk-tab{flex:none;border:1px solid var(--m-line);background:none;color:var(--m-fg2,inherit);border-radius:999px;padding:5px 13px;font:inherit;font-size:13.5px}
+#sheet .stk-tab.on{background:var(--m-me);color:var(--m-me-fg);border-color:transparent}
+#sheet .stk-tab.add{font-size:15px;padding:4px 12px}
+#sheet .stk-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;max-height:46vh;overflow-y:auto;margin:0 0 8px}
+#sheet .stk-cell{min-width:0;display:flex;flex-direction:column;align-items:center;gap:3px;background:none;border:0;border-radius:12px;padding:6px 2px;font:inherit;color:var(--m-muted)}
+#sheet .stk-cell:active{background:var(--m-line)}
+#sheet .stk-cell img{width:100%;aspect-ratio:1;object-fit:contain;pointer-events:none}
+#sheet .stk-cell small{font-size:11px;line-height:1.3;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#sheet .stk-cell.unnamed{outline:1px dashed var(--m-edge,var(--m-line));outline-offset:-2px}
+#sheet .stk-note{color:var(--m-muted);font-size:12.5px;line-height:1.55;margin:4px 0 8px}
+#sheet .stk-foot{display:flex;gap:4px;flex-wrap:wrap}
+#sheet .stk-foot .btn2{flex:1;min-width:30%}
+#sheet .stk-own{font-size:14px;line-height:1.55;margin:2px 0 8px;padding:9px 12px;border-radius:12px;background:var(--m-line)}
+#sheet .stk-one{display:flex;justify-content:center;margin:4px 0 8px}
+#sheet .stk-one img{max-width:150px;max-height:150px;border-radius:10px}
+ 
+#sheet .stk-ask{display:flex;align-items:center;gap:8px;margin:0 0 10px;padding:8px 10px;border-radius:12px;background:var(--m-line);font-size:13px;line-height:1.5}
+#sheet .stk-ask span{flex:1;min-width:0}
+#sheet .stk-ask .btn2{flex:none;width:auto;margin:0;padding:6px 12px}
+#sheet .stk-caps{display:flex;flex-direction:column;gap:8px;max-height:46vh;overflow-y:auto;margin:0 0 8px}
+#sheet .stk-cap{display:flex;align-items:center;gap:8px;min-width:0}
+#sheet .stk-cap img{flex:none;width:56px;height:56px;object-fit:contain;border-radius:8px;background:var(--m-line)}
+#sheet .stk-cap input{flex:1;min-width:0;margin:0}
+#sheet .stk-cap.empty input{outline:2px solid var(--m-danger,#d33);outline-offset:-1px}
+#sheet .stk-drop{flex:none;min-width:44px;height:44px;padding:0 6px;border:0;border-radius:22px;background:none;color:var(--m-muted);font:inherit;font-size:15px}
+#sheet .stk-drop.sure{color:var(--m-danger,#c44);font-size:13px;background:var(--m-line)}
+#sheet .stk-drop:active{background:var(--m-line)}
+ 
+
+ 
+ 
+#log .b,#log .stk,#log .actline,#log .prose,#log .quoted,#log .sysline.rawempty{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+ 
+#log .picked{outline:2px solid color-mix(in srgb,var(--m-me) 55%,transparent);outline-offset:2px}
+ 
+#log .quoted{align-self:flex-end;max-width:70%;margin-top:3px;padding:4px 10px;border-radius:8px;background:color-mix(in srgb,var(--m-soft,var(--m-line)) 70%,transparent);color:var(--m-muted);font-size:12px;line-height:1.45;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;word-break:break-word}
+.quotebar{display:flex;align-items:center;gap:8px;width:100%;box-sizing:border-box;padding:6px 10px 6px 16px;background:var(--card,rgba(127,127,127,.08));font-size:12.5px;color:var(--m-muted)}
+.quotebar[hidden]{display:none}
+.quotebar .qb-t{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.quotebar .qb-x{flex:none;border:0;background:none;color:inherit;font:inherit;font-size:18px;line-height:1;padding:2px 6px;cursor:pointer}
+ 
+.sysline.recalled{padding:2px 8px}
+.sysline.recalled .reedit{border:0;background:none;color:var(--m-link,var(--m-me));font:inherit;font-size:inherit;padding:0;cursor:pointer}
+#sheet .edit-said{color:var(--m-muted);font-size:13px;line-height:1.5;margin:0 0 10px;text-align:center;word-break:break-word}
+#sheet .edit-note{color:var(--m-muted);font-size:12.5px;line-height:1.55;margin:0 0 8px}
+#sheet #edText{font-size:16px;line-height:1.45;resize:vertical;min-height:88px}
+ 
+ 
+ 
+.b.pic{padding:4px;max-width:62%;line-height:0}
+.b.pic + .b.me{margin-top:4px}
+.pic-grid{display:grid;gap:3px;grid-template-columns:1fr}
+.pic-grid[data-n="2"],.pic-grid[data-n="3"],.pic-grid[data-n="4"]{grid-template-columns:1fr 1fr}
+.pic-grid img.pic-img{display:block;width:100%;min-width:72px;min-height:72px;max-height:320px;object-fit:cover;border-radius:calc(var(--m-bubble-radius) - 4px);background:var(--m-soft);cursor:zoom-in}
+.pic-grid[data-n="2"] img.pic-img,.pic-grid[data-n="3"] img.pic-img,.pic-grid[data-n="4"] img.pic-img{aspect-ratio:1;max-height:none}
+.pic-grid img.pic-img.gone{cursor:default}
+ 
+.sysline.pic-note{align-self:flex-end;text-align:right;max-width:78%;margin-top:-2px;padding:2px 2px;border:0;background:none;font:inherit;font-size:12px;line-height:1.5;color:var(--m-muted);cursor:pointer}
+.sysline.pic-note::after{content:" ›"}
+ 
+.sheet .pic-thumbs{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 10px}
+.sheet .pic-thumb{position:relative;width:72px;height:72px;padding:0;border:0;border-radius:12px;overflow:hidden;background:var(--m-soft);color:var(--m-muted);font-size:12px;display:flex;align-items:center;justify-content:center}
+.sheet .pic-thumb img{width:100%;height:100%;object-fit:cover;display:block}
+.sheet .pic-thumb span{position:absolute;top:3px;right:3px;width:20px;height:20px;border-radius:50%;background:rgba(0,0,0,.55);color:#fff;font-size:14px;line-height:20px;text-align:center}
+.sheet .pic-thumb.wait{width:auto;padding:0 12px}
+.sheet .pic-warn{margin:0 0 6px;font-size:13px;color:var(--m-danger)}
+.sheet .pic-to{margin:0 0 10px;font-size:13.5px;line-height:1.55;color:var(--m-fg2)}
+.sheet .pic-how{border:0;background:none;padding:0;font:inherit;color:var(--m-accent,var(--m-fg));text-decoration:underline;cursor:pointer}
+.sheet .pic-first{margin:0 0 12px;padding:10px 12px;border-radius:12px;background:var(--m-soft);font-size:13px;line-height:1.6;color:var(--m-fg)}
+.sheet .pic-first p{margin:4px 0 0}
+.sheet .sn-big{font-size:20px;font-weight:600;margin:4px 0 6px;color:var(--m-fg)}
+ 

@@ -1,9 +1,9 @@
-// ---------- 问题报告: the report (core report.js, INTERFACES "The report") ----------
-// One screen, #report: her tester code (asked once, kept), the self-check (check.html) and the report itself, shown as
-// it will go, then one button. With an inbox set (ModuCore.report.inbox / setSender) the button sends it; until then it
-// copies it, to paste in the group. A core of her own without the report: the screen says so and offers the self-check.
-// The screen brings its own section, so the page needs no markup for it; it draws itself each time it is shown.
-const RP = 'report' in M ? M.report : null;   // asked with `in`: a core of one's own (a remote one) may not have it
+
+
+
+
+
+const RP = 'report' in M ? M.report : null;   
 let rpLast = null, rpBusy = false;
 const rpEl = document.createElement('section');
 rpEl.className = 'screen'; rpEl.id = 's-report'; rpEl.hidden = true;
@@ -31,7 +31,7 @@ function reportAsk(show){
   rpQ('rpAsk').hidden = !show;
   if (show) rpQ('rpCode').value = RP ? RP.tester() : '';
 }
-// the button is busy while the report is being made (it then copies the text she sees, made a moment ago)
+
 function reportBusy(on){ rpBusy = on; rpQ('rpGo').disabled = on; rpQ('rpGo').setAttribute('aria-busy', on ? 'true' : 'false'); }
 let rpSendFailed = false, rpRound = 0;
 const reportSends = () => !!RP && RP.canSend() && !rpSendFailed;
@@ -42,7 +42,7 @@ async function reportRender(){
   }
   const code = RP.tester();
   rpQ('rpCodeVal').textContent = (code || T('report.code.none')) + ' ›';
-  if (!RP.asked() && rpQ('rpAsk').hidden) reportAsk(true);   // asked once: until she saves a code or says she has none
+  if (!RP.asked() && rpQ('rpAsk').hidden) reportAsk(true);   
   const c = RP.checkFound();
   rpQ('rpCheckSub').textContent = c ? T('report.check.at', { at: c.at || '?', no: c.no }) : T('report.check.none');
   const send = reportSends();
@@ -51,19 +51,19 @@ async function reportRender(){
   rpQ('rpText').textContent = rpLast ? rpLast.text : T('report.making');
   const round = ++rpRound; reportBusy(true);
   let r = null; try { r = await RP.make({ version: VERSION }); } catch {}
-  if (round !== rpRound) return;   // a newer drawing is on its way
+  if (round !== rpRound) return;   
   rpLast = r; reportBusy(false);
   if (!rpEl.hidden) rpQ('rpText').textContent = rpLast ? rpLast.text : T('report.fail');
 }
-// the old way to copy: the text selected and the browser's copy; false when it would not
+
 function reportExec(){
   try {
     const r = document.createRange(); r.selectNodeContents(rpQ('rpText')); const s = getSelection(); s.removeAllRanges(); s.addRange(r);
     return !!(document.execCommand && document.execCommand('copy'));
   } catch { return false; }
 }
-// copy inside her tap, before anything is awaited: an iPhone allows the clipboard only there. The clipboard, else the
-// old way; when neither takes it, the text stays selected and she is told to hold it
+
+
 function reportCopyNow(t){
   if (navigator.clipboard && navigator.clipboard.writeText){
     let p; try { p = navigator.clipboard.writeText(t); } catch { p = Promise.reject(new Error('clipboard')); }
@@ -74,8 +74,8 @@ function reportCopyNow(t){
 }
 rpQ('rpGo').onclick = () => {
   if (!RP || rpBusy) return;
-  if (!rpLast){ toast(T('report.fail')); reportRender(); return; }   // it could not be made: said, and tried again
-  // copy (also the tap after a failed send; the one after that sends again)
+  if (!rpLast){ toast(T('report.fail')); reportRender(); return; }   
+  
   if (!reportSends()){ reportCopyNow(rpLast.text); rpSendFailed = false; reportRender(); return; }
   reportBusy(true);
   (async () => {
@@ -84,7 +84,7 @@ rpQ('rpGo').onclick = () => {
     rpLast = r; rpQ('rpText').textContent = r.text;
     const s = await RP.send({ report: r });
     if (s.sent) toast(T('report.sent'));
-    else { rpSendFailed = true; toast(T('report.send.fail')); }   // the next tap copies (a tap of her own: the clipboard allows it)
+    else { rpSendFailed = true; toast(T('report.send.fail')); }   
     reportBusy(false); reportRender();
   })().catch(() => { toast(T('report.fail')); reportBusy(false); });
 };
@@ -98,5 +98,5 @@ rpQ('rpCodeSave').onclick = () => {
 };
 rpQ('rpCode').addEventListener('keydown', e => { if (e.key === 'Enter'){ e.preventDefault(); rpQ('rpCodeSave').click(); } });
 rpQ('rpCodeSkip').onclick = () => { if (RP) RP.setTester(''); rpQ('rpCode').blur(); reportAsk(false); reportRender(); };
-// drawn each time the screen is shown (go('report') shows it by its id, s-report)
+
 new MutationObserver(() => { if (!rpEl.hidden) reportRender(); }).observe(rpEl, { attributes: true, attributeFilter: ['hidden'] });

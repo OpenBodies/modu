@@ -1,67 +1,67 @@
-// app/core/report.js: the report: the phone's last errors and what the self-check found, as one text to send or copy.
-// One of the core's files, loaded in the order of app/core/index.json; app/core.js is all of them joined
-// (one after the other, byte for byte). It comes after api.js and is built on ModuCore's public face only (on, storageCheck,
-// firstRunError, serviceOf, loadSettings, now, version), so a self-builder can drop it, keep it beside a core of their
-// own, or replace it whole; it adds the one member ModuCore.report (INTERFACES, "The report").
-//
-// An allow-list, never a filter: a report holds only the fields named in ALLOWED below, each checked against its own
-// rule as it goes in. Nothing is copied over whole and then cleaned. A message the browser or the core wrote is free
-// text (a card's line can be quoted in a JSON error, a key can sit in an address), so no message goes in at all: an
-// error is kept as where it came from, its name, its code, its step and its file:line, and nothing else.
-// Never in it: chat text, card text, her name or persona, his name, memory, the key, the model's address, the model's
-// name, a file or folder name of hers, a nickname, a QQ number or a handle.
+
+
+
+
+
+
+
+
+
+
+
+
 (function(M){
 'use strict';
 if (!M || M.report) return;
 
 const FORMAT = 'modu-report/1';
 const LOG_KEY = 'modu-report-log', TESTER_KEY = 'modu-report-tester', CHECK_KEY = 'modu-report-check';
-const KEEP = 20;   // the last errors kept: a small bounded log
+const KEEP = 20;   
 
-// --- the rules every field must pass to go in --------------------------------------------------------------
-// A value that is too long is refused, never shortened (a cut key is still a key). A free-text value has no field:
-// names, codes, steps, sources, files and self-check sections each come from a fixed list.
+
+
+
 const word = (v, re, max) => { const s = String(v == null ? '' : v); return s.length <= (max || 40) && re.test(s) ? s : ''; };
 const oneOf = list => { const set = new Set(list); return v => (typeof v === 'string' && set.has(v) ? v : ''); };
-// the names the browser and the core give their errors; any other name (a word of hers in a made-up error) is not kept
+
 const ERROR_NAMES = ['Error', 'TypeError', 'RangeError', 'SyntaxError', 'ReferenceError', 'EvalError', 'URIError', 'AggregateError',
   'DOMException', 'QuotaExceededError', 'AbortError', 'UnknownError', 'InvalidStateError', 'TransactionInactiveError', 'NotFoundError',
   'TypeMismatchError', 'NotAllowedError', 'SecurityError', 'NetworkError', 'TimeoutError', 'DataError', 'DataCloneError',
   'ConstraintError', 'ReadOnlyError', 'VersionError', 'NotReadableError', 'NoModificationAllowedError', 'InvalidAccessError',
   'InvalidCharacterError', 'OperationError', 'NotSupportedError', 'EncodingError', 'HttpError', 'InternalError'];
 const errorName = oneOf(ERROR_NAMES);
-// the codes the core puts on its errors (local.js, contacts.js, cards.js, import.js, reach.js)
+
 const code_ = oneOf(['storage-full', 'storage-lost', 'storage-read', 'memory-only', 'files-missing', 'card-missing', 'broken-card',
   'broken-chat', 'no-companion', 'no-name', 'paused', 'unfinished',
-  // the model's (brain.js modelError: ERR_TEXT's codes)
+  
   'key', 'credit', 'net', 'busy', 'server', 'denied', 'noaddress', 'address', 'notmodel', 'model', 'long', 'policy', 'thought',
   'filtered', 'empty', 'nolist', 'other',
-  // the importer's refusals (import.js)
+  
   'no-chat', 'unknown', 'docx', 'mixed', 'no-kind']);
-// why a save failed (local.js err.reason)
+
 const reason_ = oneOf(['full', 'cut-off', 'no-answer', 'blocked']);
 const about_ = oneOf(['chat-save', 'contacts-save', 'script', 'storage', 'import', 'backup', 'open', 'first-run', 'model']);
-const step_ = oneOf(['write', 'read-back', 'list', 'read', 'fetch', 'open']);   // the core's save steps (local.js STEP_WORDS)
+const step_ = oneOf(['write', 'read-back', 'list', 'read', 'fetch', 'open']);   
 const from_ = oneOf(['core', 'page', 'promise', 'import', 'backup', 'chat', 'app', 'settings', 'other']);
-// the app's own files, by base name: `where` names one of these, never a file of hers
+
 const OWN_FILES = ['core.js', 'screens.js', 'index.html', 'check.html', 'life.js', 'scheduler.js', 'look.js', 'backup.js', 'drafts.js',
   'lock.js', 'voice.js', 'kaomoji.js', 'safe.js', 'avatar.js', 'sw.js', 'registry.js', 'app.js'];
 function where_(v){ const m = /^([A-Za-z0-9_.-]{1,20}):(\d{1,7})(?::(\d{1,6}))?$/.exec(typeof v === 'string' && v.length <= 40 ? v : ''); return m && OWN_FILES.includes(m[1]) ? v : ''; }
-const TESTER = /^[A-Z]{1,3}\d{1,4}$/;                       // a tester code, letters then digits; never digits alone (a QQ number)
-// what a core 'error' line was about, by the fixed words the core starts it with (its own sentences; the rest is dropped)
+const TESTER = /^[A-Z]{1,3}\d{1,4}$/;                       
+
 const ABOUT = [[/^聊天记录没存上/, 'chat-save'], [/^联系人名单没存上/, 'contacts-save']];
-// the storage failure a core sentence names (local.js storageError / readError), when it carries no code of its own
+
 const SAYS = [[/存储空间不够/, 'storage-full'], [/被打断/, 'storage-lost'], [/读不出来/, 'storage-read']];
 const errorNames = s => (String(s || '').match(/\b[A-Z][A-Za-z]*(?:Error|Exception)\b/g) || []).map(errorName).filter(Boolean);
-// a real error object (an Error or a DOMException), the only kind whose name is read
+
 const isError = x => { try { return x instanceof Error || (typeof DOMException !== 'undefined' && x instanceof DOMException); } catch { return false; } };
 
-// --- where it is kept: this device's prefs (localStorage), else memory for the visit; a host may pass its own -------
+
 const mem = new Map();
 const memPrefs = { getItem: k => mem.has(k) ? mem.get(k) : null, setItem: (k, v) => { mem.set(k, String(v)); }, removeItem: k => { mem.delete(k); } };
 let hostPrefs = null;
 function prefs(){ if (hostPrefs) return hostPrefs; try { if (typeof localStorage !== 'undefined' && localStorage) return localStorage; } catch {} return memPrefs; }
-// a write the browser refuses (a full phone, storage blocked) is kept in memory and said in the report (kept: 'memory')
+
 let keptIn = '';
 function put(k, v){
   try { const p = prefs(); p.setItem(k, v); mem.delete(k); if (p === memPrefs) keptIn = 'memory'; else if (!keptIn) keptIn = 'device'; return true; }
@@ -73,8 +73,8 @@ const stamp = d => { const p = n => String(n).padStart(2, '0'); return `${d.getF
 const nowDate = () => { try { const d = M.now && M.now(); if (d instanceof Date && !isNaN(d)) return d; } catch {} return new Date(); };
 const AT = /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}$/;
 
-// --- the log ----------------------------------------------------------------------------------------------------
-// One entry: { at, from, about, name, code, step, tries, where, n }. Every field passes its rule or is left out.
+
+
 function entry(o){
   const e = { at: word(o.at, AT, 16) || stamp(nowDate()), from: from_(o.from) || 'other' };
   const about = about_(o.about); if (about) e.about = about;
@@ -92,23 +92,23 @@ let log = null;
 function load(){
   if (log) return log;
   let a = null; try { a = JSON.parse(get(LOG_KEY) || '[]'); } catch {}
-  log = Array.isArray(a) ? a.slice(-KEEP).map(x => entry(x && typeof x === 'object' ? x : {})) : [];   // read back through the same rules
+  log = Array.isArray(a) ? a.slice(-KEEP).map(x => entry(x && typeof x === 'object' ? x : {})) : [];   
   return log;
 }
 let on = true;
 const same = (a, b) => ['from', 'about', 'name', 'code', 'reason', 'status', 'step', 'where'].every(k => a[k] === b[k]);
-// what an error object says, field by field (never its message); a cause chain is followed a few steps for the name
+
 function fromError(err){
   const o = {}; if (!err || typeof err !== 'object') return typeof err === 'string' ? fromLine(err) : o;
   let r = err; for (let i = 0; i < 5 && r && r.cause; i++) r = r.cause;
   const find = k => { let x = err; for (let i = 0; i < 6 && x && typeof x === 'object'; i++, x = x.cause) if (x[k] != null) return x[k]; return null; };
-  // the name only from a real error (any other object's `name` may be anything); unknown names say Error
+  
   if (isError(r) || isError(err)) o.name = errorName(isError(r) ? r.name : err.name) || 'Error';
   o.code = find('code'); o.reason = find('reason'); o.status = find('status'); o.step = find('step'); o.tries = find('tries');
   if (!o.code && isError(err)) { const said = SAYS.find(([re]) => re.test(String(err.message || ''))); if (said) o.code = said[1]; }
   return o;
 }
-// a line the core said on its bus: what it was about (by its fixed opening words) and the names in it, never the line
+
 function fromLine(s){
   s = String(s || ''); const o = {};
   const about = ABOUT.find(([re]) => re.test(s)); if (about) o.about = about[1];
@@ -116,8 +116,8 @@ function fromLine(s){
   const names = errorNames(s); if (names.length) o.name = names[names.length - 1];
   return o;
 }
-// report.note(err | line, from, more): any part may add one. err: an Error (its name, code, step and tries are read,
-// never its message), or a line (only what it was about and the error names in it). more: { about, where }.
+
+
 function note(err, from, more){
   if (!on) return null;
   const o = Object.assign(fromError(err), { from });
@@ -128,19 +128,19 @@ function note(err, from, more){
   keepSoon();
   return Object.assign({}, a[a.length - 1]);
 }
-// the log is written at most once a second (a burst of errors is one write), and at once when a report is made
+
 let keepTimer = null;
 function keepNow(){ if (keepTimer) { clearTimeout(keepTimer); keepTimer = null; } if (log) put(LOG_KEY, JSON.stringify(log)); }
-// and at once when the page goes away or out of sight (a reload, a closed tab, another app), so the last second is kept
+
 const onHide = () => { try { if (keepTimer) keepNow(); } catch {} };
 const onVisibility = () => { try { if (typeof document !== 'undefined' && document.visibilityState === 'hidden') onHide(); } catch {} };
 function keepSoon(){ if (!keepTimer) keepTimer = setTimeout(keepNow, 1000); }
 
-// --- what is listened to: the core's own bus, and the page's uncaught errors --------------------------------------
+
 let offBus = null;
 const busListener = (ev, d) => {
   if (ev === 'error') note(typeof d === 'string' ? d : d, 'core');
-  else if (ev === 'modelerror' && d && typeof d === 'object') note({ code: d.code, status: d.status }, 'core', { about: 'model' });   // code and status only
+  else if (ev === 'modelerror' && d && typeof d === 'object') note({ code: d.code, status: d.status }, 'core', { about: 'model' });   
   else if (ev === 'storage' && d && d.where === 'memory') note({ code: 'memory-only' }, 'core', { about: 'storage' });
 };
 function fileAt(file, line, col){ const f = String(file || '').split(/[?#]/)[0].split('/').pop(); return f && line ? `${f}:${line}${col ? ':' + col : ''}` : ''; }
@@ -155,13 +155,13 @@ function unlisten(){
   try { if (typeof removeEventListener === 'function'){ removeEventListener('error', onError); removeEventListener('unhandledrejection', onReject); removeEventListener('pagehide', onHide); removeEventListener('visibilitychange', onVisibility); } } catch {}
 }
 
-// --- the tester code: typed once, kept ---------------------------------------------------------------------------
-// tester() → the code, or '' (none yet, or she said she has none). asked() → whether she was asked already.
+
+
 function testerState(){ let t = null; try { t = JSON.parse(get(TESTER_KEY) || 'null'); } catch {} return t && typeof t === 'object' ? t : {}; }
 function tester(){ return word(String(testerState().code || '').toUpperCase(), TESTER, 8); }
 function asked(){ return testerState().asked === true; }
-// setTester(code) → the code as kept, or null when it is not a code (a nickname, a QQ number, a handle never goes in).
-// setTester('') records that she has none, so she is not asked again.
+
+
 function setTester(code){
   const c = String(code == null ? '' : code).trim().toUpperCase();
   if (c && !TESTER.test(c)) return null;
@@ -169,10 +169,10 @@ function setTester(code){
   return c;
 }
 
-// --- what the self-check page found (app/check.html writes it, only when she asks it to) ---------------------------
-// { v: 2, at, ok, warn, no, sections: [{ id, no, warn, e: [error names], files: [the site's own files that failed] }] }:
-// counts per section, by the section's id from a fixed list. No row's label or value comes over: a label can carry what
-// a row printed (a name), and a value is what the browser said. Read back through these rules; anything else is dropped.
+
+
+
+
 const SECTIONS = ['conclusion', 'browser', 'which-browser', 'storage-state', 'modu-data', 'save-tests', 'save-like-modu', 'height',
   'syntax', 'apis', 'css', 'files', 'card', 'sw', 'boot', 'clean', 'own-errors', 'end', 'other'];
 const section_ = oneOf(SECTIONS);
@@ -190,7 +190,7 @@ function checkFound(){
   return { at: word(c.at, AT, 16), ok: n(c.ok), warn: n(c.warn), no: n(c.no), partial: c.partial === true, sections };
 }
 
-// --- this browser, in named fields -------------------------------------------------------------------------------
+
 const nav = () => { try { return typeof navigator !== 'undefined' && navigator ? navigator : null; } catch { return null; } };
 function browser(){
   const N = nav(), ua = String((N && N.userAgent) || '');
@@ -229,8 +229,8 @@ async function storageInfo(){
   if (S && typeof S.persisted === 'function'){ const p = await within(S.persisted(), 3000, null); if (typeof p === 'boolean') out.persisted = p; }
   return out;
 }
-// the model: which known service only (deepseek, openrouter, …, 'own' for an address of her own, 'local'); never its
-// address, its key or the model's name
+
+
 function model(){
   try {
     const s = M.loadSettings ? M.loadSettings() : null; if (!s) return '';
@@ -247,12 +247,12 @@ function firstRun(){
   return { failed: true, name: errorName(o.name), code: code_(o.code) };
 }
 
-// --- the report --------------------------------------------------------------------------------------------------
-// The fields a report holds, and nothing else (INTERFACES, "The report"):
+
+
 const ALLOWED = ['format', 'made', 'tester', 'version', 'core', 'browser', 'screen', 'language', 'storage', 'kept', 'model', 'firstRun', 'errors', 'check'];
-// make({ version }) → Promise<{ data, text }>. version: the page's build version (the page knows it; the core does not).
+
 async function make(o = {}){
-  load(); keepNow();   // written now: also tells whether this browser keeps it at all
+  load(); keepNow();   
   const N = nav();
   const data = {
     format: FORMAT, made: stamp(nowDate()), tester: tester(),
@@ -287,15 +287,15 @@ function text(d){
   return L.join('\n');
 }
 
-// --- sending: a seam that is off until an inbox is set ------------------------------------------------------------
-// inbox(url): the address a report is posted to (https, or this computer); '' (the default) = no inbox, the page copies.
-// setSender(fn): a sender of one's own, fn(data, text) → Promise (resolves when it went); null = the inbox's again.
+
+
+
 let inboxUrl = '', sender = null;
 const fine = u => { try { const x = new URL(u); return x.protocol === 'https:' || (x.protocol === 'http:' && /^(127\.0\.0\.1|localhost|\[::1\])$/.test(x.hostname)); } catch { return false; } };
 function inbox(url){ if (url === undefined) return inboxUrl; const u = String(url || '').trim(); if (u && !fine(u)) return null; inboxUrl = u; return inboxUrl; }
 function setSender(fn){ sender = typeof fn === 'function' ? fn : null; }
 const canSend = () => !!(sender || inboxUrl);
-// send(o) → Promise<{ sent, why?, name? }>: why 'no-inbox' (nothing is sent: copy it), or 'failed' (name: the error's)
+
 async function send(o = {}){
   if (!canSend()) return { sent: false, why: 'no-inbox' };
   const r = o.report || await make(o);
@@ -309,7 +309,7 @@ async function send(o = {}){
   } catch(e){ return { sent: false, why: 'failed', name: errorName(e && e.name) || 'Error' }; }
 }
 
-// keep(false): no more notes, the kept log taken away; keep(true): listening again
+
 function keep(v){
   on = v !== false;
   if (on) listen(); else { unlisten(); clearTimeout(keepTimer); keepTimer = null; log = []; try { prefs().removeItem(LOG_KEY); } catch {} mem.delete(LOG_KEY); }

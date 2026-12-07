@@ -1,24 +1,24 @@
-// app/core/home.js: the home server (home 0.1, INTERFACES §41): her own small server, at one address she pastes in with a
-// bearer token, with the routes it lists. The phone uses only the routes the server says it has.
-// One of the core's files, loaded in the order of app/core/index.json; app/core.js is all of them joined
-// (one after the other, byte for byte). A name from another core file is `core.name` (or taken at the top).
-//
-// With no server bound nothing here sends, reads or writes anything: info() is null, has() is false, and the
-// scheduler's two calls (wake.sync, wake.due) do nothing. The address is kept in prefs 'modu-home', the token in prefs
-// 'modu-home-token': on this device only, never in his folder or a backup (her key is kept the same way).
-// The relay needs nothing here: a companion bound with minds.bind(id, { mind, url: '<home>/modu/relay/<id>' }) goes
-// through it, and his token stays on the server.
+
+
+
+
+
+
+
+
+
+
 (function(core){
 'use strict';
 const { emit, clone } = core;
 
 const HOME_KEY = 'modu-home', TOKEN_KEY = 'modu-home-token', SEEN_KEY = 'modu-home-seen';
-// what this device keeps for her server: { wrote: { <id>: [job ids] } } (the jobs this phone holds for each companion
-// it wrote a copy for), { gone: [ids] } (removals the server has not taken yet)
+
+
 const MINE_KEY = 'modu-home-mine';
-// her own acts on this device: { dev, act, quiet_act, paused, quiet, at } (this device's id; how many times she turned
-// 暂停 on or off here, and changed her quiet hours here; what they were then, and when on this device's clock). Kept by
-// forget(): bound again, the device never sends an old act of hers as a new one
+
+
+
 const HER_KEY = 'modu-home-her';
 const ROUTE = /^[a-z0-9-]{1,40}$/, NAME = /^[a-z0-9][a-z0-9-]{0,63}$/;
 const COPY_MAGIC = 'MODUCP01', COPY_MAX = 25 * 1024 * 1024, ITERATIONS = 600000;
@@ -35,7 +35,7 @@ const notHere = route => fail('not-here', `这个服务器没有「${route}」`)
 
 function kept(){ const h = readJSON(HOME_KEY); return h && h.url && Array.isArray(h.routes) ? h : null; }
 function token(){ try { return String(prefs().getItem(TOKEN_KEY) || ''); } catch { return ''; } }
-// an address she can paste: https, or http on this PC only; never a name or password inside it
+
 function address(u){
   let x; try { x = new URL(String(u || '').trim()); } catch { throw fail('bad-url', '这个地址打不开'); }
   const local = /^(127\.0\.0\.1|localhost|\[::1\])$/i.test(x.hostname);
@@ -43,8 +43,8 @@ function address(u){
   if (x.username || x.password) throw fail('bad-url', '地址里不能带用户名或密码');
   return (x.origin + x.pathname).replace(/\/+$/, '');
 }
-// one request, its answer read whole (o.read: 'json' or 'bytes'), all of it inside one wait: a server that takes the
-// connection and never answers gives `timeout` (15 s; a copy 120 s), and the next call starts afresh
+
+
 const WAIT_S = 15, WAIT_COPY_S = 120;
 async function ask(base, tok, path, o = {}){
   const ctl = typeof AbortController === 'function' ? new AbortController() : null;
@@ -64,7 +64,7 @@ async function ask(base, tok, path, o = {}){
 }
 const call = (path, o) => { const h = kept(); if (!h) throw fail('not-bound', '还没有连上服务器'); return ask(h.url, token(), path, o); };
 
-// --- bind, info, has -------------------------------------------------------------------------------------------------
+
 async function bind(o){
   if (o == null){ forget(); return null; }
   const base = address(o.url), tok = String(o.token || '').trim();
@@ -85,20 +85,20 @@ function forget(){
 function info(){ const h = kept(); if (!h) return null; const o = { url: h.url, routes: h.routes.slice(), home: h.home }; if (h.name) o.name = h.name; return o; }
 function has(route){ const h = kept(); return !!(h && h.routes.includes(String(route))); }
 
-// --- wake: the phone's copy of what is booked and of her limits; what came due ---------------------------------------
+
 const cid = id => id == null ? String(core.currentId || '') : String(id);
 const mine = () => { const m = readJSON(MINE_KEY) || {}; if (!m.wrote || typeof m.wrote !== 'object') m.wrote = {}; return m; };
 const keepMine = m => { try { prefs().setItem(MINE_KEY, JSON.stringify(m)); } catch {} };
-// the device's own time zone: reach reads her quiet hours and her day in the device's local time (getHours, isoDay),
-// so the server reads them in the same zone, never in settings.timezone
+
+
 function deviceZone(){ try { return Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'; } catch { return 'UTC'; } }
-// her own 暂停 and quiet hours, as she set them in 他找你 (not the open companion's knobs)
+
 function hers(){ let r = {}; try { r = core.loadReach() || {}; } catch {} return { paused: !!r.paused, quiet: Array.isArray(r.quiet) ? r.quiet.map(String) : null, pausedAt: Number(r.pausedAt) || 0 }; }
-// her acts on this device, counted (promise 3, the phone's half): her own 暂停 and quiet hours are hers alone (never a
-// companion's knobs), so when they differ from what this device last counted, she changed them: that field's number goes
-// up once. Nothing else raises it (a switch of companion, a sync, a reload, binding again), so a copy never carries an
-// old act as a new one. A device bound for the first time while paused counts that pause as her act (it is on); her
-// quiet hours set before it was bound reach the server with her next change of them there
+
+
+
+
+
 function herStamp(){
   const h = hers(), t = core.now().getTime();
   let s = readJSON(HER_KEY);
@@ -114,26 +114,26 @@ function herStamp(){
   try { prefs().setItem(HER_KEY, JSON.stringify(s)); } catch {}
   return s;
 }
-core.listeners.add((ev, d) => { if (ev === 'reach' && d && d.op === 'settings' && kept()) herStamp(); });   // counted when she acts
+core.listeners.add((ev, d) => { if (ev === 'reach' && d && d.op === 'settings' && kept()) herStamp(); });   
 async function limits(){
   const t = core.now().getTime(), reach = core.reach, her = herStamp();
   let sent = 0; try { const s = await reach.state(); sent = Number(((s.days || {})[core.isoDay(new Date(t))] || {}).sent) || 0; } catch {}
   const q = core.param('initiative.quiet_hours', ['00:30', '08:00']);
   const quiet = Array.isArray(q) && q.length === 2 ? q.map(String) : null;
-  // dev, act, quiet_act: her acts here (the server takes a field only when its number is new from this device); at: her
-  // last change's time on this device's clock and sent: this device's clock now (told, never used to order her acts)
+  
+  
   return { cap_left: Math.max(0, (reach ? reach.cap() : 0) - sent), quiet, paused: her.paused, tz: deviceZone(), at: Number(her.at) || 0, sent: t, dev: her.dev, act: Number(her.act) || 0, quiet_act: Number(her.quiet_act) || 0 };
 }
-// the door can take a held answer only through this server's relay (the relay hands it to the door's own poke), so
-// his later asks the server to poke only when he is bound through it: else the server would wake his side for words
-// nothing takes
+
+
+
 function viaRelay(id){
   const h = kept(); if (!h) return false;
   let c = null; try { c = core.minds && core.minds.config ? core.minds.config(id) : null; } catch { c = null; }
   return !!(c && c.url && String(c.url).replace(/\/+$/, '') === h.url + '/modu/relay/' + encodeURIComponent(id));
 }
-// a job as the copy carries it: no payload (the core never reads one), but his own "come back to me then" (the
-// door's later) says which turn it is for, so his side's poke can name it in `due`
+
+
 function wakeJob(j, relay){
   const o = { id: String(j.id), at: Number(j.at), title: '', line: '', kind: String(j.kind), owner: String(j.owner) };
   if (j.expire != null) o.expire = Number(j.expire);
@@ -142,27 +142,27 @@ function wakeJob(j, relay){
 }
 let syncing = null, again = false;
 async function syncNow(id){
-  const H = core.companionOf ? core.companionOf() : null;   // His handle, taken before the reads: A, B, A between them is a switch
+  const H = core.companionOf ? core.companionOf() : null;   
   const relay = viaRelay(id);
   const jobs = (await core.jobs.list({ state: 'pending' })).filter(j => j && j.id).sort((a, b) => a.at - b.at).slice(0, JOBS_MAX).map(j => wakeJob(j, relay));
   const outside = !!(core.door && typeof core.door.outside === 'function' && core.door.outside());
   const body = JSON.stringify({ v: 1, outside, jobs, limits: await limits() });
-  if (cid() !== id || (H && !H.same())) return null;   // she opened someone else meanwhile (or went away and back): his copy waits for his next sync
-  const m = mine(); m.wrote[id] = jobs.map(j => j.id); keepMine(m);   // the jobs this phone holds for him, for due() and removal
+  if (cid() !== id || (H && !H.same())) return null;   
+  const m = mine(); m.wrote[id] = jobs.map(j => j.id); keepMine(m);   
   return call('/modu/wake/' + encodeURIComponent(id), { method: 'PUT', type: 'application/json', body });
 }
-// one write at a time; calls that come while one is on its way are folded into one more write after it
+
 function sync(contactId){
   if (!has('wake')) return Promise.resolve(null);
   retryGone();
   const id = cid(contactId);
-  if (!id || id !== cid()) return Promise.resolve(null);   // the jobs read here are the open companion's
-  if (syncing){ if (syncing.id === id){ again = true; return syncing; } return syncing.then(() => sync(contactId), () => sync(contactId)); }   // Another's sync waits, never folded into his loop
+  if (!id || id !== cid()) return Promise.resolve(null);   
+  if (syncing){ if (syncing.id === id){ again = true; return syncing; } return syncing.then(() => sync(contactId), () => sync(contactId)); }   
   syncing = (async () => { let r = null; do { again = false; r = await syncNow(id); } while (again); return r; })().finally(() => { syncing = null; });
   syncing.id = id;
   return syncing;
 }
-const lastDue = new Map(), dueing = new Map();   // per companion
+const lastDue = new Map(), dueing = new Map();   
 function due(contactId, o = {}){
   if (!has('wake')) return Promise.resolve({ due: [], held: [] });
   const id = cid(contactId), t = core.now().getTime();
@@ -171,8 +171,8 @@ function due(contactId, o = {}){
   if (dueing.has(id)) return dueing.get(id);
   if (!o.force && t - (lastDue.get(id) || 0) < DUE_EVERY) return Promise.resolve({ due: [], held: [] });
   lastDue.set(id, t);
-  // His jobs, bound before the server's await; for a companion not open, the jobs this phone last wrote for him
-  // (never the open companion's: a job of his would ring beside its own clock's)
+  
+  
   const J = id === cid() ? (core.companionOf ? core.companionOf().jobs : core.jobs) : null, held0 = (mine().wrote[id] || []).map(String), p = (async () => {
     const all = readJSON(SEEN_KEY) || {}, seen = Object.assign({ since: t - 864e5, rung: [], heard: [], counted: [], unread: [] }, all[id] || {});
     if (!Array.isArray(seen.counted)) seen.counted = [];
@@ -182,33 +182,33 @@ function due(contactId, o = {}){
     for (const n of (a && a.due) || []){
       if (!n || !n.id || seen.rung.includes(String(n.id))) continue;
       seen.rung.push(String(n.id));
-      // a job this phone holds is delivered by the phone's own clock: rung here it would come twice
+      
       if (held0.includes(String(n.id)) || (J && await J.get(n.id))) continue;
       out.due.push(clone(n));
     }
-    // an answer held for her is handed back once, and not counted here: the door takes it, through the relay, when his
-    // later comes due on this phone, and counts that one call (door-poke) as its own
+    
+    
     for (const h of (a && a.held) || []){
       if (!h || !h.id || seen.heard.includes(String(h.id))) continue;
       seen.heard.push(String(h.id)); out.held.push(clone(h));
     }
-    // every call the server made to his side is counted on this phone once: one whose answer the door took through
-    // the relay was counted by the door ('given'); one with no answer to give ('done'), or whose answer waited a day and
-    // was never taken ('expired'), is counted here
+    
+    
+    
     for (const c of (a && a.calls) || []){
       if (!c || !c.id || seen.counted.includes(String(c.id)) || !['done', 'expired'].includes(c.state)) continue;
       seen.counted.push(String(c.id));
       try { if (core.calls && core.calls.note) core.calls.note('door-poke', [{ role: 'user', content: '' }], {})(''); } catch {}
     }
-    // a call the server made to his side that brought back no readable answer (taken and then cut off, a body that
-    // cannot be read, an error answer, the 60 s wait running out): given once, { id, at }, so a screen can tell her he was
-    // called and nothing readable came (an added field: a server that does not say gives none)
+    
+    
+    
     for (const c of (a && a.calls) || []){
       if (!c || !c.id || c.unread !== true || seen.unread.includes(String(c.id))) continue;
       seen.unread.push(String(c.id)); out.unread.push({ id: String(c.id), at: Number(c.at) || 0 });
     }
     seen.rung = seen.rung.slice(-200); seen.heard = seen.heard.slice(-200); seen.counted = seen.counted.slice(-400); seen.unread = seen.unread.slice(-200);
-    // what the server holds of her limits (an added field: a server that does not say gives none), for the phone to show
+    
     if (a && a.limits && typeof a.limits === 'object') out.limits = { paused: a.limits.paused === true, quiet: Array.isArray(a.limits.quiet) ? a.limits.quiet.map(String) : null, tz: String(a.limits.tz || '') };
     if (Number(a && a.at)) seen.since = Number(a.at);
     all[id] = seen; try { prefs().setItem(SEEN_KEY, JSON.stringify(all)); } catch {}
@@ -219,7 +219,7 @@ function due(contactId, o = {}){
   return p;
 }
 
-// --- copy: her data, encrypted on the phone with a passphrase she alone knows --------------------------------------
+
 const enc = new TextEncoder(), dec = new TextDecoder();
 function subtle(){ const c = globalThis.crypto; if (!c || !c.subtle || !c.getRandomValues) throw fail('no-crypto', '这个浏览器不能加密'); return c; }
 async function keyOf(c, pass, salt, n){
@@ -240,14 +240,14 @@ async function put(name, blob, pass){
   const c = subtle(), data = await bytesOf(blob);
   if (data.length > COPY_MAX - 64) throw fail('too-long', '超过 25 MB 了');
   const salt = c.getRandomValues(new Uint8Array(16)), iv = c.getRandomValues(new Uint8Array(12));
-  // the name is bound in as associated data: a copy moved to another name on the server does not open
+  
   const ct = new Uint8Array(await c.subtle.encrypt({ name: 'AES-GCM', iv, additionalData: aad(name) }, await keyOf(c, pass, salt, ITERATIONS), data));
   const box = new Uint8Array(8 + 4 + 16 + 12 + ct.length);
   box.set(enc.encode(COPY_MAGIC), 0); new DataView(box.buffer).setUint32(8, ITERATIONS); box.set(salt, 12); box.set(iv, 28); box.set(ct, 40);
   return call('/modu/copy/' + name, { method: 'PUT', type: 'application/octet-stream', body: box, wait_s: WAIT_COPY_S });
 }
 const aad = name => enc.encode('modu-copy/0.1|' + name);
-// the rounds a copy says it was made with are read from the server's bytes: only a sane number is used
+
 const ROUNDS_MIN = 100000, ROUNDS_MAX = 5000000;
 async function get(name, pass){
   if (!has('copy')) throw notHere('copy');
@@ -262,9 +262,9 @@ async function get(name, pass){
   return typeof Blob === 'function' ? new Blob([data]) : new Uint8Array(data);
 }
 
-// --- the relay's seam: the one header a transport sends to her own server ------------------------------------------
-// headersFor(url) → { Authorization } for an address under the bound server's /modu/, else {}: a transport (the door's
-// MCP client) asks here and never reads her token from prefs; no other address ever gets it
+
+
+
 function headersFor(url){
   const h = kept(); if (!h) return {};
   let x, b; try { x = new URL(String(url || '')); b = new URL(h.url); } catch { return {}; }
@@ -273,12 +273,12 @@ function headersFor(url){
   const tok = token(); return tok ? { Authorization: 'Bearer ' + tok } : {};
 }
 
-// --- she removed a companion: the server stops for him -------------------------------------------------------------
-// First his copy is written empty ({ outside: false, jobs: [] }, with her limits as they are, so a server of the 0.1
-// shape, which reads a copy without limits as "not paused", never lifts her pause), which any server takes; then
-// DELETE /modu/wake/<id>, which a server that has it uses to drop everything of his. Until the empty copy is taken
-// he stays in `gone` and is tried again on the next sync or due read. Removal is this device's: another device that
-// still has him writes his copy again.
+
+
+
+
+
+
 async function gone(id){
   const m = mine(); if (!Array.isArray(m.gone)) m.gone = []; if (!m.gone.includes(id)) m.gone.push(id); delete m.wrote[id]; keepMine(m);
   const all = readJSON(SEEN_KEY); if (all && all[id]){ delete all[id]; try { prefs().setItem(SEEN_KEY, JSON.stringify(all)); } catch {} }
@@ -286,7 +286,7 @@ async function gone(id){
   const path = '/modu/wake/' + encodeURIComponent(id);
   await call(path, { method: 'PUT', type: 'application/json', body: JSON.stringify({ v: 1, outside: false, jobs: [], limits: await limits() }) });
   const m2 = mine(); m2.gone = (m2.gone || []).filter(x => x !== id); keepMine(m2);
-  try { return await call(path, { method: 'DELETE' }); } catch { return null; }   // a server without it (a CORS refusal, 404): the empty copy holds
+  try { return await call(path, { method: 'DELETE' }); } catch { return null; }   
 }
 let retrying = false;
 function retryGone(){
@@ -294,7 +294,7 @@ function retryGone(){
   retrying = true;
   Promise.all(ids.map(id => removed(id))).finally(() => { retrying = false; });
 }
-const going = new Map();   // id → the removal on its way (removeContact and the contacts list both see one)
+const going = new Map();   
 function removed(id){
   id = String(id || ''); if (!id || !has('wake')) return Promise.resolve(null);
   if (going.has(id)) return going.get(id);
@@ -303,8 +303,8 @@ function removed(id){
 }
 const ownRemove = core.removeContact;
 if (typeof ownRemove === 'function') core.removeContact = async (id, ...rest) => { const r = await ownRemove(id, ...rest); await removed(id); return r; };
-// a removal that does not pass through removeContact (contacts.js finishing one it planned): a companion this page's
-// own contacts list had, and its next list no longer has. Never one this page never listed (another tab's companion)
+
+
 let listedHere = null;
 core.listeners.add((ev, list) => {
   if (ev !== 'contacts' || !Array.isArray(list)) return;
